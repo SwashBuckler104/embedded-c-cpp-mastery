@@ -1,0 +1,18 @@
+# 1 2 + 2 * 10
+22
+# 2 parenthesised parameter: 3 * 2
+6
+# 3 3 * 3
+9
+# 4 36 / (3 * 3)
+4
+# 5 3 > 2 is true, then the second i++ yields 4
+4
+# 6 incremented twice
+5
+# 7 3.5 > 3
+1
+# 8 -3 - 5
+-8
+# 9 (2*2)*(2*2)
+16

@@ -21,7 +21,7 @@ where the language stops guaranteeing anything.
 - [ ] [06 Structs, unions, enums and bit-fields](06_structs_unions_enums/lesson.md): initialisers, shallow copies, tagged unions, enums as indices, flexible arrays, linked lists
 - [ ] [07 Function pointers, callbacks and dispatch tables](07_function_pointers/lesson.md): syntax, `void *` context, `qsort` comparators, command shells, table-driven FSMs, re-entrant timers
 - [ ] [08 `static`, `extern`, linkage and translation units](08_static_extern_linkage/lesson.md) `[CORE]`
-- [ ] 09 The preprocessor: macros, X-macros, `static inline` *(coming next)*
+- [ ] [09 The preprocessor](09_preprocessor/lesson.md): macro rules, `do { } while (0)`, `#`/`##`, X-macros, conditional compilation, firmware asserts
 - [ ] [10 Undefined behaviour](10_undefined_behaviour/lesson.md) `[CORE]`: catalogue, sanitizers, how the optimiser exploits it
 
 Tick a box when you can solve that topic's interview-level exercises from a blank file without

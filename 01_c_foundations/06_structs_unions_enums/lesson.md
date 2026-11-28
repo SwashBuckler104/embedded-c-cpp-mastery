@@ -203,7 +203,7 @@ the object with `container_of` is in
 
    Add a `COUNT` sentinel, size the table with it, use designated initialisers indexed by the
    constants, and add a `_Static_assert` that the table length equals `COUNT`. X-macros can
-   generate both from one list (topic 09, the preprocessor).
+   generate both from one list (see [09 The preprocessor](../09_preprocessor/lesson.md)).
    </details>
 
 ## 7. Exercises
