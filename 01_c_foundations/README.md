@@ -19,7 +19,7 @@ where the language stops guaranteeing anything.
 - [ ] [04 Strings](04_strings/lesson.md): literals vs arrays, NUL termination, `snprintf` truncation, `<ctype.h>`, in-place parsing, NMEA checksums, `itoa`
 - [ ] [05 `const`, `volatile` and reading declarations](05_const_volatile_declarations/lesson.md) `[CORE]`
 - [ ] [06 Structs, unions, enums and bit-fields](06_structs_unions_enums/lesson.md): initialisers, shallow copies, tagged unions, enums as indices, flexible arrays, linked lists
-- [ ] 07 Function pointers and callback tables *(coming next)*
+- [ ] [07 Function pointers, callbacks and dispatch tables](07_function_pointers/lesson.md): syntax, `void *` context, `qsort` comparators, command shells, table-driven FSMs, re-entrant timers
 - [ ] [08 `static`, `extern`, linkage and translation units](08_static_extern_linkage/lesson.md) `[CORE]`
 - [ ] 09 The preprocessor: macros, X-macros, `static inline` *(coming next)*
 - [ ] [10 Undefined behaviour](10_undefined_behaviour/lesson.md) `[CORE]`: catalogue, sanitizers, how the optimiser exploits it
