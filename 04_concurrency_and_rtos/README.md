@@ -25,7 +25,7 @@ cmake --preset freertos && cmake --build --preset freertos   # adds the FreeRTOS
 - [ ] [03 Atomics and the memory model](03_atomics_and_memory_model/lesson.md) `[CORE]`: orders, the store-buffering litmus test, CAS, seqlocks, refcounts, ABA
 - [ ] [04 Lock-free queues](04_lock_free_queues/lesson.md) `[CORE]`: SPSC rings, zero-copy DMA regions, false sharing, triple buffers
 - [ ] 05 Semaphores, barriers, read-write locks, spinlocks *(coming next)*
-- [ ] 06 FreeRTOS: tasks and scheduling `[CORE]` *(in progress)*
-- [ ] 07 FreeRTOS: queues, semaphores, mutexes, priority inversion, notifications `[CORE]` *(in progress)*
+- [ ] [06 FreeRTOS: tasks and scheduling](06_freertos_tasks_and_scheduling/lesson.md) `[CORE]`: priorities, states, `vTaskDelayUntil`, static tasks, cooperative scheduling, rate-monotonic analysis
+- [ ] [07 FreeRTOS: queues, semaphores, mutexes, priority inversion, notifications](07_freertos_sync_and_ipc/lesson.md) `[CORE]`: deferred interrupts, measured priority inversion, event groups
 - [ ] 08 RTOS design: rate-monotonic scheduling, response-time analysis, deferred interrupts *(coming next)*
 - [ ] 09 CPU-accelerator concurrency: DMA completion, fences, producer/consumer with hardware *(coming next)*
