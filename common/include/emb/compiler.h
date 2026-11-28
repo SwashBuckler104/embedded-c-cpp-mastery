@@ -19,4 +19,15 @@
  * folding in demos without changing the value). */
 #define EMB_LAUNDER_VALUE(v) __asm__ __volatile__("" : "+r"(v))
 
+/* EMB_HAVE_ASAN is defined when AddressSanitizer is compiled in (GCC sets
+ * __SANITIZE_ADDRESS__, Clang reports it through __has_feature). Tests use it
+ * to allocate exact-size buffers under ASan and guard regions otherwise. */
+#if defined(__SANITIZE_ADDRESS__)
+#define EMB_HAVE_ASAN 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define EMB_HAVE_ASAN 1
+#endif
+#endif
+
 #endif /* EMB_COMPILER_H */

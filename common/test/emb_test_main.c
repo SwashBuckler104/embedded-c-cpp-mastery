@@ -4,6 +4,8 @@
  */
 #include "emb_test.h"
 
+#include "emb/compiler.h"
+
 #include <ctype.h>
 #include <inttypes.h>
 #include <math.h>
@@ -16,13 +18,6 @@
 /* Sanitizer defaults baked into every test binary, so running one directly
  * (without CTest's environment) behaves the same as under CTest. The
  * ASAN_OPTIONS/UBSAN_OPTIONS environment variables still override these. */
-#if defined(__SANITIZE_ADDRESS__)
-#define EMB_HAVE_ASAN 1
-#elif defined(__has_feature)
-#if __has_feature(address_sanitizer)
-#define EMB_HAVE_ASAN 1
-#endif
-#endif
 #ifdef EMB_HAVE_ASAN
 const char *__asan_default_options(void);
 __attribute__((used)) const char *__asan_default_options(void) {
