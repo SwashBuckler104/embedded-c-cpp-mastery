@@ -1,0 +1,79 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  hygiene:
+    name: repository hygiene
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Forbidden-language grep (pattern bracketed so it does not match itself)
+        run: |
+          if grep -riI 'jav[a]\|jv[m]' --exclude-dir=.git .; then
+            echo "::error::forbidden language references found"; exit 1
+          fi
+      - name: Em dash, relative Markdown links
+        run: tools/check_repo.sh
+
+  host:
+    name: host (${{ matrix.compiler }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc
+            prefix: ""
+          - compiler: clang
+            prefix: "clang-"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Debug build (examples, solutions and exercise stubs; -Werror)
+        run: |
+          cmake --preset ${{ matrix.prefix }}debug
+          cmake --build --preset ${{ matrix.prefix }}debug -j "$(nproc)"
+      - name: Debug tests (examples + solutions)
+        run: ctest --preset ${{ matrix.prefix }}debug -L 'example|solution'
+
+      - name: ASan + UBSan build
+        run: |
+          cmake --preset ${{ matrix.prefix }}asan-ubsan
+          cmake --build --preset ${{ matrix.prefix }}asan-ubsan -j "$(nproc)"
+      - name: ASan + UBSan tests (examples + solutions)
+        run: ctest --preset ${{ matrix.prefix }}asan-ubsan -L 'example|solution'
+      - name: UB demos report what the lessons claim
+        run: ctest --preset ${{ matrix.prefix }}asan-ubsan -L demo_ub
+
+      - name: TSan build
+        run: |
+          cmake --preset ${{ matrix.prefix }}tsan
+          cmake --build --preset ${{ matrix.prefix }}tsan -j "$(nproc)"
+      - name: TSan tests (concurrency module + race demos)
+        run: ctest --preset ${{ matrix.prefix }}tsan -L 'tsan|demo_ub'
+
+  freertos:
+    name: FreeRTOS POSIX port (gcc)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test with FreeRTOS + ASan/UBSan
+        run: |
+          cmake --preset freertos-asan-ubsan
+          cmake --build --preset freertos-asan-ubsan -j "$(nproc)"
+          ctest --preset freertos-asan-ubsan -L 'example|solution'
+
+  arm-cross:
+    name: Cortex-M4 cross build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install arm-none-eabi toolchain
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Build bare-metal targets
+        run: |
+          cmake --preset arm-cross
+          cmake --build --preset arm-cross

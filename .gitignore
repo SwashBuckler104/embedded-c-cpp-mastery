@@ -9,3 +9,6 @@ cmake-build-*/
 *.hex
 *.map
 compile_commands.json
+__pycache__/
+# local notes, never committed
+prompt.md

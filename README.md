@@ -1,95 +1,108 @@
 # Embedded C/C++ Mastery
 
-A structured repository to take **embedded C/C++ from basics to firmware-grade skills** —
-rebuilt from my [`java-mastery-rohit`](https://github.com/rohit-kuna-notes/java-mastery-rohit)
-notes. Same 13-module roadmap, re-targeted at microcontrollers: no heap, no exceptions,
-no RTTI, real hardware patterns.
+A structured practice course in **C and C++ for embedded, systems and robotics engineers**.
+Every topic has a lesson that builds a mental model of what the machine actually does,
+runnable self-checking examples, and practice exercises with automated tests. The goal is
+blank-file fluency: writing correct low-level code without autocomplete. It's also good
+preparation for embedded, systems and robotics interviews. Anyone is welcome to use it for
+their own development.
 
-The code is modern C++ (C++20), and the patterns carry straight over to C firmware: fixed-width
-types, bit manipulation, volatile registers, ring buffers, `void*` callbacks, pools, ISRs
-and linker sections are the same ideas in both languages.
-
-Every example **builds and runs on a normal PC** (registers and interrupts are simulated),
-so you can learn without a board. Each example checks its own results, so `ctest` tells you
-whether everything works.
+- **C is C**: embedded C lessons are plain C17, not C++ written with a C accent.
+- **Embedded-strict builds**: `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion
+  -Werror`, and C++ adds `-fno-exceptions -fno-rtti`.
+- **Every claim is checked by code**: examples and reference solutions pass on GCC and Clang
+  under AddressSanitizer, UndefinedBehaviorSanitizer and (for concurrency) ThreadSanitizer.
+  Deliberate-UB demos are tested to produce exactly the sanitizer report the lesson quotes.
+- **Runs on a laptop**: registers, interrupts and DMA are simulated on the host. FreeRTOS runs
+  on its POSIX port. A Cortex-M4 linker script and startup code build with the cross preset.
 
 ## Quick start
 
-```bash
-cmake -B build                      # Debug build, C++20, -Werror -fno-exceptions -fno-rtti
-cmake --build build -j
-ctest --test-dir build              # 45 self-checking examples
-./build/09_concurrency___3_spsc_lockfree_queue    # run any single example
+```sh
+# Ubuntu 22.04/24.04: build-essential cmake (>= 3.21), optionally clang and gcc-arm-none-eabi
+cmake --preset asan-ubsan
+cmake --build --preset asan-ubsan -j
+
+ctest --preset asan-ubsan -L solution            # reference solutions: all green
+ctest --preset asan-ubsan -L exercise -R memcpy  # your attempts at one topic (red until solved)
 ```
 
-Requirements: CMake ≥ 3.20 and GCC ≥ 12 or Clang ≥ 16 (C++20 with `<ranges>`, `<span>`, `<semaphore>`).
+| Preset | Purpose |
+|---|---|
+| `debug`, `release` | plain builds |
+| `asan-ubsan` | the default for practice: memory errors and UB abort with a report |
+| `tsan` | ThreadSanitizer for the concurrency module (`ctest --preset tsan -L tsan`) |
+| `freertos`, `freertos-asan-ubsan` | also fetch FreeRTOS (POSIX port) and build the RTOS lessons |
+| `clang-debug`, `clang-asan-ubsan`, `clang-tsan` | the same with Clang |
+| `arm-cross` | bare-metal Cortex-M4 targets (needs `arm-none-eabi-gcc`) |
 
-## How it's organized
+`tools/check_all.sh` builds and tests everything the way CI does.
 
-Every module follows the same shape as the Java repo:
+> Sanitizer presets run tests under `setarch -R` (ASLR off for the test process). Linux 6.x
+> kernels randomise mmap so strongly that TSan aborts, and ASan from LLVM < 18 crashes
+> intermittently at start-up. Turning ASLR off for the test process avoids both and needs no
+> root access.
 
-```
-NN_module_name/
-  README.md     # what the topic covers + an action-plan checklist (progress tracker)
-  notes/        # markdown reference notes, numbered _1, _2, ...
-  worksheet/    # practice copies of src/ with // TODO: markers
-  src/          # reference implementations (the "answer key"), one runnable program per file
-```
+## How to study
 
-### Practising with worksheets
+1. Read a topic's `lesson.md`: why it matters, mental model, core concepts, pitfalls,
+   MISRA/CERT lens.
+2. Run its examples (`ctest --preset asan-ubsan -L example -R <topic>`) and read their source.
+3. Work the exercises **in order**: warm-up, then core, then interview. Edit `exercise.c` (or
+   `answer.txt` for predict-the-output and quiz exercises) with autocomplete off, and run:
+   ```sh
+   ctest --preset asan-ubsan -L exercise -R <exercise-name> --output-on-failure
+   ```
+   Use the hint ladder in each README only when stuck, one hint at a time.
+4. Compare with `solution.c` *after* your tests pass. Then try the interview follow-ups out
+   loud.
+5. Tick the topic in the module README when you can do its interview exercises from a blank
+   file.
 
-In `src/`, the parts you're meant to write yourself are marked:
-
-```cpp
-// >>> SOLUTION: hint for what to write
-...reference code...
-// <<< SOLUTION
-```
-
-`tools/gen_worksheets.py` turns each block into `// TODO: hint` under `worksheet/`.
-Work in `worksheet/`, then:
-
-```bash
-cmake -B build -DBUILD_WORKSHEETS=ON
-cmake --build build -- -k           # -k: keep building past files you haven't finished
-ctest --test-dir build -R worksheet # a worksheet test passes once your code is right
-```
-
-In files that use `static_assert`, the compiler is your first test: the file won't compile
-until those parts are right.
+Exercise types: **implement**, **find the bug** (a buggy function plus a test; fix it),
+**predict the output** (write the output, and the test runs the code to check), and **quiz**.
+Concurrency exercises should also be run with `--preset tsan`.
 
 ## Roadmap
 
-| # | Module | Java origin | Status |
-|---|--------|-------------|--------|
-| 01 | [Basics](01_basics) — fixed-width types, bit manipulation, heap-free strings, `constexpr`/`volatile` | 01_basics | 4 examples |
-| 02 | [OOP](02_oop) — virtual cost, overloading, CRTP, RAII guards | 02_oop | 4 examples |
-| 03 | [Templates](03_templates) — generics → templates, concepts, compile-time CRC table | 03_generics | 3 examples |
-| 04 | [Containers](04_containers) — `std::array`, ring buffer, static vector, fixed LRU, static map, heap | 04_collections | 5 examples |
-| 05 | [Callables](05_callables) — function pointers, ISR vector table, lambdas, comparators, inplace function | 05_functional_interfaces | 4 examples |
-| 06 | [Algorithms](06_algorithms) — Streams → `<algorithm>` & ranges, grouping without HashMap | 06_streams | 3 examples |
-| 07 | [Error handling](07_error_handling) — no exceptions: `[[nodiscard]]`, `Result<T,E>`, asserts, watchdog | 07_exceptions | 3 examples |
-| 08 | [Hardware I/O](08_hardware_io) — memory-mapped registers, type-safe fields, HAL + mocks | 08_io_java | 3 examples |
-| 09 | [Concurrency](09_concurrency) — ISRs, atomics, critical sections, SPSC queue, scheduler, semaphores | 09_concurrency | 6 examples |
-| 10 | [Memory & toolchain](10_memory_and_toolchain) — sections, boot, pools, alignment | 10_jvm_internals | 3 examples |
-| 11 | [Modern C++](11_modern_cpp) — C++17/20 features that are free on MCUs | 11_modern_java | 2 examples |
-| 12 | [Design patterns](12_design_patterns) — adapter, builder, singleton, state machine, observer | 12_design_patterns | 5 examples |
-| 13 | [Comparisons](13_comparisons) — Java ↔ embedded C++ cheat sheets, interview Q&A | 13_comparisons | notes |
+`[CORE]` topics are the most frequently examined in embedded C/C++ interviews. Every one maps
+to a lesson section and an interview-level exercise. They're all indexed in
+`11_interview_prep/core_topics` (in progress).
 
-Unchecked items in each module's action plan are next steps to build out.
+| # | Module | Status |
+|---|---|---|
+| 00 | Toolchain and debugging: pipeline, `nm`/`objdump`, GDB, sanitizers, CMake | planned |
+| 01 | [C foundations](01_c_foundations/README.md): pointers, `const`/`volatile`, linkage, UB | core topics done |
+| 02 | Embedded C: bit tricks, endianness, MMIO, interrupts, peripherals, CRC | in progress |
+| 03 | Memory deep dive: sections, alignment, `memcpy`, aliasing, allocators, pools | in progress |
+| 04 | Concurrency and RTOS: threads, atomics, lock-free queues, FreeRTOS | in progress |
+| 05 | C++ foundations: RAII, move semantics, `static` members, templates basics | planned |
+| 06 | Modern C++ and OOP: vtables, templates in depth, type erasure, constexpr | planned |
+| 07 | Performance and accelerators: profiling, SIMD, VLIW, DMA tiling, vision kernels | planned |
+| 08 | C++ for robotics: Eigen, transforms, control, estimation, ROS 2 | planned |
+| 09 | System architecture and design: layering, state machines, case studies | planned |
+| 10 | Standards and safety: MISRA, CERT, AUTOSAR, ISO 26262 / DO-178C, static analysis | planned |
+| 11 | Interview prep: core topics, classic problems, DSA under constraints | in progress |
+| -- | Capstones: RTOS sensor pipeline, simulated vision DSP, ROS 2 real-time node | planned |
 
-## The embedded rules this repo follows
+## Repository layout
 
-- **No heap after startup** — fixed-capacity containers and pools (modules 04, 10)
-- **No exceptions, no RTTI** — `-fno-exceptions -fno-rtti` on every file (module 07)
-- **Warnings are errors** — `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Werror`
-- **Compile-time over run-time** — `constexpr`, `consteval`, `static_assert` wherever possible
-- **Testable on the host** — hardware behind interfaces, simulated registers and interrupts
+```
+CMakeLists.txt, CMakePresets.json   build, presets
+cmake/                              course build helpers, FreeRTOS fetch, arm-none-eabi toolchain
+common/test/                        minimal C/C++ test harness (TEST, CHECK, CHECK_EQ, ...)
+common/include/emb/                 tiny shared helpers
+common/freertos/                    FreeRTOSConfig.h and hooks shared by RTOS lessons
+NN_module/NN_topic/
+    lesson.md
+    examples/                       self-checking demos (demo_ub_* = deliberate UB, sanitizer-verified)
+    exercises/NN_<level>_<name>/    README.md, test.c, exercise.c (yours), solution.c
+tools/                              check_all.sh, check_repo.sh, link checker, quiz hash helper
+```
 
-## Going to real hardware
+Contribution conventions are in [CLAUDE.md](CLAUDE.md).
 
-`cmake/arm-none-eabi.cmake` is a starter toolchain file for Cortex-M (GNU Arm toolchain).
-The examples here use `printf` and, in module 09, `std::thread` to simulate interrupts, so
-copy the *patterns* (ring buffer, register fields, pools, scheduler…) into a firmware project
-with its own startup code and linker script — see `10_memory_and_toolchain/notes`.
-Good next boards: STM32 Nucleo-F401RE, Raspberry Pi Pico (RP2040), nRF52840 DK.
+## Licence and references
+
+The lessons are original writing. Books and standards are cited as further reading at the end
+of each lesson. MISRA and AUTOSAR guidelines are described by intent only, never quoted.
