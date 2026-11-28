@@ -22,8 +22,8 @@ cmake --preset freertos && cmake --build --preset freertos   # adds the FreeRTOS
 
 - [ ] [01 Threads, mutexes and condition variables](01_threads_mutexes_condvars/lesson.md) `[CORE]`: races, critical sections, predicate loops, deadlock and lock ordering
 - [ ] [02 `volatile` is not atomic](02_volatile_is_not_atomic/lesson.md) `[CORE]`: lost updates, ISR critical sections, 64-bit timer reads, BSRR
-- [ ] 03 Atomics and the memory model `[CORE]` *(in progress)*
-- [ ] 04 Lock-free queues: SPSC ring buffers, double and triple buffering `[CORE]` *(in progress)*
+- [ ] [03 Atomics and the memory model](03_atomics_and_memory_model/lesson.md) `[CORE]`: orders, the store-buffering litmus test, CAS, seqlocks, refcounts, ABA
+- [ ] [04 Lock-free queues](04_lock_free_queues/lesson.md) `[CORE]`: SPSC rings, zero-copy DMA regions, false sharing, triple buffers
 - [ ] 05 Semaphores, barriers, read-write locks, spinlocks *(coming next)*
 - [ ] 06 FreeRTOS: tasks and scheduling `[CORE]` *(in progress)*
 - [ ] 07 FreeRTOS: queues, semaphores, mutexes, priority inversion, notifications `[CORE]` *(in progress)*
