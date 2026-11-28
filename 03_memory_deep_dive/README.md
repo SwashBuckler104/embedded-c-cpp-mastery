@@ -15,9 +15,9 @@ allocators embedded systems use instead.
 - [ ] 02 Stack frames and calling conventions (AAPCS, SysV), overflow detection *(coming next)*
 - [ ] [03 Alignment and padding](03_alignment_and_padding/lesson.md) `[CORE]`: natural alignment, `offsetof`, packed structs, unaligned access, `aligned_malloc`
 - [ ] [04 memcpy, memmove and strings](04_memcpy_memmove/lesson.md) `[CORE]`: overlap, word copies, `restrict`, `strncpy` traps
-- [ ] 05 Strict aliasing and type punning `[CORE]` *(in progress)*
-- [ ] 06 `malloc`/`free` internals and a heap allocator `[CORE]` *(in progress)*
-- [ ] 07 Why embedded avoids the heap: pools, arenas, slabs `[CORE]` *(in progress)*
+- [ ] [05 Strict aliasing and type punning](05_strict_aliasing_and_type_punning/lesson.md) `[CORE]`: effective type, `memcpy`/unions/`bit_cast`, C vs C++
+- [ ] [06 `malloc`/`free` internals](06_malloc_internals/lesson.md) `[CORE]`: headers, free lists, fits, coalescing; a six-part allocator
+- [ ] [07 Why embedded avoids the heap: pools, arenas, slabs](07_pools_and_arenas/lesson.md) `[CORE]`: arenas, stack allocators, pools, slabs, C++ object pools, ISR safety
 - [ ] 08 Caches for the programmer: lines, locality, false sharing, DMA maintenance *(coming next)*
 - [ ] 09 Hardware memory barriers: DMB, DSB, ISB *(coming next)*
 - [ ] 10 Memory bugs workshop *(coming next)*
