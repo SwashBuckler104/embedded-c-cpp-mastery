@@ -1,0 +1,24 @@
+# 1 'C' 'A' 'N' '\0'
+4
+# 2 a pointer
+8
+# 3 characters before '\0'
+3
+# 4 the declared size
+10
+# 5 the rest is zero-filled
+3
+# 6 exactly 3, no terminator
+3
+# 7 a b \0 c d \0
+6
+# 8 stops at the embedded NUL
+2
+# 9 "xyz" plus '\0'
+4
+# 10 the untruncated length of "1234567"
+7
+# 11 "12345": 5 characters fit
+5
+# 12 newline plus '\0'
+2
