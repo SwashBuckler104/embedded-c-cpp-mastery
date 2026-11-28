@@ -35,8 +35,9 @@ function(emb_apply_settings target)
   target_include_directories(${target} PRIVATE
     ${PROJECT_SOURCE_DIR}/common/include ${PROJECT_SOURCE_DIR}/common/test)
   if(EMB_SANITIZER STREQUAL "asan-ubsan")
-    set(_san -fsanitize=address,undefined -fno-sanitize-recover=undefined
-             -fno-omit-frame-pointer)
+    # float-cast-overflow is part of Clang's "undefined" group but not GCC's.
+    set(_san -fsanitize=address,undefined,float-cast-overflow
+             -fno-sanitize-recover=undefined,float-cast-overflow -fno-omit-frame-pointer)
   elseif(EMB_SANITIZER STREQUAL "tsan")
     set(_san -fsanitize=thread -fno-omit-frame-pointer)
   else()
