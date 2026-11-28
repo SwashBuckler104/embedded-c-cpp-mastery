@@ -14,7 +14,7 @@ runs on a laptop, and the code is plain C17.
 - [ ] [01 Bit manipulation](01_bit_manipulation/lesson.md) `[CORE]`: set/clear/toggle, fields, `x & (x-1)`, align up/down, popcount, reversal
 - [ ] [02 Endianness and portable serialisation](02_endianness_and_serialisation/lesson.md) `[CORE]`: byte order, swaps, load/store helpers, wire formats
 - [ ] [03 Memory-mapped I/O](03_memory_mapped_io/lesson.md): register maps, access types (W1C, read-to-clear, write-only), set/reset registers, bit-banding, host-testing drivers
-- [ ] 04 Interrupts: vector table, NVIC priorities and nesting, ISR rules, PRIMASK/BASEPRI *(coming next)*
+- [ ] [04 Interrupts](04_interrupts/lesson.md): vector table, NVIC priorities and preemption, ISR rules, nesting-safe PRIMASK/BASEPRI critical sections, latency
 - [ ] 05 Peripherals by example: GPIO, timers/PWM, UART + ring buffer, SPI, I2C, ADC, DMA *(coming next)*
 - [ ] 06 Fixed-point arithmetic: Q formats, saturation, rounding *(coming next)*
 - [ ] 07 Debouncing, watchdogs, state machines, the super-loop *(coming next)*
