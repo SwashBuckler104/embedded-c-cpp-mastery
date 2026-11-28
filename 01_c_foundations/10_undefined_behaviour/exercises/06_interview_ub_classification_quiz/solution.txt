@@ -1,0 +1,12 @@
+1 undefined
+2 defined
+3 implementation-defined
+4 unspecified
+5 undefined
+6 implementation-defined
+7 undefined
+8 implementation-defined
+9 undefined
+10 implementation-defined
+11 undefined
+12 unspecified

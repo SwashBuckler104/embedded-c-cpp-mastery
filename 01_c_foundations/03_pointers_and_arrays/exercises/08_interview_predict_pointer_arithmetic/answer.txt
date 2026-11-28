@@ -1,0 +1,10 @@
+# One printed line per answer line, in order. Replace each ?.
+?
+?
+?
+?
+?
+?
+?
+?
+?

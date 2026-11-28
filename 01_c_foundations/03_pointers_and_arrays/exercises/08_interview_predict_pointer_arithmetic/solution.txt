@@ -1,0 +1,18 @@
+# 1 p + 1 moves one uint32_t
+4
+# 2 pa + 1 moves one whole uint32_t[4]
+16
+# 3 b + 1 moves one byte
+1
+# 4 lowest byte of w[0] (little-endian)
+0x44
+# 5 byte 1 of w[1] = 0x55667788 -> bytes 88 77 66 55
+0x77
+# 6 w[2]
+0x99AABBCC
+# 7 two uint32_t elements apart
+2
+# 8 eight bytes apart
+8
+# 9 last byte in memory = most significant byte of w[3]
+0xDD

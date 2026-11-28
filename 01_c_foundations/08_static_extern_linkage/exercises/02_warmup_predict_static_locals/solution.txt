@@ -1,0 +1,14 @@
+# 1-2 the static local persists and post-increments
+10
+11
+# 3-4 a fresh automatic every call
+10
+10
+# 5 the function's own static g starts at 100
+101
+# 6 file-scope g is untouched
+5
+# 7
+102
+# 8 12 + 13
+25
