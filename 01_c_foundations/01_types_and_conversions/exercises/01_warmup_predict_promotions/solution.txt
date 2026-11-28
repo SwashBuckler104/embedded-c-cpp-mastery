@@ -1,0 +1,26 @@
+# 1 both promote to int: no wrap
+300
+# 2 truncated when cast: 300 - 256
+44
+# 3 the type of a + b is int
+4
+# 4 ~0x0000000F as int
+-16
+# 5 cast back to 8 bits: 0xF0
+240
+# 6 65535 + 1 in int
+65536
+# 7 truncated to 16 bits
+0
+# 8 -1 converted to unsigned int
+4294967295
+# 9 -1 converted to uint8_t
+255
+# 10 character constants have type int in C
+4
+# 11 integer division truncates: 66 * 3
+198
+# 12 truncation toward zero
+-3
+# 13 remainder has the sign of the dividend
+-1
