@@ -66,8 +66,9 @@ Concurrency exercises should also be run with `--preset tsan`.
 ## Roadmap
 
 `[CORE]` topics are the most frequently examined in embedded C/C++ interviews. Every one maps
-to a lesson section and an interview-level exercise. They're all indexed in
-`11_interview_prep/core_topics` (in progress).
+to a lesson section and an interview-level exercise. They're all indexed, with short answers,
+in [11_interview_prep/core_topics](11_interview_prep/core_topics/README.md), alongside a
+[45-minute mock interview](11_interview_prep/core_topics/mock_interview.md).
 
 | # | Module | Status |
 |---|---|---|
@@ -75,14 +76,14 @@ to a lesson section and an interview-level exercise. They're all indexed in
 | 01 | [C foundations](01_c_foundations/README.md): pointers, `const`/`volatile`, linkage, UB | core topics done |
 | 02 | [Embedded C](02_embedded_c/README.md): bit tricks, endianness, MMIO, interrupts, peripherals, CRC | core topics done |
 | 03 | [Memory deep dive](03_memory_deep_dive/README.md): sections, alignment, `memcpy`, aliasing, allocators, pools | core topics done |
-| 04 | [Concurrency and RTOS](04_concurrency_and_rtos/README.md): threads, atomics, lock-free queues, FreeRTOS | in progress |
+| 04 | [Concurrency and RTOS](04_concurrency_and_rtos/README.md): threads, atomics, lock-free queues, FreeRTOS | core topics done |
 | 05 | C++ foundations: RAII, move semantics, `static` members, templates basics | planned |
 | 06 | Modern C++ and OOP: vtables, templates in depth, type erasure, constexpr | planned |
 | 07 | Performance and accelerators: profiling, SIMD, VLIW, DMA tiling, vision kernels | planned |
 | 08 | C++ for robotics: Eigen, transforms, control, estimation, ROS 2 | planned |
 | 09 | System architecture and design: layering, state machines, case studies | planned |
 | 10 | Standards and safety: MISRA, CERT, AUTOSAR, ISO 26262 / DO-178C, static analysis | planned |
-| 11 | Interview prep: core topics, classic problems, DSA under constraints | in progress |
+| 11 | [Interview prep](11_interview_prep/README.md): core topics, mock interview, classic problems, DSA under constraints | core topics + mock interview done |
 | -- | Capstones: RTOS sensor pipeline, simulated vision DSP, ROS 2 real-time node | planned |
 
 ## Repository layout

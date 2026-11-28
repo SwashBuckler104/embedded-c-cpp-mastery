@@ -10,7 +10,8 @@ where the language stops guaranteeing anything.
 
 ## Topics
 
-`[CORE]` marks the core interview topics (indexed in `11_interview_prep/core_topics`).
+`[CORE]` marks the core interview topics (indexed in
+[11_interview_prep/core_topics](../11_interview_prep/core_topics/README.md)).
 
 - [ ] 01 Types, integer sizes, promotion and the usual arithmetic conversions *(coming next)*
 - [ ] 02 Operators, precedence traps, sequence points *(coming next)*
