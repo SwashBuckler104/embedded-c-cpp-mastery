@@ -1,0 +1,3 @@
+offset3 269
+gain_q8 258
+checksum 0x48182dc8

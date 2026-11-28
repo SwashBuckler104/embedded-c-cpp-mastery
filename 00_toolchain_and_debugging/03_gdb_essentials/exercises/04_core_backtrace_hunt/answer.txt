@@ -1,0 +1,5 @@
+# Four lines: "function <name>", "index <i>", "id <decimal>", "median <value>"
+function ?
+index ?
+id ?
+median ?

@@ -1,0 +1,4 @@
+function scale_reading
+index 8
+id 1489
+median -2693

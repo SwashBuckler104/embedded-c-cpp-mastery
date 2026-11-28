@@ -1,0 +1,4 @@
+# Three lines: "function <name>", "iteration <i>", "offset <byte offset written>"
+function ?
+iteration ?
+offset ?

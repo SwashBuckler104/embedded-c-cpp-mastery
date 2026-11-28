@@ -11,7 +11,7 @@ module 01. It's the toolbox, not a prerequisite gate.
 
 - [ ] [01 The compilation pipeline](01_compilation_pipeline/lesson.md): preprocess, compile, assemble, link; object files, `nm`, `objdump`, `readelf`, `size`, ELF
 - [ ] [02 Compiler flags and warnings](02_compiler_flags_and_warnings/lesson.md): what `-Wall`/`-Wextra` leave out, fixing rather than silencing, optimisation levels and UB, hardening flags
-- [ ] 03 GDB essentials: breakpoints, watchpoints, backtraces, inspecting memory *(coming next)*
+- [ ] [03 GDB essentials](03_gdb_essentials/lesson.md): breakpoints, watchpoints, backtraces, memory, debugging over SWD, HardFault decoding
 - [ ] 04 Sanitizers and Valgrind: what each one catches *(coming next)*
 - [ ] 05 Reading generated assembly *(coming next)*
 - [ ] 06 CMake for this repository *(coming next)*
