@@ -18,7 +18,7 @@ where the language stops guaranteeing anything.
 - [ ] [03 Pointers and arrays](03_pointers_and_arrays/lesson.md) `[CORE]`: decay, `sizeof`, pointer arithmetic, one past the end
 - [ ] [04 Strings](04_strings/lesson.md): literals vs arrays, NUL termination, `snprintf` truncation, `<ctype.h>`, in-place parsing, NMEA checksums, `itoa`
 - [ ] [05 `const`, `volatile` and reading declarations](05_const_volatile_declarations/lesson.md) `[CORE]`
-- [ ] 06 Structs, unions, enums and bit-fields *(coming next)*
+- [ ] [06 Structs, unions, enums and bit-fields](06_structs_unions_enums/lesson.md): initialisers, shallow copies, tagged unions, enums as indices, flexible arrays, linked lists
 - [ ] 07 Function pointers and callback tables *(coming next)*
 - [ ] [08 `static`, `extern`, linkage and translation units](08_static_extern_linkage/lesson.md) `[CORE]`
 - [ ] 09 The preprocessor: macros, X-macros, `static inline` *(coming next)*
