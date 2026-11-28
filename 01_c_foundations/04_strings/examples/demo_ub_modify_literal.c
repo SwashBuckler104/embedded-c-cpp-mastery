@@ -10,6 +10,11 @@
  *   ERROR: AddressSanitizer: SEGV on unknown address ...
  *   The signal is caused by a WRITE memory access.
  *
+ * Built at -O0 (marker below): at -O2 Clang 14 removes the store entirely
+ * (writing to a literal is UB, so it may assume it never happens) and the
+ * program just prints "hello".
+ * EMB-COMPILE-OPTIONS: -O0
+ *
  * EMB-EXPECT(asan-ubsan): caused by a WRITE memory access
  */
 #include <stdio.h>
