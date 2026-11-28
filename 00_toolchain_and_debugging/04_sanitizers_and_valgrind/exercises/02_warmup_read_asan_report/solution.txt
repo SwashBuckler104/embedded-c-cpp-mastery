@@ -1,0 +1,9 @@
+kind heap-buffer-overflow
+access write
+size 6
+function frame_append
+line 15
+caller_line 23
+region 12
+offset 12
+shadow 4

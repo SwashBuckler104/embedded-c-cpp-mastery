@@ -1,0 +1,10 @@
+# Nine lines, "<key> <value>", keys as in the README
+kind ?
+access ?
+size ?
+function ?
+line ?
+caller_line ?
+region ?
+offset ?
+shadow ?
