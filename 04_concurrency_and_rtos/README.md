@@ -1,0 +1,31 @@
+# 04 · Concurrency and RTOS
+
+Threads, interrupts and RTOS tasks sharing data correctly: races and how to see them
+(ThreadSanitizer), locks and condition variables, `volatile` vs atomics, the memory model,
+lock-free queues between ISRs and tasks, and FreeRTOS scheduling and IPC on its POSIX port.
+
+**Prerequisites:** [01 C foundations](../01_c_foundations/README.md) (UB, `volatile`),
+[03/07 pools](../03_memory_deep_dive/07_pools_and_arenas/lesson.md) (static allocation).
+
+Every example and solution in this module also runs under ThreadSanitizer:
+
+```sh
+cmake --preset tsan && cmake --build --preset tsan
+ctest --preset tsan -L tsan                       # all examples + solutions under TSan
+ctest --preset tsan -L exercise -R volatile_is    # your attempts
+cmake --preset freertos && cmake --build --preset freertos   # adds the FreeRTOS lessons
+```
+
+## Topics
+
+`[CORE]` marks core interview topics.
+
+- [ ] [01 Threads, mutexes and condition variables](01_threads_mutexes_condvars/lesson.md) `[CORE]`: races, critical sections, predicate loops, deadlock and lock ordering
+- [ ] [02 `volatile` is not atomic](02_volatile_is_not_atomic/lesson.md) `[CORE]`: lost updates, ISR critical sections, 64-bit timer reads, BSRR
+- [ ] 03 Atomics and the memory model `[CORE]` *(in progress)*
+- [ ] 04 Lock-free queues: SPSC ring buffers, double and triple buffering `[CORE]` *(in progress)*
+- [ ] 05 Semaphores, barriers, read-write locks, spinlocks *(coming next)*
+- [ ] 06 FreeRTOS: tasks and scheduling `[CORE]` *(in progress)*
+- [ ] 07 FreeRTOS: queues, semaphores, mutexes, priority inversion, notifications `[CORE]` *(in progress)*
+- [ ] 08 RTOS design: rate-monotonic scheduling, response-time analysis, deferred interrupts *(coming next)*
+- [ ] 09 CPU-accelerator concurrency: DMA completion, fences, producer/consumer with hardware *(coming next)*

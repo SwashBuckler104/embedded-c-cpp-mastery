@@ -75,7 +75,7 @@ to a lesson section and an interview-level exercise. They're all indexed in
 | 01 | [C foundations](01_c_foundations/README.md): pointers, `const`/`volatile`, linkage, UB | core topics done |
 | 02 | [Embedded C](02_embedded_c/README.md): bit tricks, endianness, MMIO, interrupts, peripherals, CRC | core topics done |
 | 03 | [Memory deep dive](03_memory_deep_dive/README.md): sections, alignment, `memcpy`, aliasing, allocators, pools | core topics done |
-| 04 | Concurrency and RTOS: threads, atomics, lock-free queues, FreeRTOS | in progress |
+| 04 | [Concurrency and RTOS](04_concurrency_and_rtos/README.md): threads, atomics, lock-free queues, FreeRTOS | in progress |
 | 05 | C++ foundations: RAII, move semantics, `static` members, templates basics | planned |
 | 06 | Modern C++ and OOP: vtables, templates in depth, type erasure, constexpr | planned |
 | 07 | Performance and accelerators: profiling, SIMD, VLIW, DMA tiling, vision kernels | planned |
