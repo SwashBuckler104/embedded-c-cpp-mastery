@@ -73,7 +73,7 @@ to a lesson section and an interview-level exercise. They're all indexed in
 |---|---|---|
 | 00 | Toolchain and debugging: pipeline, `nm`/`objdump`, GDB, sanitizers, CMake | planned |
 | 01 | [C foundations](01_c_foundations/README.md): pointers, `const`/`volatile`, linkage, UB | core topics done |
-| 02 | Embedded C: bit tricks, endianness, MMIO, interrupts, peripherals, CRC | in progress |
+| 02 | [Embedded C](02_embedded_c/README.md): bit tricks, endianness, MMIO, interrupts, peripherals, CRC | core topics done |
 | 03 | Memory deep dive: sections, alignment, `memcpy`, aliasing, allocators, pools | in progress |
 | 04 | Concurrency and RTOS: threads, atomics, lock-free queues, FreeRTOS | in progress |
 | 05 | C++ foundations: RAII, move semantics, `static` members, templates basics | planned |

@@ -1,0 +1,27 @@
+# 02 · Embedded C
+
+C as it's used on microcontrollers: bits in registers, bytes on wires, interrupts, peripherals,
+and the patterns that keep firmware testable on a host. Hardware is simulated so every example
+runs on a laptop, and the code is plain C17.
+
+**Prerequisites:** [01 C foundations](../01_c_foundations/README.md), especially pointers,
+`const`/`volatile` and undefined behaviour.
+
+## Topics
+
+`[CORE]` marks core interview topics.
+
+- [ ] [01 Bit manipulation](01_bit_manipulation/lesson.md) `[CORE]`: set/clear/toggle, fields, `x & (x-1)`, align up/down, popcount, reversal
+- [ ] [02 Endianness and portable serialisation](02_endianness_and_serialisation/lesson.md) `[CORE]`: byte order, swaps, load/store helpers, wire formats
+- [ ] 03 Memory-mapped I/O: register structs, read-modify-write hazards, set/clear registers, bit-banding *(coming next)*
+- [ ] 04 Interrupts: vector table, NVIC priorities and nesting, ISR rules, PRIMASK/BASEPRI *(coming next)*
+- [ ] 05 Peripherals by example: GPIO, timers/PWM, UART + ring buffer, SPI, I2C, ADC, DMA *(coming next)*
+- [ ] 06 Fixed-point arithmetic: Q formats, saturation, rounding *(coming next)*
+- [ ] 07 Debouncing, watchdogs, state machines, the super-loop *(coming next)*
+- [ ] 08 Boot: reset handler, vector table, clocks *(coming next; see also 03/01)*
+- [ ] 09 Protocols and integrity: CRC, checksums, COBS/SLIP framing, CAN frames *(coming next)*
+- [ ] 10 HAL design in C: opaque handles, function-pointer structs, dependency injection *(coming next)*
+
+```sh
+ctest --preset asan-ubsan -L exercise -R bit_manipulation --output-on-failure
+```
