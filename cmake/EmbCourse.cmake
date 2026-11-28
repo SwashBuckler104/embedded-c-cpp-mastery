@@ -13,7 +13,7 @@
 #   answer.txt + solution.txt                (predict-the-output / quiz)
 # An optional shared header (api.h / api.hpp) sits next to test.c.
 #
-# Source markers (scanned in examples):
+# Source markers (scanned in example and exercise sources):
 #   EMB-EXPECT(<sanitizer>): <regex>   demo_ub only: register a test under that
 #                                      sanitizer that passes only if the
 #                                      sanitizer report matches <regex>
