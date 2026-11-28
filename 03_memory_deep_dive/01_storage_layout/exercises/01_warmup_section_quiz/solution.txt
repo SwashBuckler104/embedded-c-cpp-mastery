@@ -1,0 +1,11 @@
+1 rodata
+2 data
+3 bss
+4 bss
+5 text
+6 data
+7 rodata
+8 stack
+9 bss
+10 heap
+11 none
