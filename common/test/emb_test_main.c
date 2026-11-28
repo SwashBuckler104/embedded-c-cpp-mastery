@@ -13,6 +13,27 @@
 
 #define EMB_MAX_TESTS 256
 
+/* Sanitizer defaults baked into every test binary, so running one directly
+ * (without CTest's environment) behaves the same as under CTest. The
+ * ASAN_OPTIONS/UBSAN_OPTIONS environment variables still override these. */
+#if defined(__SANITIZE_ADDRESS__)
+#define EMB_HAVE_ASAN 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define EMB_HAVE_ASAN 1
+#endif
+#endif
+#ifdef EMB_HAVE_ASAN
+const char *__asan_default_options(void);
+__attribute__((used)) const char *__asan_default_options(void) {
+    return "detect_stack_use_after_return=1:strict_string_checks=1:detect_leaks=1";
+}
+const char *__ubsan_default_options(void);
+__attribute__((used)) const char *__ubsan_default_options(void) {
+    return "print_stacktrace=1:halt_on_error=1";
+}
+#endif
+
 typedef struct {
     const char *name;
     emb_test_fn fn;
