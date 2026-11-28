@@ -101,6 +101,13 @@ function(_emb_add_test target labels)
   if(EMB_SANITIZER)
     _emb_test_env(${target})
   endif()
+  # FreeRTOS POSIX-port tests measure behaviour in ticks, but a task's work and
+  # wake-up latency are host wall-clock time: CPU contention from tests running
+  # in parallel would distort them. Run them alone.
+  _emb_uses_freertos(_rtos ${ARGN})
+  if(_rtos)
+    set_tests_properties(${target} PROPERTIES RUN_SERIAL TRUE)
+  endif()
 endfunction()
 
 function(_emb_sources_in dir out)
@@ -118,6 +125,11 @@ function(emb_add_example mod topic path)
     endif()
   else()
     set(srcs ${path})
+  endif()
+
+  _emb_uses_freertos(_rtos ${srcs})
+  if(_rtos AND NOT EMB_WITH_FREERTOS)
+    return() # FreeRTOS lessons are only built with -DEMB_WITH_FREERTOS=ON
   endif()
 
   if(stem MATCHES "^demo_ub_(.*)$")
@@ -154,7 +166,7 @@ function(emb_add_example mod topic path)
   if(mod IN_LIST EMB_TSAN_MODULES)
     list(APPEND labels tsan)
   endif()
-  _emb_add_test(${target} "${labels}")
+  _emb_add_test(${target} "${labels}" ${srcs})
 endfunction()
 
 function(emb_add_exercise mod topic dir)
@@ -213,7 +225,7 @@ function(emb_add_exercise mod topic dir)
     if(variant STREQUAL "sol" AND mod IN_LIST EMB_TSAN_MODULES)
       list(APPEND labels tsan)
     endif()
-    _emb_add_test(${target} "${labels}")
+    _emb_add_test(${target} "${labels}" ${srcs})
   endforeach()
 endfunction()
 

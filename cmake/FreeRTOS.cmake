@@ -27,8 +27,10 @@ FetchContent_MakeAvailable(freertos_kernel)
 target_compile_options(freertos_kernel PRIVATE -w)
 target_compile_options(freertos_kernel_port PRIVATE -w)
 
-# Hooks and static-allocation callbacks shared by every RTOS lesson.
-add_library(emb_freertos STATIC ${PROJECT_SOURCE_DIR}/common/freertos/freertos_hooks.c)
+# Hooks and static-allocation callbacks shared by every RTOS lesson. An OBJECT
+# library, so its objects are always linked: the kernel archive references
+# them, and a static library listed before the kernel would be skipped.
+add_library(emb_freertos OBJECT ${PROJECT_SOURCE_DIR}/common/freertos/freertos_hooks.c)
 target_link_libraries(emb_freertos PUBLIC freertos_kernel freertos_config)
 set_target_properties(emb_freertos PROPERTIES C_STANDARD 17 C_EXTENSIONS OFF)
 target_compile_options(emb_freertos PRIVATE ${EMB_STRICT_WARNINGS})
