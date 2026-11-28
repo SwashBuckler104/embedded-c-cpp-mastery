@@ -1,0 +1,16 @@
+# 1 i++ is 0 (false), so j++ runs too
+1 1
+# 2 i++ is 1 (true): j++ skipped
+2 1
+# 3 --i is 1 (true), j-- runs (old value 1, true)
+1 0
+# 4 comma: i -> 2, j -> 1, k = 3
+2 1 3
+# 5 2 > 1: k = i++ = 2, i -> 3; j untouched
+3 1 2
+# 6 body runs for n = 4, 3, 2, 1; the final failed test still decrements
+4 -1
+# 7 body runs for n = 3, 2, 1
+3 0
+# 8 p is modified and read unsequenced
+undefined
