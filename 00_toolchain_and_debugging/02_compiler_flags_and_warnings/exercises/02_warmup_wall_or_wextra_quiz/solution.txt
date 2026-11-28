@@ -1,0 +1,13 @@
+1 neither
+2 neither
+3 wextra
+4 wall
+5 wextra
+6 wall
+7 wall
+8 neither
+9 wextra
+10 wextra
+11 wall
+12 neither
+13 default
