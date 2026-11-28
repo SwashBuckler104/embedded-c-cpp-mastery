@@ -15,7 +15,7 @@ runs on a laptop, and the code is plain C17.
 - [ ] [02 Endianness and portable serialisation](02_endianness_and_serialisation/lesson.md) `[CORE]`: byte order, swaps, load/store helpers, wire formats
 - [ ] [03 Memory-mapped I/O](03_memory_mapped_io/lesson.md): register maps, access types (W1C, read-to-clear, write-only), set/reset registers, bit-banding, host-testing drivers
 - [ ] [04 Interrupts](04_interrupts/lesson.md): vector table, NVIC priorities and preemption, ISR rules, nesting-safe PRIMASK/BASEPRI critical sections, latency
-- [ ] 05 Peripherals by example: GPIO, timers/PWM, UART + ring buffer, SPI, I2C, ADC, DMA *(coming next)*
+- [ ] [05 Peripherals by example](05_peripherals/lesson.md): timer/PWM and baud arithmetic, interrupt-driven UART, ADC with VREFINT, circular DMA receive, I2C transactions
 - [ ] 06 Fixed-point arithmetic: Q formats, saturation, rounding *(coming next)*
 - [ ] 07 Debouncing, watchdogs, state machines, the super-loop *(coming next)*
 - [ ] 08 Boot: reset handler, vector table, clocks *(coming next; see also 03/01)*
