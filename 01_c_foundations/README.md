@@ -4,8 +4,9 @@ The C that every later module builds on, taught the way the machine sees it: obj
 memory, addresses, types that decide how many bytes an access touches, and the exact places
 where the language stops guaranteeing anything.
 
-**Prerequisites:** you can write and compile a small C program. Module 00
-(toolchain and sanitizers, coming later) is useful alongside.
+**Prerequisites:** you can write and compile a small C program.
+[Module 00](../00_toolchain_and_debugging/README.md) (toolchain, debugger and sanitizers) is
+useful alongside.
 **Language:** C17 (`-std=c17`), strict warnings, `-Werror`.
 
 ## Topics
