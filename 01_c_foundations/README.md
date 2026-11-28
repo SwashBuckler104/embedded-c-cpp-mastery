@@ -13,8 +13,8 @@ where the language stops guaranteeing anything.
 `[CORE]` marks the core interview topics (indexed in
 [11_interview_prep/core_topics](../11_interview_prep/core_topics/README.md)).
 
-- [ ] 01 Types, integer sizes, promotion and the usual arithmetic conversions *(coming next)*
-- [ ] 02 Operators, precedence traps, sequence points *(coming next)*
+- [ ] [01 Types, integer sizes, promotion and conversions](01_types_and_conversions/lesson.md): `<stdint.h>`, promotion, signed/unsigned mixing, overflow, float-to-int
+- [ ] [02 Operators, precedence traps and sequencing](02_operators_and_sequencing/lesson.md): the three precedence traps, `*p++`, short-circuiting, unsequenced UB, division and modulo
 - [ ] [03 Pointers and arrays](03_pointers_and_arrays/lesson.md) `[CORE]`: decay, `sizeof`, pointer arithmetic, one past the end
 - [ ] 04 Strings: NUL termination, `strncpy` misconceptions, `snprintf` *(coming next)*
 - [ ] [05 `const`, `volatile` and reading declarations](05_const_volatile_declarations/lesson.md) `[CORE]`
