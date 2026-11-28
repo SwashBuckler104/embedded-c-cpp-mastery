@@ -11,6 +11,7 @@ project(embedded_c_cpp_course LANGUAGES C CXX)
 
 set(EMB_SANITIZER "" CACHE STRING "Sanitizer build: empty, asan-ubsan or tsan")
 set_property(CACHE EMB_SANITIZER PROPERTY STRINGS "" asan-ubsan tsan)
+message(STATUS "EMB_SANITIZER: '${EMB_SANITIZER}' (C compiler: ${CMAKE_C_COMPILER})")
 # Sanitizer presets run tests under `setarch -R` (ASLR off for the test
 # process). Linux 6.x kernels default to high mmap randomisation
 # (vm.mmap_rnd_bits=32), which makes ThreadSanitizer abort with "unexpected

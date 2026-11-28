@@ -6,7 +6,7 @@
 #   WITH_FREERTOS=1 tools/check_all.sh   # also the FreeRTOS presets
 #
 # Clang presets call `clang`/`clang++`. On Ubuntu 22.04 install the `clang`
-# package, or put symlinks to clang-14/clang++-14 on PATH.
+# package.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,10 +16,40 @@ fail=0
 
 step() { printf '\n=== %s\n' "$*"; }
 
+# The sanitizer a preset must produce, from its name.
+expected_sanitizer() {
+  case "$1" in
+    *asan-ubsan) echo asan-ubsan ;;
+    *tsan) echo tsan ;;
+    *) echo "" ;;
+  esac
+}
+
+# Configure a preset and make sure the cache really carries the preset's
+# sanitizer. When the compiler path changes, CMake deletes the cache and
+# re-runs without the preset's cache variables, silently producing an
+# unsanitized build; wipe and reconfigure in that case.
+configure_preset() {
+  local p="$1" want got
+  cmake --preset "$p" >/dev/null
+  want="$(expected_sanitizer "$p")"
+  got="$(sed -n 's/^EMB_SANITIZER:STRING=//p' "build/$p/CMakeCache.txt")"
+  if [[ "$got" != "$want" ]]; then
+    echo "build/$p has EMB_SANITIZER='$got', expected '$want': reconfiguring from scratch" >&2
+    rm -rf "build/$p"
+    cmake --preset "$p" >/dev/null
+    got="$(sed -n 's/^EMB_SANITIZER:STRING=//p' "build/$p/CMakeCache.txt")"
+    if [[ "$got" != "$want" ]]; then
+      echo "build/$p still has EMB_SANITIZER='$got'" >&2
+      return 1
+    fi
+  fi
+}
+
 run_preset() {
   local p="$1" labels="$2"
   step "configure + build: $p"
-  cmake --preset "$p" >/dev/null
+  configure_preset "$p"
   cmake --build --preset "$p" -j "$jobs"
   step "test: $p (labels: $labels)"
   if ! ctest --preset "$p" -L "$labels" -j "$jobs"; then
