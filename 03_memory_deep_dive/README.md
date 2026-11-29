@@ -21,7 +21,7 @@ allocators embedded systems use instead.
 - [ ] [08 Caches for the programmer](08_caches/lesson.md): lines and sets, locality and tiling, false sharing, DMA clean/invalidate, all measured on a cache model
 - [ ] [09 Hardware memory barriers](09_memory_barriers/lesson.md): compiler vs hardware barriers, memory types, DMB/DSB/ISB sequences, LDREX/STREX locks, what C11 atomics compile to
 - [ ] [10 Memory bugs workshop](10_memory_bugs_workshop/lesson.md): symptom to tool to fix; sizeof, truncation, off-by-one, stale pointers, slot reuse, ownership; a debug heap for targets without ASan
-- [ ] 11 The C++ angle: RAII, `unique_ptr` deleters, placement new, `std::pmr` *(coming next)*
+- [ ] [11 The C++ angle](11_cpp_memory_management/lesson.md): RAII guards, the rule of five, `unique_ptr` deleters for pools and C handles, placement new and `launder`, `std::pmr` arenas and proving no heap use
 
 Bare-metal image (needs `arm-none-eabi-gcc`):
 
