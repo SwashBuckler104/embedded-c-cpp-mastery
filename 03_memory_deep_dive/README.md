@@ -19,7 +19,7 @@ allocators embedded systems use instead.
 - [ ] [06 `malloc`/`free` internals](06_malloc_internals/lesson.md) `[CORE]`: headers, free lists, fits, coalescing; a six-part allocator
 - [ ] [07 Why embedded avoids the heap: pools, arenas, slabs](07_pools_and_arenas/lesson.md) `[CORE]`: arenas, stack allocators, pools, slabs, C++ object pools, ISR safety
 - [ ] [08 Caches for the programmer](08_caches/lesson.md): lines and sets, locality and tiling, false sharing, DMA clean/invalidate, all measured on a cache model
-- [ ] 09 Hardware memory barriers: DMB, DSB, ISB *(coming next)*
+- [ ] [09 Hardware memory barriers](09_memory_barriers/lesson.md): compiler vs hardware barriers, memory types, DMB/DSB/ISB sequences, LDREX/STREX locks, what C11 atomics compile to
 - [ ] 10 Memory bugs workshop *(coming next)*
 - [ ] 11 The C++ angle: RAII, `unique_ptr` deleters, placement new, `std::pmr` *(coming next)*
 
