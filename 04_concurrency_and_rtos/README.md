@@ -27,5 +27,5 @@ cmake --preset freertos && cmake --build --preset freertos   # adds the FreeRTOS
 - [ ] [05 Semaphores, barriers, read-write locks, spinlocks](05_sync_primitives/lesson.md): counting and signalling semaphores, latches and cyclic barriers, rwlock policies, ticket locks, why not to spin on one core
 - [ ] [06 FreeRTOS: tasks and scheduling](06_freertos_tasks_and_scheduling/lesson.md) `[CORE]`: priorities, states, `vTaskDelayUntil`, static tasks, cooperative scheduling, rate-monotonic analysis
 - [ ] [07 FreeRTOS: queues, semaphores, mutexes, priority inversion, notifications](07_freertos_sync_and_ipc/lesson.md) `[CORE]`: deferred interrupts, measured priority inversion, event groups
-- [ ] 08 RTOS design: rate-monotonic scheduling, response-time analysis, deferred interrupts *(coming next)*
+- [ ] [08 RTOS design](08_rtos_design/lesson.md): response-time analysis with ISRs, blocking and jitter, deadline-monotonic priorities, priority ceilings, EDF, deferred interrupts, WCET budgets
 - [ ] 09 CPU-accelerator concurrency: DMA completion, fences, producer/consumer with hardware *(coming next)*
