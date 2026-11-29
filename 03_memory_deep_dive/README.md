@@ -18,7 +18,7 @@ allocators embedded systems use instead.
 - [ ] [05 Strict aliasing and type punning](05_strict_aliasing_and_type_punning/lesson.md) `[CORE]`: effective type, `memcpy`/unions/`bit_cast`, C vs C++
 - [ ] [06 `malloc`/`free` internals](06_malloc_internals/lesson.md) `[CORE]`: headers, free lists, fits, coalescing; a six-part allocator
 - [ ] [07 Why embedded avoids the heap: pools, arenas, slabs](07_pools_and_arenas/lesson.md) `[CORE]`: arenas, stack allocators, pools, slabs, C++ object pools, ISR safety
-- [ ] 08 Caches for the programmer: lines, locality, false sharing, DMA maintenance *(coming next)*
+- [ ] [08 Caches for the programmer](08_caches/lesson.md): lines and sets, locality and tiling, false sharing, DMA clean/invalidate, all measured on a cache model
 - [ ] 09 Hardware memory barriers: DMB, DSB, ISB *(coming next)*
 - [ ] 10 Memory bugs workshop *(coming next)*
 - [ ] 11 The C++ angle: RAII, `unique_ptr` deleters, placement new, `std::pmr` *(coming next)*
