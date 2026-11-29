@@ -20,7 +20,7 @@ allocators embedded systems use instead.
 - [ ] [07 Why embedded avoids the heap: pools, arenas, slabs](07_pools_and_arenas/lesson.md) `[CORE]`: arenas, stack allocators, pools, slabs, C++ object pools, ISR safety
 - [ ] [08 Caches for the programmer](08_caches/lesson.md): lines and sets, locality and tiling, false sharing, DMA clean/invalidate, all measured on a cache model
 - [ ] [09 Hardware memory barriers](09_memory_barriers/lesson.md): compiler vs hardware barriers, memory types, DMB/DSB/ISB sequences, LDREX/STREX locks, what C11 atomics compile to
-- [ ] 10 Memory bugs workshop *(coming next)*
+- [ ] [10 Memory bugs workshop](10_memory_bugs_workshop/lesson.md): symptom to tool to fix; sizeof, truncation, off-by-one, stale pointers, slot reuse, ownership; a debug heap for targets without ASan
 - [ ] 11 The C++ angle: RAII, `unique_ptr` deleters, placement new, `std::pmr` *(coming next)*
 
 Bare-metal image (needs `arm-none-eabi-gcc`):
