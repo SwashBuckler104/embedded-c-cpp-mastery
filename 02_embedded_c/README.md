@@ -20,7 +20,7 @@ runs on a laptop, and the code is plain C17.
 - [ ] [07 Debouncing, watchdogs, state machines, the super-loop](07_debounce_watchdog_superloop/lesson.md): counter and shift-register debouncing, gesture and parser state machines, wrap-safe scheduling, watchdog supervision
 - [ ] [08 Boot and clocks](08_boot_and_clocks/lesson.md): reset sequence, constructors, PLL and flash wait states, reset causes, bootloader validation and jump, A/B slots with rollback
 - [ ] [09 Protocols and integrity](09_protocols_and_integrity/lesson.md): checksums, CRC parameters and tables, SLIP and COBS framing, Modbus byte order, CAN signals, arbitration and filters
-- [ ] 10 HAL design in C: opaque handles, function-pointer structs, dependency injection *(coming next)*
+- [ ] [10 HAL design in C](10_hal_design/lesson.md): opaque handles and static pools, ops tables, dependency injection, per-instance state, strict fakes with fault injection
 
 ```sh
 ctest --preset asan-ubsan -L exercise -R bit_manipulation --output-on-failure

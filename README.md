@@ -74,7 +74,7 @@ in [11_interview_prep/core_topics](11_interview_prep/core_topics/README.md), alo
 |---|---|---|
 | 00 | [Toolchain and debugging](00_toolchain_and_debugging/README.md): pipeline, `nm`/`objdump`/ELF, warnings, GDB, sanitizers and Valgrind, reading assembly, CMake | done |
 | 01 | [C foundations](01_c_foundations/README.md): types, operators, pointers, strings, `const`/`volatile`, structs, function pointers, linkage, preprocessor, UB | done |
-| 02 | [Embedded C](02_embedded_c/README.md): bit tricks, endianness, MMIO, interrupts, peripherals, CRC | core topics done |
+| 02 | [Embedded C](02_embedded_c/README.md): bit tricks, endianness, MMIO, interrupts, peripherals, fixed point, watchdogs, boot, CRC and CAN, HAL design | done |
 | 03 | [Memory deep dive](03_memory_deep_dive/README.md): sections, alignment, `memcpy`, aliasing, allocators, pools | core topics done |
 | 04 | [Concurrency and RTOS](04_concurrency_and_rtos/README.md): threads, atomics, lock-free queues, FreeRTOS | core topics done |
 | 05 | C++ foundations: RAII, move semantics, `static` members, templates basics | planned |
