@@ -19,7 +19,7 @@ runs on a laptop, and the code is plain C17.
 - [ ] [06 Fixed-point arithmetic](06_fixed_point/lesson.md): Q formats, wide intermediates, rounding, saturation, anti-windup PI, table-based sine, integer sqrt
 - [ ] [07 Debouncing, watchdogs, state machines, the super-loop](07_debounce_watchdog_superloop/lesson.md): counter and shift-register debouncing, gesture and parser state machines, wrap-safe scheduling, watchdog supervision
 - [ ] [08 Boot and clocks](08_boot_and_clocks/lesson.md): reset sequence, constructors, PLL and flash wait states, reset causes, bootloader validation and jump, A/B slots with rollback
-- [ ] 09 Protocols and integrity: CRC, checksums, COBS/SLIP framing, CAN frames *(coming next)*
+- [ ] [09 Protocols and integrity](09_protocols_and_integrity/lesson.md): checksums, CRC parameters and tables, SLIP and COBS framing, Modbus byte order, CAN signals, arbitration and filters
 - [ ] 10 HAL design in C: opaque handles, function-pointer structs, dependency injection *(coming next)*
 
 ```sh

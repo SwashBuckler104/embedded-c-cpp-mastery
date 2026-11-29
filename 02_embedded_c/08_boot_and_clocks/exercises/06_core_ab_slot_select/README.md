@@ -35,8 +35,8 @@ int select_slot(const uint8_t *const slots[2], size_t slot_size, const uint8_t t
 
 Read the header with `memcpy`, never by casting the byte pointer to `img_hdr_t *`: the buffer
 may not be aligned, and the cast breaks the aliasing rules. `crc32_ieee` is provided in
-[`api.h`](api.h); topic 09 of this module (protocols and integrity) explains how
-it works.
+[`api.h`](api.h); [09 Protocols and integrity](../../../09_protocols_and_integrity/lesson.md)
+explains how it works.
 
 ```sh
 ctest --preset debug -L exercise -R ab_slot_select --output-on-failure
