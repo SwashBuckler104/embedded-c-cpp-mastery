@@ -17,7 +17,7 @@ runs on a laptop, and the code is plain C17.
 - [ ] [04 Interrupts](04_interrupts/lesson.md): vector table, NVIC priorities and preemption, ISR rules, nesting-safe PRIMASK/BASEPRI critical sections, latency
 - [ ] [05 Peripherals by example](05_peripherals/lesson.md): timer/PWM and baud arithmetic, interrupt-driven UART, ADC with VREFINT, circular DMA receive, I2C transactions
 - [ ] [06 Fixed-point arithmetic](06_fixed_point/lesson.md): Q formats, wide intermediates, rounding, saturation, anti-windup PI, table-based sine, integer sqrt
-- [ ] 07 Debouncing, watchdogs, state machines, the super-loop *(coming next)*
+- [ ] [07 Debouncing, watchdogs, state machines, the super-loop](07_debounce_watchdog_superloop/lesson.md): counter and shift-register debouncing, gesture and parser state machines, wrap-safe scheduling, watchdog supervision
 - [ ] 08 Boot: reset handler, vector table, clocks *(coming next; see also 03/01)*
 - [ ] 09 Protocols and integrity: CRC, checksums, COBS/SLIP framing, CAN frames *(coming next)*
 - [ ] 10 HAL design in C: opaque handles, function-pointer structs, dependency injection *(coming next)*
