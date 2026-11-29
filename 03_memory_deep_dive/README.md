@@ -12,7 +12,7 @@ allocators embedded systems use instead.
 `[CORE]` marks core interview topics.
 
 - [ ] [01 Storage layout](01_storage_layout/lesson.md) `[CORE]`: `.text`/`.rodata`/`.data`/`.bss`, stack, heap; annotated Cortex-M4 linker script and startup code
-- [ ] 02 Stack frames and calling conventions (AAPCS, SysV), overflow detection *(coming next)*
+- [ ] [02 Stack frames and calling conventions](02_stack_frames_and_calling_conventions/lesson.md): AAPCS and System V, variadics, exception stacking and fault decoding, worst-case stack analysis, MPU guards
 - [ ] [03 Alignment and padding](03_alignment_and_padding/lesson.md) `[CORE]`: natural alignment, `offsetof`, packed structs, unaligned access, `aligned_malloc`
 - [ ] [04 memcpy, memmove and strings](04_memcpy_memmove/lesson.md) `[CORE]`: overlap, word copies, `restrict`, `strncpy` traps
 - [ ] [05 Strict aliasing and type punning](05_strict_aliasing_and_type_punning/lesson.md) `[CORE]`: effective type, `memcpy`/unions/`bit_cast`, C vs C++
