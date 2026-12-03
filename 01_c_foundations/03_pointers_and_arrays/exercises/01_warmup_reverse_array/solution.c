@@ -1,14 +1,74 @@
-#include "api.h"
+/*
+ * Solution 01 - Reverse an array in place
+ *
+ * BUILD AND RUN
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
+ *
+ * Two pointers start at both ends and swap until they meet in the middle.
+ * O(n) time, no extra memory.
+ */
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
 
 void reverse_i32(int32_t *a, size_t n) {
     if (n < 2) {
-        return; /* also avoids forming a - 1 when n == 0 */
+        return; /* nothing to do, and it avoids forming a - 1 when n == 0 */
     }
     int32_t *lo = a;
-    int32_t *hi = a + n - 1;
+    int32_t *hi = a + n - 1; /* last element */
     while (lo < hi) {
         const int32_t tmp = *lo;
-        *lo++ = *hi;
-        *hi-- = tmp;
+        *lo++ = *hi; /* write, then move lo right */
+        *hi-- = tmp; /* write, then move hi left */
     }
+}
+
+/* ============ CHECKS (same as exercise.c) ============ */
+
+static int failures = 0;
+
+static void check(int ok, const char *what) {
+    printf("%s  %s\n", ok ? "PASS" : "FAIL", what);
+    if (!ok) {
+        failures++;
+    }
+}
+
+static void print_array(const char *label, const int32_t *a, size_t n) {
+    printf("      %-9s {", label);
+    for (size_t i = 0; i < n; i++) {
+        printf(i ? ", %d" : "%d", (int)a[i]);
+    }
+    printf("}\n");
+}
+
+int main(void) {
+    int32_t even[] = {1, 2, 3, 4};
+    reverse_i32(even, 4);
+    print_array("got:", even, 4);
+    print_array("expected:", (const int32_t[]){4, 3, 2, 1}, 4);
+    check(even[0] == 4 && even[1] == 3 && even[2] == 2 && even[3] == 1, "even length {1,2,3,4}");
+
+    int32_t odd[] = {-5, 0, 7, 9, 11};
+    reverse_i32(odd, 5);
+    print_array("got:", odd, 5);
+    print_array("expected:", (const int32_t[]){11, 9, 7, 0, -5}, 5);
+    check(odd[0] == 11 && odd[1] == 9 && odd[2] == 7 && odd[3] == 0 && odd[4] == -5,
+          "odd length {-5,0,7,9,11}");
+
+    reverse_i32(NULL, 0); /* must not touch memory */
+    check(1, "n == 0 with NULL does not crash");
+
+    int32_t one[] = {42};
+    reverse_i32(one, 1);
+    check(one[0] == 42, "single element stays the same");
+
+    int32_t part[] = {1, 2, 3, 99};
+    reverse_i32(part, 3);
+    check(part[0] == 3 && part[1] == 2 && part[2] == 1 && part[3] == 99,
+          "only the first n elements are reversed");
+
+    printf("\n%s\n", failures ? "Not there yet - keep going." : "All checks passed!");
+    return failures ? 1 : 0;
 }

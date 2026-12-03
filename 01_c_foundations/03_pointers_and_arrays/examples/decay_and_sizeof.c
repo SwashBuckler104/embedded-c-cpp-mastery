@@ -1,30 +1,36 @@
 /*
- * decay_and_sizeof.c - an array is a block of objects; most expressions turn
- * its name into a pointer to the first element ("decay"). sizeof, & and
- * string-literal initialisers are the exceptions.
+ * decay_and_sizeof.c - an array is NOT a pointer, but it turns into one
  *
- * Assumes an LP64 host (x86-64/AArch64 Linux): pointers are 8 bytes.
+ * An array is a block of elements sitting next to each other in memory.
+ * In almost every expression, the array's name is converted ("decays") into
+ * a pointer to its first element, and the length is lost. Only three places
+ * keep the real array: sizeof, & (address-of), and a string literal used to
+ * initialise a char array.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g decay_and_sizeof.c -o decay_and_sizeof && ./decay_and_sizeof
+ *
+ * Expected warning: -Wsizeof-array-argument
+ *   The compiler warns about param_size() below. That warning is the compiler
+ *   catching a real bug, which is exactly what this example wants you to see.
+ *
+ * The output assumes a 64-bit PC, where a pointer is 8 bytes.
+ * (On a 32-bit Cortex-M it would be 4.)
  */
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 
-#include "emb_test.h"
-
+/* Number of elements in a REAL array. Gives garbage if you pass it a pointer. */
 #define ARRAY_LEN(a) (sizeof(a) / sizeof((a)[0]))
 
-/* The [16] is documentation only: the parameter's type is uint16_t *.
- * GCC and Clang both flag this with -Wsizeof-array-argument (on by default),
- * which -Werror turns into a build failure. We silence it here only to show
- * what the expression evaluates to. */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wsizeof-array-argument"
+/* The [16] here does nothing: the compiler treats the parameter as
+ * "const uint16_t *samples". So sizeof gives the size of a pointer, not 32. */
 static size_t param_size(const uint16_t samples[16]) {
-    return sizeof samples; /* size of a pointer, NOT 32 */
+    return sizeof samples;
 }
-#pragma GCC diagnostic pop
 
-/* The honest signature: pointer plus length. */
+/* The correct way: pass a pointer AND a length. */
 static uint32_t sum_u16(const uint16_t *samples, size_t count) {
     uint32_t total = 0;
     for (size_t i = 0; i < count; i++) {
@@ -33,44 +39,59 @@ static uint32_t sum_u16(const uint16_t *samples, size_t count) {
     return total;
 }
 
-TEST(sizeof_array_vs_pointer) {
-    uint16_t adc[16] = {0};
-    uint16_t *p = adc; /* decay: &adc[0] */
+int main(void) {
+    printf("--- 1. sizeof: array vs pointer ---\n");
+    uint16_t adc[16] = {0}; /* 16 elements x 2 bytes = 32 bytes */
+    uint16_t *p = adc;      /* adc decays to &adc[0] */
 
-    printf("sizeof adc     = %zu  (16 elements * 2 bytes)\n", sizeof adc);
-    printf("sizeof p       = %zu  (just a pointer)\n", sizeof p);
-    printf("sizeof param   = %zu  (array parameter is really a pointer)\n", param_size(adc));
-    printf("ARRAY_LEN(adc) = %zu\n", ARRAY_LEN(adc));
+    printf("sizeof adc         = %zu   (whole array: 16 x 2 bytes)\n", sizeof adc);
+    printf("sizeof p           = %zu    (just an address)\n", sizeof p);
+    printf("param_size(adc)    = %zu    (inside a function the array is a pointer!)\n",
+           param_size(adc));
+    printf("ARRAY_LEN(adc)     = %zu\n", ARRAY_LEN(adc));
 
-    CHECK_EQ(sizeof adc, 32);
-    CHECK_EQ(sizeof p, sizeof(void *));
-    CHECK_EQ(param_size(adc), sizeof(void *));
-    CHECK_EQ(ARRAY_LEN(adc), 16);
-}
+    printf("\n--- 2. adc and &adc: same address, different type ---\n");
+    uint16_t *first = adc;        /* type: pointer to one uint16_t  */
+    uint16_t (*whole)[16] = &adc; /* type: pointer to the whole array */
+    printf("same address?      %s\n", (void *)first == (void *)whole ? "yes" : "no");
+    printf("first + 1 moves    %u bytes   (one uint16_t)\n",
+           (unsigned)((uintptr_t)(first + 1) - (uintptr_t)first));
+    printf("whole + 1 moves    %u bytes  (the whole 16-element array)\n",
+           (unsigned)((uintptr_t)(whole + 1) - (uintptr_t)whole));
 
-TEST(address_of_array_is_a_different_type) {
-    uint16_t adc[16] = {0};
-    uint16_t *first = adc;          /* type: uint16_t *        */
-    uint16_t (*whole)[16] = &adc;   /* type: uint16_t (*)[16]  */
+    printf("\n--- 3. char array vs pointer to a string literal ---\n");
+    char buf[] = "UART";      /* your own 5-byte copy: 'U','A','R','T','\0' */
+    const char *lit = "UART"; /* points at read-only memory (flash on an MCU) */
+    printf("sizeof buf         = %zu    (4 letters + the '\\0' terminator)\n", sizeof buf);
+    printf("sizeof lit         = %zu    (just a pointer)\n", sizeof lit);
+    buf[0] = 'u'; /* fine: buf is a writable array. lit[0] = 'u' would be UB. */
+    printf("after buf[0]='u'   buf = \"%s\"\n", buf);
 
-    /* Same address, different types, so +1 moves a different distance. */
-    CHECK_EQ_PTR((void *)first, (void *)whole);
-    CHECK_EQ((uintptr_t)(first + 1) - (uintptr_t)first, 2);
-    CHECK_EQ((uintptr_t)(whole + 1) - (uintptr_t)whole, 32);
-}
-
-TEST(string_literal_vs_pointer) {
-    char buf[] = "UART";        /* array of 5 chars, copied onto the stack */
-    const char *lit = "UART";   /* pointer to a literal in .rodata */
-
-    CHECK_EQ(sizeof buf, 5);    /* includes the NUL */
-    CHECK_EQ(sizeof lit, sizeof(char *));
-    buf[0] = 'u';               /* fine: buf is our own writable array */
-    CHECK_STR(buf, "uART");
-}
-
-TEST(pass_length_explicitly) {
+    printf("\n--- 4. Always pass the length explicitly ---\n");
     const uint16_t samples[] = {100, 200, 300, 400};
-    CHECK_EQ(sum_u16(samples, ARRAY_LEN(samples)), 1000);
-    CHECK_EQ(sum_u16(samples, 0), 0);
+    printf("sum_u16(samples, %zu) = %u\n", ARRAY_LEN(samples),
+           (unsigned)sum_u16(samples, ARRAY_LEN(samples)));
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. sizeof: array vs pointer ---
+ *   sizeof adc         = 32   (whole array: 16 x 2 bytes)
+ *   sizeof p           = 8    (just an address)
+ *   param_size(adc)    = 8    (inside a function the array is a pointer!)
+ *   ARRAY_LEN(adc)     = 16
+ *
+ *   --- 2. adc and &adc: same address, different type ---
+ *   same address?      yes
+ *   first + 1 moves    2 bytes   (one uint16_t)
+ *   whole + 1 moves    32 bytes  (the whole 16-element array)
+ *
+ *   --- 3. char array vs pointer to a string literal ---
+ *   sizeof buf         = 5    (4 letters + the '\0' terminator)
+ *   sizeof lit         = 8    (just a pointer)
+ *   after buf[0]='u'   buf = "uART"
+ *
+ *   --- 4. Always pass the length explicitly ---
+ *   sum_u16(samples, 4) = 1000
+ */

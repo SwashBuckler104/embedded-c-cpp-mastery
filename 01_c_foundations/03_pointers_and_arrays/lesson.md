@@ -203,18 +203,16 @@ somewhere else and can have its own length. `argv` looks like this.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Reverse an array in place](exercises/01_warmup_reverse_array/README.md) |
-| 02 | warm-up | predict | [Predict the output: sizeof](exercises/02_warmup_predict_sizeof/README.md) |
-| 03 | core | implement | [Find the peak sample with half-open ranges](exercises/03_core_find_max/README.md) |
-| 04 | core | implement | [Row and column sums with a pointer to an array](exercises/04_core_matrix_row_sums/README.md) |
-| 05 | core | implement | [De-interleave a DMA scan buffer](exercises/05_core_deinterleave/README.md) |
-| 06 | core | find the bug | [The payload copy that only works sometimes](exercises/06_core_find_bug_payload_copy/README.md) |
-| 07 | interview | implement | [Binary search with pointers (lower bound)](exercises/07_interview_lower_bound/README.md) |
-| 08 | interview | predict | [Pointer arithmetic and byte views](exercises/08_interview_predict_pointer_arithmetic/README.md) |
+| 01 | warm-up | implement | [Reverse an array in place](exercises/01_warmup_reverse_array/exercise.c) |
+| 02 | warm-up | predict | [Predict the output: sizeof](exercises/02_warmup_predict_sizeof/exercise.c) |
+| 03 | core | implement | [Find the peak sample with half-open ranges](exercises/03_core_find_max/exercise.c) |
+| 04 | core | implement | [Row and column sums with a pointer to an array](exercises/04_core_matrix_row_sums/exercise.c) |
+| 05 | core | implement | [De-interleave a DMA scan buffer](exercises/05_core_deinterleave/exercise.c) |
+| 06 | core | find the bug | [The payload copy that only works sometimes](exercises/06_core_find_bug_payload_copy/exercise.c) |
+| 07 | interview | implement | [Binary search with pointers (lower bound)](exercises/07_interview_lower_bound/exercise.c) |
+| 08 | interview | predict | [Pointer arithmetic and byte views](exercises/08_interview_predict_pointer_arithmetic/exercise.c) |
 
-```sh
-ctest --preset asan-ubsan -L exercise -R pointers_and_arrays
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

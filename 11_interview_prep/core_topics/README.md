@@ -19,9 +19,9 @@ separately. `p + n` advances `n * sizeof *p` bytes, and `q - p` counts elements.
 point one past the end of an array but must not be dereferenced there. Forming anything further
 out, or comparing pointers into different objects with `<`, is undefined.
 - Lesson: [01/03 Pointers and arrays](../../01_c_foundations/03_pointers_and_arrays/lesson.md)
-- Exercises: [lower_bound with pointers](../../01_c_foundations/03_pointers_and_arrays/exercises/07_interview_lower_bound/README.md),
-  [predict pointer arithmetic](../../01_c_foundations/03_pointers_and_arrays/exercises/08_interview_predict_pointer_arithmetic/README.md),
-  [payload copy find-the-bug](../../01_c_foundations/03_pointers_and_arrays/exercises/06_core_find_bug_payload_copy/README.md)
+- Exercises: [lower_bound with pointers](../../01_c_foundations/03_pointers_and_arrays/exercises/07_interview_lower_bound/exercise.c),
+  [predict pointer arithmetic](../../01_c_foundations/03_pointers_and_arrays/exercises/08_interview_predict_pointer_arithmetic/exercise.c),
+  [payload copy find-the-bug](../../01_c_foundations/03_pointers_and_arrays/exercises/06_core_find_bug_payload_copy/exercise.c)
 
 ### 2. `const`, `volatile`, and reading declarations
 Read right to left from the name. `const int *p` is a pointer to const data, `int *const p` is a
