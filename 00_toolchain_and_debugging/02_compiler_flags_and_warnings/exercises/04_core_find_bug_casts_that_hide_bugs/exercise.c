@@ -10,6 +10,10 @@
  * cap the function refuses everything. Find both bugs in exercise.c, and fix them by choosing
  * the right types and checks, not with different casts.
  *
+ *     // Append [type][len][bytes] at out (cap bytes available). Returns the number of bytes
+ *     // written, or 0 if the string is longer than 255 or the record doesn't fit.
+ *     size_t tlv_put_string(uint8_t *out, size_t cap, uint8_t type, const char *s);
+ *
  * BUILD AND RUN
  *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *

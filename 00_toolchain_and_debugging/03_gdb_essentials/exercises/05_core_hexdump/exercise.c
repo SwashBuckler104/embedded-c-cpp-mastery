@@ -4,6 +4,11 @@
  * When there's no debugger (a field unit, a production line, a bootloader), firmware dumps
  * memory over a UART in the familiar xxd / GDB x/16xb layout. Write the formatter for one line:
  *
+ *     // Format up to 16 bytes from data, labelled with address addr, into out:
+ *     //   "20001000: 48 65 6c 6c 6f 00 ff 7e 0a 01 02 03 04 05 06 07  |Hello..~........|"
+ *     // Returns the string length (excluding '\0'), or 0 if out is too small or n > 16.
+ *     size_t hexdump_line(const uint8_t *data, size_t n, uint32_t addr, char *out, size_t cap);
+ *
  * FORMAT, EXACTLY
  *   - 8 lower-case hex digits of the address, then ": ".
  *   - For each of the 16 byte positions: two lower-case hex digits and a space. Positions past n

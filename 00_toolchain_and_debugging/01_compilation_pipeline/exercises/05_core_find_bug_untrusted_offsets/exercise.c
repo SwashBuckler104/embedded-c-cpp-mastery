@@ -13,6 +13,10 @@
  * heap-buffer-overflow. Find every missing check and fix the function. The header parsing is
  * correct, so the bug is in the name lookup.
  *
+ *     // Name of section index, or NULL if the index, the string table or the name are
+ *     // out of bounds or the name isn't NUL-terminated inside the string table.
+ *     const char *elf_section_name(const uint8_t *img, size_t len, uint16_t index);
+ *
  * BUILD AND RUN
  *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *

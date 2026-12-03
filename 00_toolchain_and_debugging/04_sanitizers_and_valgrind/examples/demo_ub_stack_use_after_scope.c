@@ -1,5 +1,5 @@
 /*
- * demo_ub_stack_use_after_scope.c - DELIBERATE undefined behaviour.
+ * demo_ub_stack_use_after_scope.c - DELIBERATE undefined behaviour: a local used after its scope
  * A pointer to a block-scope variable outlives the block. The storage is
  * reused for the next block's locals, so the read returns someone else's
  * data. ASan poisons a variable's slot when its scope ends:

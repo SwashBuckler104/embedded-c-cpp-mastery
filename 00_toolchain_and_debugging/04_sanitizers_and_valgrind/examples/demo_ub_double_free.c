@@ -1,5 +1,5 @@
 /*
- * demo_ub_double_free.c - DELIBERATE undefined behaviour.
+ * demo_ub_double_free.c - DELIBERATE undefined behaviour: freeing a block twice
  * Freeing the same block twice corrupts the allocator's free lists; the
  * crash, if any, comes much later in an unrelated malloc. ASan keeps freed
  * blocks in quarantine and reports the second free immediately:

@@ -19,6 +19,20 @@
  *
  * Effects:
  *
+ * - a: links app against lib and gives it lib's PUBLIC and INTERFACE usage requirements
+ * - b: named, shareable configure, build and test settings (cmake --preset debug)
+ * - c: the setting applies to the library's sources and to everything that links it
+ * - d: registers a test that ctest can run, filter and label
+ * - e: the setting applies to the library's own sources only
+ * - f: a cached boolean the user can switch at configure time (-DWITH_GPS=OFF)
+ * - g: lists files matching a pattern, and re-checks the list on every build
+ * - h: a value decided per configuration when the build system is generated
+ * - i: builds an archive of object files to be linked into other targets
+ * - j: downloads (or finds) a dependency at configure time and adds its targets to the build
+ * - k: the setting applies only to what links the library (typical for header-only libraries)
+ * - l: selects the cross compiler, target flags and sysroot before the project's languages
+ *   are enabled
+ *
  * BUILD AND RUN
  *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
