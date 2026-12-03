@@ -80,6 +80,14 @@ Exercise folders contain exactly those two files. The only exceptions:
 - **CMake exercises** (only in the CMake topic): `project/` sources, `exercise/CMakeLists.txt`
   with the task in `#` comments, `solution/CMakeLists.txt`.
 
+A topic may also have an `arm/` folder of real bare-metal Cortex-M4 code. It is built, not
+run: its README and file header give the plain `arm-none-eabi-gcc` command, using the
+startup file and linker script in `03_memory_deep_dive/01_storage_layout/arm`, and the
+checker cross-compiles it with the same recipe when the cross-compiler is installed.
+
+Data or functions the learner's code needs (lookup tables, hardware hooks) go above
+`YOUR CODE`; functions the CHECKS section provides get a prototype there too.
+
 - Levels: `warmup` (5-10 min syntax fluency), `core` (15-40 min real embedded task),
   `interview` (whiteboard version, with follow-ups). Aim for 6-12 exercises per topic.
   Include find-the-bug and predict-the-output types.
