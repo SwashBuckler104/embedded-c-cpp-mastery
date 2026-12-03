@@ -26,13 +26,16 @@ no shared headers on the learner's path.
    (exercises add `-fsanitize=address,undefined`). Avoid `#pragma` diagnostics in learner
    code. If a lesson wants the learner to *see* a warning, leave the code as is and add an
    `Expected warning: -W<name>` line in the header comment explaining it; the checker then
-   requires that warning instead of failing on it.
+   requires that warning instead of failing on it. For a warning name only Clang knows
+   (`-Wunsequenced`), write `Expected warning (clang): -W<name>`.
 5. **Every claim is verified by code.** `tools/check_code.sh` builds every example, solution
    and exercise stub with GCC and Clang, plain and with ASan+UBSan (module 04 also TSan). It
    runs examples and solutions and fails on a non-zero exit, a sanitizer report, or a line
    starting with `FAIL`. Deliberate UB or races go in `examples/demo_ub_<name>.c|cpp` with an
    `EMB-EXPECT(<sanitizer>): <regex>` marker; the checker verifies the sanitizer really
-   reports it. Extra flags a file needs (`-O0`, `-latomic`, ...) go in an
+   reports it. A demo that no sanitizer catches (uninitialised read, unsequenced writes,
+   strict aliasing) has no marker: its header names the tool that does, and the checker
+   only builds it. Extra flags a file needs (`-O0`, `-latomic`, ...) go in an
    `EMB-EXTRA-FLAGS: <flags>` comment, and in the file's build command.
 6. **Books are references, never sources to copy.** Write all explanations and exercises in
    your own words. Never quote MISRA/AUTOSAR rule text: describe the intent and name the rule
@@ -57,6 +60,8 @@ NN_module/NN_topic/README.md            start here: study order + build/run comm
 NN_module/NN_topic/lesson.md            the tutorial (template below)
 NN_module/NN_topic/examples/README.md   table of examples + one build/run command per file
 NN_module/NN_topic/examples/*.c|cpp     one standalone program each
+NN_module/NN_topic/examples/<name>/     only when the lesson is about several translation
+                                        units: main.c (header with the full command) + files
 NN_module/NN_topic/examples/demo_ub_*   deliberate UB/race demos (run with sanitizers)
 NN_module/NN_topic/exercises/README.md  table of exercises + how to build, run, check
 NN_module/NN_topic/exercises/NN_<level>_<name>/
@@ -65,7 +70,15 @@ NN_module/NN_topic/exercises/NN_<level>_<name>/
 ```
 
 Every folder a learner works in has a README.md with the exact commands for its files.
-Exercise folders contain exactly those two files.
+Exercise folders contain exactly those two files. The only exceptions:
+
+- **Multi-file exercises**, when the topic is linkage or translation units and the bug
+  cannot exist in one file (an `extern` after a `static` in the same file refers to the
+  same internal object). The folder holds `exercise/` and `solution/`, each a complete
+  program: `main.c` carries the task header, the CHECKS and the hints; the other files are
+  the module under test. Command: `gcc ... *.c -o exercise && ./exercise` from inside it.
+- **CMake exercises** (only in the CMake topic): `project/` sources, `exercise/CMakeLists.txt`
+  with the task in `#` comments, `solution/CMakeLists.txt`.
 
 - Levels: `warmup` (5-10 min syntax fluency), `core` (15-40 min real embedded task),
   `interview` (whiteboard version, with follow-ups). Aim for 6-12 exercises per topic.
@@ -91,7 +104,23 @@ int main(void) {
     ...
     return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. First idea ---
+ *   ...
+ */
 ```
+
+- Print readable values with plain format specifiers (`%d`, `%u`, `%zu`, `%td`), not
+  `%jd` with casts, and say on the line why the value is what it is. Lines stay under
+  100 columns. Section titles are sentences ("--- 2. Assignment copies arrays ---").
+- End the file with an `Expected output (64-bit Linux):` block when the output is the same
+  on GCC and Clang and between runs; the checker diffs stdout against it. Leave it out
+  (the README says so) when output depends on the compiler, addresses or the run. Never
+  print `__FILE__` in a file with this block: it depends on the path given to gcc.
+- Call a function in its own statement before printing a value it changes: the order of
+  `printf` arguments is unspecified.
 
 ### Exercise file template (`exercise.c`)
 
@@ -120,7 +149,22 @@ reading `(same as exercise.c)`. No hints.
 
 **Predict-the-output exercises:** `exercise.c` is the program with a `/* guess: */` comment on
 each printing line and the instruction not to run it first. `solution.c` is the same program
-with the expected output in the header and a one-line reason on each line.
+with the expected output in the header and a one-line reason on each line. A line with
+undefined behaviour goes inside `#if 0`, so it is predicted but never run. They use the same
+sanitizer build command as every other exercise.
+
+**Quizzes** (match, true/false, read-a-report): a header with the numbered items and the
+choices, then `/* === YOUR ANSWERS === */` holding `static const char *const answers[] =
+{"?", /* 1: item */ ...};`, then CHECKS with `answer_hashes[]` (FNV-1a of the lower-cased,
+whitespace-collapsed answer) and `check_answers()` printing PASS/FAIL per answer.
+`solution.c` has the real answers, each with a one-line reason. **gdb hunts** put the
+program to investigate above `YOUR ANSWERS`, under `/* === PROGRAM (read it, run it, debug
+it: don't change it) === */`, and build with `-g -O0` and no sanitizer.
+
+**Header code blocks:** the declarations the learner implements go in the header, indented
+four spaces, with `//` comments on their own line above each declaration (never a trailing
+comment that pushes the line past 100 columns). They document the behaviour; keep them even
+though the declarations also appear in the code.
 
 ### Lesson template (`lesson.md`)
 
