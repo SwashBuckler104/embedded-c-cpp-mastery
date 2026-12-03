@@ -1,7 +1,10 @@
 # Rules for agent sessions in this repository
 
 This is a public C/C++ course for embedded, systems and robotics engineers: lessons, runnable
-examples, and practice exercises with automated tests.
+examples, and practice exercises. **Simplicity for the learner comes first.** Every code file
+is one plain standalone program with its own `main()`. A learner reads it, builds it with one
+`gcc`/`g++` command, runs it, and learns from the output. No build system, no test framework,
+no shared headers on the learner's path.
 
 ## Content rules
 
@@ -11,64 +14,113 @@ examples, and practice exercises with automated tests.
 2. **C is C.** Embedded C lessons are `.c` files compiled as C17 with C idioms: `#define` or
    `static inline`, `<stdint.h>` types, `void *`, manual init/deinit, no C++ features. C++
    lessons are `.cpp` (C++20, noting where C++17 differs).
-3. **Strict builds.** `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Werror`.
-   C++ adds `-fno-exceptions -fno-rtti`, except in a lesson that is about exceptions or RTTI.
-   Settings live in `cmake/EmbCourse.cmake`. Don't weaken them per file. If a demo needs a
-   warning off to show a mistake, use a scoped `#pragma ... diagnostic` with a comment that
-   explains why.
-4. **Every claim is verified by code.** Examples and reference solutions compile with GCC and
-   Clang and run clean under ASan+UBSan. Concurrency code also runs clean under TSan.
-   Deliberate UB or races go in `examples/demo_ub_<name>.c|cpp`. These are excluded from the
-   clean runs. Add an `EMB-EXPECT(<sanitizer>): <regex>` marker so CTest verifies the
-   sanitizer really reports what the lesson says.
-5. **Books are references, never sources to copy.** Write all explanations and exercises in
+3. **Plain programs only.** No `TEST()` macros, no `CHECK_*`, no `emb_test.h`, no CMake for
+   learners. Examples print what they demonstrate, with a short note on each line of output.
+   Exercises check themselves with plain `printf` and `if`, printing `PASS`/`FAIL` lines (see
+   the templates below). One file per program; a multi-file example is only for lessons that
+   are about multiple translation units, and its README gives the full command.
+4. **Strict code, simple commands.** Files must compile warning-free under
+   `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Werror` on GCC and Clang
+   (C++ also `-fno-exceptions -fno-rtti`, except in a lesson about exceptions or RTTI). The
+   learner-facing command stays short: `gcc -std=c17 -Wall -Wextra -g file.c -o file && ./file`
+   (exercises add `-fsanitize=address,undefined`). Avoid `#pragma` diagnostics in learner
+   code. If a lesson wants the learner to *see* a warning, leave the code as is and add an
+   `Expected warning: -W<name>` line in the header comment explaining it; the checker then
+   requires that warning instead of failing on it.
+5. **Every claim is verified by code.** `tools/check_code.sh` builds every example, solution
+   and exercise stub with GCC and Clang, plain and with ASan+UBSan (module 04 also TSan). It
+   runs examples and solutions and fails on a non-zero exit, a sanitizer report, or a line
+   starting with `FAIL`. Deliberate UB or races go in `examples/demo_ub_<name>.c|cpp` with an
+   `EMB-EXPECT(<sanitizer>): <regex>` marker; the checker verifies the sanitizer really
+   reports it. Extra flags a file needs (`-O0`, `-latomic`, ...) go in an
+   `EMB-EXTRA-FLAGS: <flags>` comment, and in the file's build command.
+6. **Books are references, never sources to copy.** Write all explanations and exercises in
    your own words. Never quote MISRA/AUTOSAR rule text: describe the intent and name the rule
    area or category. Verify an edition and chapter before citing it. If you can't verify it,
    cite the book without a chapter.
-6. **No external dependencies in the core build.** The test harness is `common/test/`.
-   FreeRTOS (POSIX port), Eigen and GoogleTest come in through CMake `FetchContent`, pinned to
-   a tag, behind an option, only for the modules that need them. ROS 2 code lives in its own
-   colcon workspace and is never part of the core CMake build.
-7. **Write for a learner.** Mental model first, with ASCII diagrams of memory, stacks,
-   registers or caches. Then code, then pitfalls, then interview questions. Be concise and
-   concrete.
-8. **No personal context.** Nothing in the repository or in commit messages refers to a
+7. **No external dependencies for core topics.** Topics that truly need FreeRTOS (POSIX
+   port), Eigen or GoogleTest get a fetch script under `tools/`, pinned to a tag, and their
+   README gives the exact build command. ROS 2 code lives in its own colcon workspace.
+8. **Write for a beginner.** Plain words, short sentences, mental model first, ASCII diagrams
+   of memory, stacks, registers or caches. Then code, then pitfalls, then interview questions.
+   Explain jargon the first time it appears. Be concise and concrete.
+9. **No personal context.** Nothing in the repository or in commit messages refers to a
    specific person, job search, employer, interview round or date. Companies and products may
    appear only as neutral technical examples. Write for any engineer.
-9. House style: never use the em dash character; use `-`. Match the style of a file you edit.
+10. House style: never use the em dash character; use `-`. Match the style of a file you edit.
 
-## Layout and conventions
+## Layout
 
 ```
-NN_module/README.md                    overview, topic checklist, prerequisites
-NN_module/NN_topic/lesson.md           the tutorial (template below)
-NN_module/NN_topic/examples/*.c|cpp    one self-checking program each (TEST() + CHECKs)
-NN_module/NN_topic/examples/<dir>/     multi-file example, built as one program
-NN_module/NN_topic/examples/demo_ub_*  deliberate UB/race demos (not part of clean runs)
+NN_module/README.md                     overview, topic checklist, prerequisites
+NN_module/NN_topic/README.md            start here: study order + build/run commands
+NN_module/NN_topic/lesson.md            the tutorial (template below)
+NN_module/NN_topic/examples/README.md   table of examples + one build/run command per file
+NN_module/NN_topic/examples/*.c|cpp     one standalone program each
+NN_module/NN_topic/examples/demo_ub_*   deliberate UB/race demos (run with sanitizers)
+NN_module/NN_topic/exercises/README.md  table of exercises + how to build, run, check
 NN_module/NN_topic/exercises/NN_<level>_<name>/
-    README.md      problem statement, signature, constraints, complexity, hint ladder
-    test.c|cpp     the ONE test file, shared by the stub and the solution
-    exercise.c|cpp stub that compiles cleanly and fails its tests
-    solution.c|cpp reference solution
-    api.h|hpp      optional shared declarations
-    exercise/ solution/      instead of the single files, for multi-file or per-variant headers
-    answer.txt solution.txt  instead of code, for predict-the-output and quiz exercises
-NN_module/NN_topic/arm/CMakeLists.txt  optional bare-metal targets (arm-cross preset only)
+    exercise.c|cpp   task, stub, checks, hints: the learner edits this
+    solution.c|cpp   reference solution with the SAME checks
 ```
 
-- Levels: `warmup` (5-10 min syntax fluency), `core` (20-40 min real embedded task),
-  `interview` (whiteboard version, with follow-ups). Aim for 6-12 exercises per topic. Include
-  find-the-bug and predict-the-output types.
-- Hint ladders go in `<details>` blocks.
-- Targets and tests are discovered automatically:
-  `exm_<NN>_<topic>_<name>` (label `example`), `ex_...` (label `exercise`), `sol_...` (label
-  `solution`), `demo_ub_...` (label `demo_ub`). Module 04 example and solution tests also get
-  the `tsan` label.
-- Predict-the-output tests run the snippet themselves and compare with the answer file via
-  `CHECK_ANSWER_TEXT`. Quizzes store FNV-1a hashes of the expected lines
-  (`tools/hash_answers.py`) and use `CHECK_ANSWER_HASHES`.
-- An exercise or example that includes `FreeRTOS.h` is only built with
-  `-DEMB_WITH_FREERTOS=ON`.
+Every folder a learner works in has a README.md with the exact commands for its files.
+Exercise folders contain exactly those two files.
+
+- Levels: `warmup` (5-10 min syntax fluency), `core` (15-40 min real embedded task),
+  `interview` (whiteboard version, with follow-ups). Aim for 6-12 exercises per topic.
+  Include find-the-bug and predict-the-output types.
+
+### Example file template
+
+```c
+/*
+ * name.c - one-line idea in plain words
+ *
+ * 2-6 lines: the mental model this program demonstrates.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g name.c -o name && ./name
+ */
+#includes
+helper functions (if any)
+int main(void) {
+    printf("--- 1. First idea ---\n");
+    ... printf("value = %zu  (why it is that value)\n", ...);
+    printf("\n--- 2. Second idea ---\n");
+    ...
+    return 0;
+}
+```
+
+### Exercise file template (`exercise.c`)
+
+```c
+/*
+ * Exercise NN - level (time) - Title
+ *
+ * TASK          what to write, with a small worked example
+ * RULES         constraints (memory, edge cases, no UB)
+ * BUILD AND RUN the exact command; "done when every line says PASS"
+ */
+#includes
+/* ===================== YOUR CODE ===================== */
+stub that compiles cleanly under the strict flags and prints FAIL (never crashes,
+except a find-the-bug stub, whose crash under ASan is the point)
+/* ============ CHECKS (no need to edit below) ============ */
+static int failures; a small local check()/check_value() helper printing
+"PASS  what" / "FAIL  what  got X, expected Y"; main() runs the cases and
+returns failures ? 1 : 0
+/* HINTS (read one at a time) ... FOLLOW-UP QUESTIONS ... */
+```
+
+`solution.c` has a short header (build command, approach, complexity, the bug for
+find-the-bug), the solution code, then the CHECKS block copied unchanged with its marker
+reading `(same as exercise.c)`. No hints.
+
+**Predict-the-output exercises:** `exercise.c` is the program with a `/* guess: */` comment on
+each printing line and the instruction not to run it first. `solution.c` is the same program
+with the expected output in the header and a one-line reason on each line.
 
 ### Lesson template (`lesson.md`)
 
@@ -78,25 +130,39 @@ NN_module/NN_topic/arm/CMakeLists.txt  optional bare-metal targets (arm-cross pr
 4. Pitfalls and UB (what goes wrong, what the compiler or sanitizer says)
 5. MISRA / CERT lens (guideline areas and their intent, paraphrased)
 6. Interview questions (5-10, answers in `<details>`, core topics tagged `[CORE]`)
-7. Exercises (table of links with level and type)
+7. Exercises (table linking each `exercise.c`, with level and type, then a link to
+   `exercises/README.md`)
 8. Further reading (book + chapter or section, verified)
+
+## Migration in progress
+
+The repository is being converted from the old layout (TEST() harness in `common/test/`,
+CMake/CTest discovery in `cmake/EmbCourse.cmake`, `test.c` + `api.h` + exercise README per
+exercise) to the plain layout above, one topic at a time. **A topic with a `README.md` is
+converted**: CMake skips it and `tools/check_code.sh` checks it. Topics without one still use
+the old harness. When converting a topic, also fix links into it from other Markdown files
+and the module README's commands. When every topic is converted, delete CMake,
+`CMakePresets.json`, `cmake/`, `common/test/`, `tools/hash_answers.py`, and make
+`tools/check_code.sh` the only code check.
 
 ## Before every commit
 
 ```sh
-tools/check_all.sh        # GCC + Clang: debug, asan-ubsan, tsan (+ WITH_FREERTOS=1)
+tools/check_code.sh       # plain topics: GCC + Clang, plain + ASan/UBSan (+ TSan in 04)
 tools/check_repo.sh       # forbidden-word grep, em dash check, relative link check
+tools/check_all.sh        # during the migration: also the old CMake topics
 ```
 
-- All example and solution tests are green on both compilers and every sanitizer. Every
-  exercise stub compiles.
+- Every example and solution builds warning-free and runs clean on both compilers and every
+  sanitizer. Every exercise stub compiles.
 - Commits are small and focused. Messages say what changed and why. No agent co-author lines.
 - Don't push unless the maintainer asks.
 
 ## Host environment notes
 
-- Sanitizer presets run tests under `setarch -R`, because Linux 6.x defaults to high mmap
-  randomisation. That makes TSan abort ("unexpected memory mapping") and makes LLVM < 18 ASan
-  crash intermittently at start-up.
-- The Clang presets call `clang`/`clang++`. On Ubuntu 22.04 that means the `clang` package
+- Sanitized programs run under `setarch -R` in the checker, because Linux 6.x defaults to
+  high mmap randomisation. That makes TSan abort ("unexpected memory mapping") and makes
+  LLVM < 18 ASan crash intermittently at start-up. GCC's ASan works without it, which is why
+  learner commands use `gcc`.
+- The checker calls `clang`/`clang++`. On Ubuntu 22.04 that means the `clang` package
   (version 14).

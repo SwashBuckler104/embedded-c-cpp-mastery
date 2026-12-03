@@ -233,6 +233,11 @@ function(emb_add_exercise mod topic dir)
 endfunction()
 
 function(emb_add_topic mod topic_dir)
+  # Topics with a README.md are converted to plain standalone programs and
+  # are checked by tools/check_code.sh instead (see CLAUDE.md).
+  if(EXISTS ${topic_dir}/README.md)
+    return()
+  endif()
   get_filename_component(topic_full ${topic_dir} NAME)
   string(REGEX REPLACE "^[0-9][0-9]_" "" topic ${topic_full})
 

@@ -1,0 +1,219 @@
+#!/usr/bin/env bash
+# Maintainer check for the plain-program topics (learners never need this).
+#
+#   tools/check_code.sh                  # every converted topic
+#   tools/check_code.sh 01_c_foundations/03_pointers_and_arrays   # one topic (or module)
+#
+# A topic counts as converted when it has a README.md. For every file:
+#   examples/*.c|cpp            strict build, GCC + Clang, plain + ASan/UBSan
+#                               (+ TSan in module 04), must run clean, exit 0,
+#                               and print no line starting with FAIL; if it
+#                               ends with an "Expected output" comment block,
+#                               stdout must match that block exactly
+#   exercises/*/solution.c|cpp  same as examples
+#   exercises/*/exercise.c|cpp  strict build only (the stub is meant to fail)
+#   examples/<dir>/, exercises/*/exercise/ and solution/ folders: all the
+#                               .c/.cpp files in the folder form one program;
+#                               a folder with a CMakeLists.txt is a CMake project:
+#                               configure + build + ctest (exercise: configure only)
+#   examples/demo_ub_*.c|cpp    built with the sanitizer named in its
+#                               "EMB-EXPECT(<sanitizer>): <regex>" marker, must
+#                               print a report matching <regex>
+#
+# Markers inside a source file:
+#   Expected warning: -W<name>  the learner is meant to see this warning: it is
+#                               not an error here, but GCC must report it
+#   EMB-EXTRA-FLAGS: <flags>    extra compiler/linker flags for this file
+#
+# Sanitized programs run under `setarch -R`: on Linux 6.x the default mmap
+# randomisation makes TSan abort and LLVM < 18 ASan crash at start-up.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+OUT=build/check_code
+rm -rf "$OUT"
+mkdir -p "$OUT"
+
+export ASAN_OPTIONS=detect_stack_use_after_return=1:strict_string_checks=1:detect_leaks=1
+export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
+export TSAN_OPTIONS=halt_on_error=1:second_deadlock_stack=1
+
+# check_one <source> <role: example|solution|exercise|demo_ub>
+# Prints one line per failure; exit status 1 if anything failed.
+check_one() {
+  local src="$1" role="$2" fail=0
+  local lang std base cc cxx
+  local -a extra=() nowarn=() expect_warn=()
+  local -a STRICT=(-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Werror)
+  local -a ASAN=(-fsanitize=address,undefined,float-cast-overflow
+                 -fno-sanitize-recover=undefined,float-cast-overflow -fno-omit-frame-pointer -O1 -g)
+  local -a TSAN=(-fsanitize=thread -fno-omit-frame-pointer -O1 -g)
+  # A directory is one program made of all the .c/.cpp files in it.
+  local -a srcs=()
+  if [[ -d "$src" ]]; then
+    srcs=("$src"/*.c "$src"/*.cpp)
+    local -a found=()
+    for f in "${srcs[@]}"; do [[ -e "$f" ]] && found+=("$f"); done
+    srcs=("${found[@]}")
+  else
+    srcs=("$src")
+  fi
+  local all="$OUT/$(echo "${src%.*}" | tr '/' '_').all"
+  base="$OUT/$(echo "${src%.*}" | tr '/' '_')"
+  cat "${srcs[@]}" >"$all"
+  case "${srcs[*]}" in
+    *.cpp*) lang=cxx; std=(-std=c++20 -fno-exceptions -fno-rtti) ;;
+    *) lang=c; std=(-std=c17) ;;
+  esac
+
+  local w
+  while read -r w; do
+    nowarn+=("-Wno-error=${w#-W}")
+    expect_warn+=("$w")
+  done < <(sed -n 's/.*Expected warning: \(-W[a-z0-9-]*\).*/\1/p' "$all")
+  local flags
+  flags="$(sed -n 's/.*EMB-EXTRA-FLAGS:[ ]*\(.*\)$/\1/p' "$all" | sed 's/[ ]*\*\/.*$//')"
+  [[ -n "$flags" ]] && read -r -a extra <<<"$flags"
+
+  # Optional "Expected output" comment block at the end of an example: its
+  # lines (after " *   ") must equal what the program prints on stdout.
+  local expected="$base.expected"
+  awk '/^ \* Expected output/ {on=1; next} on && /^ \*\// {on=0} on {
+         sub(/^ \*/, ""); sub(/^   /, ""); sub(/[[:space:]]+$/, ""); print }' "$all" >"$expected"
+
+  local mod="${src:0:2}"
+  local -a modes=(plain asan)
+  [[ "$mod" == 04 ]] && modes+=(tsan)
+
+  for comp in gcc clang; do
+    if [[ $lang == cxx ]]; then cc=${comp/gcc/g++}; cc=${cc/clang/clang++}; else cc=$comp; fi
+    for mode in "${modes[@]}"; do
+      local -a san=()
+      [[ $mode == asan ]] && san=("${ASAN[@]}")
+      [[ $mode == tsan ]] && san=("${TSAN[@]}")
+      if [[ $role == demo_ub ]]; then
+        # Demos are built once per sanitizer they declare (handled below).
+        continue
+      fi
+      local exe="$base.$comp.$mode" log="$base.$comp.$mode.log"
+      if ! $cc "${std[@]}" "${STRICT[@]}" "${nowarn[@]}" "${san[@]}" "${extra[@]}" \
+              "${srcs[@]}" -o "$exe" -pthread -lm >"$log" 2>&1; then
+        echo "FAIL build [$comp $mode]: $src"; sed 's/^/    /' "$log" | head -20; fail=1; continue
+      fi
+      # Learner commands use gcc; Clang names some warnings differently.
+      for w in "${expect_warn[@]}"; do
+        [[ $comp == gcc ]] || continue
+        grep -qE -- "\[$w(=[0-9]*)?\]" "$log" ||
+          { echo "FAIL [$comp $mode]: $src says 'Expected warning: $w' but the compiler did not report it"; fail=1; }
+      done
+      [[ $role == exercise ]] && continue
+      local run="$base.$comp.$mode.out" err="$base.$comp.$mode.err" launcher=()
+      [[ $mode != plain ]] && launcher=(setarch -R)
+      local rc=0
+      timeout 120 "${launcher[@]}" "$exe" >"$run" 2>"$err" || rc=$?
+      if [[ $rc -ne 0 ]]; then
+        echo "FAIL run [$comp $mode] (exit $rc): $src"; cat "$run" "$err" | tail -20 | sed 's/^/    /'
+        fail=1; continue
+      fi
+      if cat "$run" "$err" | grep -qE 'runtime error|Sanitizer|^FAIL'; then
+        echo "FAIL output [$comp $mode]: $src"
+        cat "$run" "$err" | grep -E 'runtime error|Sanitizer|^FAIL' | head -5 | sed 's/^/    /'
+        fail=1
+      fi
+      if [[ -s "$expected" ]] && ! diff -q <(sed 's/[[:space:]]*$//' "$run") "$expected" >/dev/null; then
+        echo "FAIL [$comp $mode]: $src output differs from its 'Expected output' block"
+        diff <(sed 's/[[:space:]]*$//' "$run") "$expected" | head -10 | sed 's/^/    /'
+        fail=1
+      fi
+    done
+  done
+
+  if [[ $role == demo_ub ]]; then
+    local line want regex
+    while read -r line; do
+      want="${line%%)*}"; regex="${line#*): }"
+      local -a san=()
+      case "$want" in
+        asan-ubsan) san=("${ASAN[@]}") ;;
+        tsan) san=("${TSAN[@]}") ;;
+        *) echo "FAIL: $src has unknown EMB-EXPECT sanitizer '$want'"; fail=1; continue ;;
+      esac
+      for comp in gcc clang; do
+        if [[ $lang == cxx ]]; then cc=${comp/gcc/g++}; cc=${cc/clang/clang++}; else cc=$comp; fi
+        local exe="$base.$comp.$want" log="$base.$comp.$want.log"
+        # -O0, as in the learner's command: the optimiser may delete the very
+        # UB a demo shows (Clang removes a malloc/free pair it can see through).
+        if ! $cc "${std[@]}" "${STRICT[@]}" "${nowarn[@]}" "${san[@]}" -O0 "${extra[@]}" \
+                "${srcs[@]}" -o "$exe" -pthread -lm >"$log" 2>&1; then
+          echo "FAIL build [$comp $want]: $src"; sed 's/^/    /' "$log" | head -20; fail=1; continue
+        fi
+        timeout 120 setarch -R "$exe" >"$exe.out" 2>&1
+        grep -qE -- "$regex" "$exe.out" ||
+          { echo "FAIL [$comp $want]: $src did not report /$regex/"; tail -10 "$exe.out" | sed 's/^/    /'; fail=1; }
+      done
+    done < <(sed -n 's/.*EMB-EXPECT(\([a-z-]*\)): \(.*\)$/\1): \2/p' "$all" | sed 's/[ ]*\*\/.*$//')
+  fi
+  return $fail
+}
+# check_cmake <project dir> <role>: a CMake project (CMake topic). Solutions
+# and examples must configure, build and pass their ctest; exercise projects
+# (often deliberately incomplete) only need to configure.
+check_cmake() {
+  local src="$1" role="$2" b
+  b="$OUT/$(echo "$src" | tr '/' '_').cmake"
+  rm -rf "$b"
+  if ! cmake -S "$src" -B "$b" -DCMAKE_BUILD_TYPE=Debug >"$b.log" 2>&1; then
+    echo "FAIL cmake configure: $src"; tail -15 "$b.log" | sed 's/^/    /'; return 1
+  fi
+  [[ $role == exercise ]] && return 0
+  if ! cmake --build "$b" >>"$b.log" 2>&1; then
+    echo "FAIL cmake build: $src"; tail -15 "$b.log" | sed 's/^/    /'; return 1
+  fi
+  if ! ctest --test-dir "$b" --no-tests=ignore --output-on-failure >>"$b.log" 2>&1; then
+    echo "FAIL ctest: $src"; tail -15 "$b.log" | sed 's/^/    /'; return 1
+  fi
+  return 0
+}
+
+dispatch() {
+  if [[ -f "$1/CMakeLists.txt" ]]; then check_cmake "$1" "$2"; else check_one "$1" "$2"; fi
+}
+export -f check_one check_cmake dispatch
+export OUT
+
+# Collect (source, role) pairs from the converted topics.
+roots=("$@")
+[[ ${#roots[@]} -eq 0 ]] && roots=([0-9][0-9]_*)
+list="$OUT/list.txt"
+: >"$list"
+while IFS= read -r readme; do
+  t="$(dirname "$readme")"
+  for f in "$t"/examples/*.c "$t"/examples/*.cpp "$t"/examples/*/; do
+    [[ -e "$f" ]] || continue
+    f="${f%/}"
+    case "$(basename "$f")" in demo_ub_*) echo "$f demo_ub" ;; *) echo "$f example" ;; esac
+  done >>"$list"
+  for f in "$t"/exercises/*/solution.c "$t"/exercises/*/solution.cpp "$t"/exercises/*/solution/; do
+    [[ -e "$f" ]] && echo "${f%/} solution"
+  done >>"$list"
+  for f in "$t"/exercises/*/exercise.c "$t"/exercises/*/exercise.cpp "$t"/exercises/*/exercise/; do
+    [[ -e "$f" ]] && echo "${f%/} exercise"
+  done >>"$list"
+done < <(find "${roots[@]}" -path '*/[0-9][0-9]_*/README.md' -mindepth 1 2>/dev/null |
+         grep -E '(^|/)[0-9]{2}_[^/]+/[0-9]{2}_[^/]+/README.md$' | sort)
+
+total=$(wc -l <"$list")
+if [[ $total -eq 0 ]]; then
+  echo "check_code: no converted topics found under: ${roots[*]}"
+  exit 0
+fi
+
+report="$OUT/report.txt"
+xargs -P "$(nproc)" -L 1 bash -c 'dispatch "$0" "$1"' <"$list" >"$report" 2>&1
+
+if [[ -s "$report" ]]; then
+  cat "$report"
+  echo "check_code: FAILED ($(grep -c '^FAIL' "$report") problems in $total files)"
+  exit 1
+fi
+echo "check_code: OK ($total files)"

@@ -60,6 +60,9 @@ run_preset() {
 step "repository hygiene"
 tools/check_repo.sh || fail=1
 
+step "plain-program topics (tools/check_code.sh)"
+tools/check_code.sh || fail=1
+
 run_preset debug 'example|solution'
 run_preset asan-ubsan 'example|solution|demo_ub'
 if [[ "$mode" != quick ]]; then

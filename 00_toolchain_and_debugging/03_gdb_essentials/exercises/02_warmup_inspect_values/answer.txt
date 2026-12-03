@@ -1,4 +1,0 @@
-# Three lines: "offset3 <decimal>", "gain_q8 <decimal>", "checksum 0x<hex>"
-offset3 ?
-gain_q8 ?
-checksum ?
