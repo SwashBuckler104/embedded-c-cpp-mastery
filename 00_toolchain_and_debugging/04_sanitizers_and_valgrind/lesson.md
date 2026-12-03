@@ -7,7 +7,7 @@ neighbour, which misbehaves minutes later. A freed block is reused, and a stale 
 someone else's data. Sanitizers turn these silent bugs into an immediate report with both stack
 traces: where it went wrong, and where the memory came from. Firmware can't run sanitizers on
 the MCU, which is exactly why embedded teams host-test their hardware-independent logic under
-them. Every test in this course runs that way.
+them. Every exercise in this course is built that way.
 
 ## 2. Mental model
 
@@ -59,7 +59,7 @@ Shadow bytes around the buggy address:
 ```
 
 For use-after-free there's a third stack, "freed by thread T0 here". With
-`detect_stack_use_after_return=1` (baked into this course's test harness), ASan also catches
+`detect_stack_use_after_return=1` (set it with `ASAN_OPTIONS`, shown below), ASan also catches
 returning a pointer to a local.
 
 ### 3.2 What ASan reports, demonstrated
@@ -111,17 +111,18 @@ ASAN_UNPOISON_MEMORY_REGION(block, size);   /* in pool_alloc */
 Combine that with fill patterns that work in every build (`0xCD` fresh, `0xDD` freed, as many RTOS and
 vendor allocators do) and validation of the pointers passed to `free`. Exercise 04 shows the payoff:
 freeing list nodes while iterating is a crash in the debug build, and an exact report under ASan.
-One trap, which this course's own first attempt fell into: re-initialising a pool must *unpoison*
+One trap that is easy to fall into: re-initialising a pool must *unpoison*
 before writing the fill pattern, or the pool trips its own poison.
 
 ### 3.5 Options and workflow
 - Options: `ASAN_OPTIONS=detect_leaks=1:detect_stack_use_after_return=1:halt_on_error=1`,
   `UBSAN_OPTIONS=print_stacktrace=1`, `TSAN_OPTIONS=second_deadlock_stack=1`. A program can bake in
-  defaults with `__asan_default_options()`, which `common/test/emb_test_main.c` does.
+  its own defaults by defining a function `const char *__asan_default_options(void)` that returns
+  the option string.
 - `-fno-omit-frame-pointer` and `-g` give readable stack traces, and `-fno-sanitize-recover`
   makes UBSan abort on the first error, so tests fail.
-- On recent kernels, `vm.mmap_rnd_bits=32` breaks TSan and older ASan at start-up. This repository's
-  presets run tests under `setarch -R` to disable address randomisation for the test process only.
+- On recent kernels, `vm.mmap_rnd_bits=32` breaks TSan and older ASan at start-up. Run the program
+  as `setarch -R ./program` to disable address randomisation for that one process.
 - Embedded: run unit and integration tests of hardware-independent code (protocols, parsers, control
   laws, state machines, allocators) on the host under ASan+UBSan and TSan. On target, use the MPU,
   stack canaries, fill patterns and the fault handler of
@@ -209,26 +210,23 @@ before writing the fill pattern, or the pool trips its own poison.
    <details><summary>Answer</summary>
 
    Each needs its own shadow memory layout and its own runtime interception of allocation and
-   threading. Use separate builds: this repository has `asan-ubsan` and `tsan` presets, and CI runs
-   both.
+   threading. Use separate builds: for example one
+   `build-asan/` and one `build-tsan/` directory, and run both in CI.
    </details>
 
 ## 7. Exercises
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | quiz | [Which tool catches it?](exercises/01_warmup_which_tool_quiz/README.md) |
-| 02 | warm-up | quiz | [Read an AddressSanitizer report](exercises/02_warmup_read_asan_report/README.md) |
-| 03 | core | find the bug | [Multi-frame reassembly that trusts the sender](exercises/03_core_find_bug_reassembly_overflow/README.md) |
-| 04 | core | find the bug | [Freeing list nodes while walking the list](exercises/04_core_find_bug_free_while_iterating/README.md) |
-| 05 | core | implement | [Make a fixed-block pool visible to the sanitizers](exercises/05_core_sanitizer_aware_pool/README.md) |
-| 06 | core | find the bug | [The configuration loader that leaks on bad input](exercises/06_core_find_bug_leak_on_error_path/README.md) |
-| 07 | interview | quiz | [Sanitizer and Valgrind trade-offs](exercises/07_interview_tool_tradeoffs_quiz/README.md) |
+| 01 | warm-up | quiz | [Which tool catches it?](exercises/01_warmup_which_tool_quiz/exercise.c) |
+| 02 | warm-up | quiz | [Read an AddressSanitizer report](exercises/02_warmup_read_asan_report/exercise.c) |
+| 03 | core | find the bug | [Multi-frame reassembly that trusts the sender](exercises/03_core_find_bug_reassembly_overflow/exercise.c) |
+| 04 | core | find the bug | [Freeing list nodes while walking the list](exercises/04_core_find_bug_free_while_iterating/exercise.c) |
+| 05 | core | implement | [Make a fixed-block pool visible to the sanitizers](exercises/05_core_sanitizer_aware_pool/exercise.c) |
+| 06 | core | find the bug | [The configuration loader that leaks on bad input](exercises/06_core_find_bug_leak_on_error_path/exercise.c) |
+| 07 | interview | quiz | [Sanitizer and Valgrind trade-offs](exercises/07_interview_tool_tradeoffs_quiz/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R sanitizers_and_valgrind --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

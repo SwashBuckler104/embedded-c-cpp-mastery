@@ -1,13 +1,12 @@
-# CMake for this repository (and for firmware projects)
+# CMake for firmware projects
 
 ## 1. Why it matters
 
 Every embedded team has a build system story, and most of the pain comes from the same few
 mistakes: settings applied globally instead of per target, include paths that only work on one
 machine, toolchains switched in an existing build tree, and variants hacked in with
-`CMAKE_BUILD_TYPE` checks. Modern, target-based CMake fixes all of these. Knowing it also lets
-you work fluently in this repository, which discovers hundreds of examples and exercises
-automatically and runs them under several compilers and sanitizers.
+`CMAKE_BUILD_TYPE` checks. Modern, target-based CMake fixes all of these, and most firmware
+SDKs (Zephyr, ESP-IDF, the Raspberry Pi Pico SDK, STM32CubeMX exports) are CMake projects.
 
 ## 2. Mental model
 
@@ -29,24 +28,24 @@ tool **builds**, and **CTest** runs registered tests.
 
 A **target** (library or executable) owns its sources, include directories, compile definitions,
 options, features and link dependencies. Settings travel with targets, so a consumer never repeats
-a library's include path or macros (exercise 03).
+a library's include path or macros (exercise 02).
 
 ## 3. Core concepts
 
 ### 3.1 A complete small project
-[project_template/CMakeLists.txt](project_template/CMakeLists.txt) is a library, an application
-and a labelled test in about 20 lines. [examples/build_project_template.c](examples/build_project_template.c)
-drives a real, stand-alone build of it twice (option on and off), the same way you would by hand:
+[examples/telemetry_project/CMakeLists.txt](examples/telemetry_project/CMakeLists.txt) is a
+library, an application and a labelled test in about 20 lines. Build it twice, with its option
+on and off (commands in [examples/README.md](examples/README.md)):
 
 ```sh
-cmake -S project_template -B /tmp/tpl -DTELEMETRY_CRC=OFF
-cmake --build /tmp/tpl
-ctest --test-dir /tmp/tpl -L unit --output-on-failure
-/tmp/tpl/telemetry_demo        # frame of 5 bytes: 42 03 01 02 03
+cmake -S telemetry_project -B build/crc_off -DTELEMETRY_CRC=OFF
+cmake --build build/crc_off
+ctest --test-dir build/crc_off -L unit --output-on-failure
+./build/crc_off/telemetry_demo        # frame of 5 bytes: 42 03 01 02 03
 ```
 
-Out-of-source build directories keep generated files away from the sources, and let you keep
-several configurations side by side, as this repository's `build/<preset>` directories do.
+Out-of-source build directories (`-B build/...`) keep generated files away from the sources,
+and let you keep several configurations side by side.
 
 ### 3.2 Options, configurations and generator expressions
 `option(TELEMETRY_CRC ... ON)` is a cached boolean a user flips with `-DTELEMETRY_CRC=OFF`. Use it to
@@ -58,51 +57,53 @@ target_compile_definitions(log PRIVATE $<$<CONFIG:Debug>:LOG_VERBOSE=1>)
 target_compile_options(fw PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions -fno-rtti>)
 ```
 
-The second line is how `cmake/EmbCourse.cmake` gives C++ files their extra flags. With multi-config
+The second line gives only C++ files their extra flags in a mixed C/C++ project. With multi-config
 generators, `CMAKE_BUILD_TYPE` is empty, so `if(CMAKE_BUILD_TYPE ...)` silently does nothing.
 
 ### 3.3 Presets
-`CMakePresets.json` names complete configurations, so nobody needs to remember flags:
+`CMakePresets.json` names complete configurations, so nobody needs to remember flags. A firmware
+repository typically has one preset per board or build variant:
 
-| Preset | What it is |
-|---|---|
-| `debug`, `release` | GCC, no sanitizer |
-| `asan-ubsan`, `tsan` | GCC with sanitizers; tests run under `setarch -R` |
-| `clang-debug`, `clang-asan-ubsan`, `clang-tsan` | the same with Clang |
-| `freertos`, `freertos-asan-ubsan` | also fetch FreeRTOS (POSIX port) and build the RTOS lessons |
-| `arm-cross` | `arm-none-eabi-gcc` toolchain file, bare-metal targets only |
+```json
+{
+  "version": 3,
+  "configurePresets": [
+    { "name": "host-debug", "binaryDir": "build/host-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" } },
+    { "name": "stm32f4-release", "binaryDir": "build/stm32f4-release",
+      "toolchainFile": "cmake/arm-none-eabi.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "MinSizeRel", "BOARD": "F4_DISCO" } }
+  ]
+}
+```
 
-Each has matching build and test presets: `cmake --preset X`, `cmake --build --preset X`,
-`ctest --preset X`.
+Then `cmake --preset stm32f4-release`, `cmake --build --preset stm32f4-release`. Matching build
+and test presets bake in the build and `ctest` options too.
 
-A trap this course hit: if a build tree's compiler path changes, CMake deletes the cache and re-runs
-*without the preset's cache variables*. Our clang-tsan tree silently became an unsanitized build that
-way. `tools/check_all.sh` now verifies `EMB_SANITIZER` after configuring, and every configure prints
-it.
+A trap worth knowing: if a build tree's compiler path changes, CMake deletes the cache and re-runs
+*without the preset's cache variables*. A sanitizer build can silently turn into a plain one that
+way. Check the important cache variables after configuring, or use a fresh build directory.
 
-### 3.4 How this repository builds itself
-`CMakeLists.txt` includes `cmake/EmbCourse.cmake`, which:
+### 3.4 Cross-compiling firmware
+A toolchain file sets `CMAKE_SYSTEM_NAME Generic`, the cross compilers, and the MCU flags for C,
+C++ *and* assembly (a common bug is a toolchain file that applies them to C++ only):
 
-1. globs `NN_module/NN_topic/{examples,exercises}/*` with `CONFIGURE_DEPENDS`, so a new topic is
-   picked up on the next build;
-2. creates `exm_...` targets for examples and `ex_...`/`sol_...` pairs for exercises (from
-   `exercise.c`, an `exercise/` directory, or `answer.txt`), all sharing one `test.c`;
-3. applies the strict warning set, C17/C++20, and the preset's sanitizer flags through
-   `emb_apply_settings()`;
-4. registers CTest tests with labels (`example`, `exercise`, `solution`, `demo_ub`, `tsan`, `m00`
-   to `m11`);
-5. reads markers in sources: `EMB-COMPILE-OPTIONS: -O2` adds flags to one target, and
-   `EMB-EXPECT(asan-ubsan): <regex>` registers a `demo_ub_...` test that passes only if the
-   sanitizer's report matches;
-6. links FreeRTOS (`cmake/FreeRTOS.cmake`, `FetchContent` pinned to tag V11.2.0) only when
-   `EMB_WITH_FREERTOS=ON`, and only into sources that include `FreeRTOS.h`.
+```cmake
+# cmake/arm-none-eabi.cmake
+set(CMAKE_SYSTEM_NAME Generic)
+set(CMAKE_SYSTEM_PROCESSOR arm)
+set(CMAKE_C_COMPILER arm-none-eabi-gcc)
+set(CMAKE_CXX_COMPILER arm-none-eabi-g++)
+set(CMAKE_ASM_COMPILER arm-none-eabi-gcc)
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)   # no OS to link test programs against
+set(MCU_FLAGS "-mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16")
+set(CMAKE_C_FLAGS_INIT "${MCU_FLAGS}")
+set(CMAKE_CXX_FLAGS_INIT "${MCU_FLAGS}")
+set(CMAKE_ASM_FLAGS_INIT "${MCU_FLAGS}")
+set(CMAKE_EXE_LINKER_FLAGS_INIT "${MCU_FLAGS} -specs=nano.specs -specs=nosys.specs")
+```
 
-Adding a topic is therefore just creating files in the right places. No CMake edits are needed.
-
-### 3.5 Cross-compiling firmware
-A toolchain file (`cmake/arm-none-eabi.cmake`) sets `CMAKE_SYSTEM_NAME Generic`, the cross compilers,
-and the MCU flags for C, C++ *and* assembly (this course found and fixed a version that applied them
-to C++ only). Firmware targets then add the linker script and map file:
+Firmware targets then add the linker script and map file:
 
 ```cmake
 add_executable(fw startup_cm4.c main.c)
@@ -178,8 +179,8 @@ linker script itself.
 
    Use `FetchContent` (or a git submodule, or a package manager) pinned to a tag or commit hash,
    ideally behind an option, and link its targets. Isolate it from your warning flags by applying
-   warnings per target, not globally. This repository fetches FreeRTOS V11.2.0 only when
-   `EMB_WITH_FREERTOS=ON`.
+   warnings per target, not globally. For example, fetch FreeRTOS at tag V11.2.0 only when an
+   `APP_WITH_RTOS` option is on.
    </details>
 6. How does CTest decide which tests to run, and how do you see a failing test's output?
    <details><summary>Answer</summary>
@@ -193,17 +194,13 @@ linker script itself.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | quiz | [CMake building blocks](exercises/01_warmup_cmake_concepts_quiz/README.md) |
-| 02 | warm-up | quiz | [Driving this repository's build](exercises/02_warmup_this_repo_commands_quiz/README.md) |
-| 03 | core | find the bug | [The library its own users can't compile against](exercises/03_core_find_bug_private_include/README.md) |
-| 04 | core | implement | [Write a CMakeLists.txt: library, application and test](exercises/04_core_write_library_and_test/README.md) |
-| 05 | core | implement | [Build options and generator expressions](exercises/05_core_option_and_generator_expression/README.md) |
-| 06 | interview | quiz | [Modern CMake](exercises/06_interview_modern_cmake_quiz/README.md) |
+| 01 | warm-up | quiz | [CMake building blocks](exercises/01_warmup_cmake_concepts_quiz/exercise.c) |
+| 02 | core | find the bug | [The library its own users can't compile against](exercises/02_core_find_bug_private_include/exercise/CMakeLists.txt) |
+| 03 | core | implement | [Write a CMakeLists.txt: library, application and test](exercises/03_core_write_library_and_test/exercise/CMakeLists.txt) |
+| 04 | core | implement | [Build options and generator expressions](exercises/04_core_option_and_generator_expression/exercise/CMakeLists.txt) |
+| 05 | interview | quiz | [Modern CMake](exercises/05_interview_modern_cmake_quiz/exercise.c) |
 
-```sh
-cmake --preset debug && cmake --build --preset debug
-ctest --preset debug -L exercise -R cmake_for_this_repo --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 
@@ -213,5 +210,3 @@ ctest --preset debug -L exercise -R cmake_for_this_repo --output-on-failure
   manual on build specification and usage requirements, `cmake-generator-expressions(7)`,
   `cmake-presets(7)` and `cmake-toolchains(7)`.
 - Daniel Pfeifer, "Effective CMake" (C++Now 2017), the talk that popularised target-based CMake.
-- This repository: `CMakeLists.txt`, `cmake/EmbCourse.cmake`, `cmake/FreeRTOS.cmake`,
-  `cmake/arm-none-eabi.cmake` and `CMakePresets.json` are all short and commented.

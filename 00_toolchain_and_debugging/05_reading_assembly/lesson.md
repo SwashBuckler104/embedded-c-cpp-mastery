@@ -35,7 +35,7 @@ return register.
 ### 3.1 Getting a listing
 ```sh
 gcc -O2 -S -fno-asynchronous-unwind-tables -fcf-protection=none file.c -o -   # assembly, no noise
-objdump -d --no-show-raw-insn -S build/debug/<target>       # disassembly interleaved with source (-g)
+objdump -d --no-show-raw-insn -S ./program                  # disassembly interleaved with source (-g)
 arm-none-eabi-gcc -O2 -mcpu=cortex-m4 -mthumb -S file.c -o -
 arm-none-eabi-objdump -d fw.elf | less                      # what's actually in flash
 ```
@@ -163,17 +163,14 @@ which register held the bad address.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | quiz | [What does each instruction do?](exercises/01_warmup_instruction_quiz/README.md) |
-| 02 | warm-up | quiz | [Calling conventions on x86-64 and Cortex-M](exercises/02_warmup_calling_convention_quiz/README.md) |
-| 03 | core | implement | [Write the C for an x86-64 listing](exercises/03_core_c_from_x86_listing/README.md) |
-| 04 | core | implement | [Write the C for a Cortex-M4 listing](exercises/04_core_c_from_thumb_listing/README.md) |
-| 05 | core | find the bug | [The loop that never sees the interrupt](exercises/05_core_find_bug_hoisted_poll/README.md) |
-| 06 | interview | implement | [Divide by a constant without dividing](exercises/06_interview_divide_by_constant/README.md) |
+| 01 | warm-up | quiz | [What does each instruction do?](exercises/01_warmup_instruction_quiz/exercise.c) |
+| 02 | warm-up | quiz | [Calling conventions on x86-64 and Cortex-M](exercises/02_warmup_calling_convention_quiz/exercise.c) |
+| 03 | core | implement | [Write the C for an x86-64 listing](exercises/03_core_c_from_x86_listing/exercise.c) |
+| 04 | core | implement | [Write the C for a Cortex-M4 listing](exercises/04_core_c_from_thumb_listing/exercise.c) |
+| 05 | core | find the bug | [The loop that never sees the interrupt](exercises/05_core_find_bug_hoisted_poll/exercise.c) |
+| 06 | interview | implement | [Divide by a constant without dividing](exercises/06_interview_divide_by_constant/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R reading_assembly --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

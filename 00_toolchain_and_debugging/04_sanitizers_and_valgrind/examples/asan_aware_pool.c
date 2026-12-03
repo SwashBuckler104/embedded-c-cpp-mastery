@@ -8,15 +8,26 @@
  * freed and unpoison it when it is handed out. Under a non-ASan build the
  * macros compile to nothing, and debug fill patterns (0xDD for freed memory)
  * make stale reads visible instead.
+ *
+ * Build and run it twice, with and without ASan, and compare:
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address asan_aware_pool.c -o asan_aware_pool && ./asan_aware_pool
+ *   gcc -std=c17 -Wall -Wextra -g asan_aware_pool.c -o asan_aware_pool && ./asan_aware_pool
  */
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
-#include "emb/compiler.h"
-#include "emb_test.h"
+/* HAVE_ASAN is 1 when AddressSanitizer is compiled in (-fsanitize=address). */
+#if defined(__SANITIZE_ADDRESS__)
+#define HAVE_ASAN 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define HAVE_ASAN 1
+#endif
+#endif
 
-#ifdef EMB_HAVE_ASAN
+#ifdef HAVE_ASAN
 #include <sanitizer/asan_interface.h>
 #define POOL_POISON(p, n) ASAN_POISON_MEMORY_REGION((p), (n))
 #define POOL_UNPOISON(p, n) ASAN_UNPOISON_MEMORY_REGION((p), (n))
@@ -58,24 +69,38 @@ static void pool_free(void *b) {
     POOL_POISON(b, BLOCK_SIZE); /* any access now is reported by ASan */
 }
 
-TEST(pool_blocks_are_poisoned_when_free) {
+#ifdef HAVE_ASAN
+static const char *poisoned(const void *p) {
+    return __asan_address_is_poisoned(p) ? "poisoned" : "usable";
+}
+#endif
+
+int main(void) {
     pool_init();
     uint8_t *a = pool_alloc();
     uint8_t *b = pool_alloc();
-    REQUIRE(a != NULL && b != NULL);
+    if (a == NULL || b == NULL) {
+        return 1;
+    }
     memset(a, 1, BLOCK_SIZE);
     memset(b, 2, BLOCK_SIZE);
-#ifdef EMB_HAVE_ASAN
-    CHECK(!__asan_address_is_poisoned(a));
-    CHECK(__asan_address_is_poisoned(g_arena + 3 * BLOCK_SIZE)); /* never allocated */
-#endif
+
+#ifdef HAVE_ASAN
+    printf("--- Built with ASan: blocks are poisoned while free ---\n");
+    printf("block a (allocated)        : %s\n", poisoned(a));
+    printf("block 3 (never handed out) : %s\n", poisoned(g_arena + 3 * BLOCK_SIZE));
     pool_free(a);
-#ifdef EMB_HAVE_ASAN
-    CHECK(__asan_address_is_poisoned(a)); /* a stale a->x would now be reported */
-    CHECK(__asan_address_is_poisoned(a + BLOCK_SIZE - 1));
-    CHECK(!__asan_address_is_poisoned(b));
+    printf("block a after pool_free    : %s   (a stale read of a[0] would now be reported)\n",
+           poisoned(a));
+    printf("block b (still allocated)  : %s\n", poisoned(b));
+#else
+    printf("--- Built without ASan: no poisoning, only the debug fill pattern ---\n");
+    pool_free(a);
 #endif
-    uint8_t *c = pool_alloc(); /* LIFO: gets a's block back */
-    CHECK_EQ_PTR(c, a);
-    CHECK_EQ(c[BLOCK_SIZE - 1], 0xDD); /* the debug fill, visible in every build */
+
+    uint8_t *c = pool_alloc(); /* the free list is LIFO: c gets a's block back */
+    printf("c got a's old block back   : %s\n", c == a ? "yes" : "no");
+    printf("last byte of c             : 0x%02X  (the 0xDD fill from pool_free)\n",
+           (unsigned)c[BLOCK_SIZE - 1]);
+    return 0;
 }

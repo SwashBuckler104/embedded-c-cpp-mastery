@@ -30,8 +30,8 @@ behaviour "works in debug, breaks in release".
 ```
 
 `-Wall` is not "all warnings", and `-Wextra` isn't either. Several of the most useful checks
-(`-Wshadow`, `-Wconversion`, `-Wdouble-promotion`, `-Wcast-qual`) must be named explicitly. This
-repository's baseline, set in `cmake/EmbCourse.cmake`, is:
+(`-Wshadow`, `-Wconversion`, `-Wdouble-promotion`, `-Wcast-qual`) must be named explicitly. Every
+program in this course is checked with:
 
 ```
 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Werror
@@ -198,18 +198,15 @@ counts warnings by flag.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | quiz | [Which warning flag catches it?](exercises/01_warmup_flag_for_snippet_quiz/README.md) |
-| 02 | warm-up | quiz | [On by default, `-Wall`, `-Wextra`, or neither?](exercises/02_warmup_wall_or_wextra_quiz/README.md) |
-| 03 | core | implement | [Conversion-clean sensor arithmetic](exercises/03_core_conversion_clean_arithmetic/README.md) |
-| 04 | core | find the bug | [The casts that silenced the warnings](exercises/04_core_find_bug_casts_that_hide_bugs/README.md) |
-| 05 | core | find the bug | [The overflow checks that vanish in release builds](exercises/05_core_find_bug_works_only_at_O0/README.md) |
-| 06 | core | implement | [Parse compiler diagnostics for a CI warning report](exercises/06_core_parse_diagnostics/README.md) |
-| 07 | interview | quiz | [What does each build flag do?](exercises/07_interview_build_flags_quiz/README.md) |
+| 01 | warm-up | quiz | [Which warning flag catches it?](exercises/01_warmup_flag_for_snippet_quiz/exercise.c) |
+| 02 | warm-up | quiz | [On by default, `-Wall`, `-Wextra`, or neither?](exercises/02_warmup_wall_or_wextra_quiz/exercise.c) |
+| 03 | core | implement | [Conversion-clean sensor arithmetic](exercises/03_core_conversion_clean_arithmetic/exercise.c) |
+| 04 | core | find the bug | [The casts that silenced the warnings](exercises/04_core_find_bug_casts_that_hide_bugs/exercise.c) |
+| 05 | core | find the bug | [The overflow checks that vanish in release builds](exercises/05_core_find_bug_works_only_at_O0/exercise.c) |
+| 06 | core | implement | [Parse compiler diagnostics for a CI warning report](exercises/06_core_parse_diagnostics/exercise.c) |
+| 07 | interview | quiz | [What does each build flag do?](exercises/07_interview_build_flags_quiz/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R compiler_flags --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

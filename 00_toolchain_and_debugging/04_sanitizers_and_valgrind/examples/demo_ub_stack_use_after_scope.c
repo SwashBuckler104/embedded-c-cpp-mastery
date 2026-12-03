@@ -11,9 +11,12 @@
  * whose result is never used, or merge stack slots, and then there is no bug
  * left at run time for the sanitizer to see. That is legal, and it is why a
  * sanitizer run never proves the absence of a bug in other builds.
- * EMB-COMPILE-OPTIONS: -O0
+ * EMB-EXTRA-FLAGS: -O0
  *
  * EMB-EXPECT(asan-ubsan): stack-use-after-scope
+ *
+ * Build and run (with the sanitizer that catches it):
+ *   gcc -std=c17 -Wall -Wextra -g -O0 -fsanitize=address,undefined demo_ub_stack_use_after_scope.c -o demo_ub_stack_use_after_scope && ./demo_ub_stack_use_after_scope
  */
 #include <stdio.h>
 

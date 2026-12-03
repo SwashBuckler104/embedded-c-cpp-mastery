@@ -1,11 +1,14 @@
 /*
- * debug_session.c - a small program to practise GDB on. Build the debug
- * preset, then:
+ * debug_session.c - a small program to practise GDB on
  *
- *   gdb build/debug/exm_00_gdb_essentials_debug_session
+ * Build it with -g (debug info) and -O0 (no optimisation, so every variable
+ * is still there to look at), then start gdb:
+ *
+ *   gcc -std=c17 -Wall -Wextra -g -O0 debug_session.c -o debug_session
+ *   gdb ./debug_session
  *   (gdb) break filter_step          stop every time a sample is filtered
  *   (gdb) run
- *   (gdb) bt                         who called us: filter_step <- run_filter <- test body
+ *   (gdb) bt                         who called us: filter_step <- run_filter <- main
  *   (gdb) info args                  sample and the filter pointer
  *   (gdb) p *f                       the whole struct
  *   (gdb) p f->history               the array inside it
@@ -14,13 +17,18 @@
  *   (gdb) watch g_samples_seen       stop whenever this global changes
  *   (gdb) continue
  *   (gdb) x/8xh f->history           examine raw memory: 8 halfwords in hex
+ *   (gdb) quit
  *
  * The lesson shows a real transcript of this session.
+ *
+ * Just build and run (no debugger):
+ *   gcc -std=c17 -Wall -Wextra -g -O0 debug_session.c -o debug_session && ./debug_session
+ *
+ * EMB-EXTRA-FLAGS: -O0
  */
 #include <stddef.h>
 #include <stdint.h>
-
-#include "emb_test.h"
+#include <stdio.h>
 
 #define HISTORY 4
 
@@ -55,9 +63,16 @@ __attribute__((noinline)) static int16_t run_filter(const int16_t *in, size_t n)
     return out;
 }
 
-TEST(moving_average) {
+int main(void) {
     const int16_t samples[] = {100, 200, 300, 400, 500, 600};
-    g_samples_seen = 0;
-    CHECK_EQ(run_filter(samples, 6), (300 + 400 + 500 + 600) / 4);
-    CHECK_EQ(g_samples_seen, 6);
+    const int16_t avg = run_filter(samples, 6);
+    printf("average of the last 4 samples = %d   ((300 + 400 + 500 + 600) / 4)\n", avg);
+    printf("g_samples_seen = %u\n", (unsigned)g_samples_seen);
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   average of the last 4 samples = 450   ((300 + 400 + 500 + 600) / 4)
+ *   g_samples_seen = 6
+ */

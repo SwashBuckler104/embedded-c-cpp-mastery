@@ -111,7 +111,7 @@ $ size sensor.o main.o app
 
 `size` lumps `.rodata` into "text". On an MCU, flash usage is text + data (the initial values of
 `.data` are stored in flash), and static RAM is data + bss. `size -A` lists every section with its
-address. Exercise 03 turns that into a CI budget check, using the real output of this repository's
+address. Exercise 03 turns that into a CI budget check, using the output of a real
 Cortex-M4 build. `readelf -S` shows section headers, `readelf -l` the program headers (segments)
 that a loader or flasher uses, and `-Wl,-Map=app.map` makes the linker write where every symbol and
 input section went: the first file to open when the image grows unexpectedly.
@@ -212,17 +212,14 @@ loaders: what to map or copy where). Section headers aren't needed to run the pr
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | quiz | [Which stage of the build reports it?](exercises/01_warmup_which_stage_quiz/README.md) |
-| 02 | warm-up | quiz | [Predict what `nm` prints](exercises/02_warmup_nm_symbol_quiz/README.md) |
-| 03 | core | implement | [Check a firmware image against its flash and RAM budget](exercises/03_core_size_budget/README.md) |
-| 04 | core | implement | [Parse an ELF header](exercises/04_core_elf_header/README.md) |
-| 05 | core | find the bug | [Trusting offsets from an untrusted file](exercises/05_core_find_bug_untrusted_offsets/README.md) |
-| 06 | interview | implement | [Find a section by name, then find your variables in it](exercises/06_interview_find_section/README.md) |
+| 01 | warm-up | quiz | [Which stage of the build reports it?](exercises/01_warmup_which_stage_quiz/exercise.c) |
+| 02 | warm-up | quiz | [Predict what `nm` prints](exercises/02_warmup_nm_symbol_quiz/exercise.c) |
+| 03 | core | implement | [Check a firmware image against its flash and RAM budget](exercises/03_core_size_budget/exercise.c) |
+| 04 | core | implement | [Parse an ELF header](exercises/04_core_elf_header/exercise.c) |
+| 05 | core | find the bug | [Trusting offsets from an untrusted file](exercises/05_core_find_bug_untrusted_offsets/exercise.c) |
+| 06 | interview | implement | [Find a section by name, then find your variables in it](exercises/06_interview_find_section/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R compilation_pipeline --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

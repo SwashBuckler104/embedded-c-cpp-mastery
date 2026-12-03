@@ -34,45 +34,46 @@ types.
 
 **Optimisation and debugging.** At `-O0` every variable lives in memory and every line exists.
 At `-O2` variables live in registers or vanish (`<optimized out>`), lines are reordered, and
-functions are inlined. Use the debug preset (`-O0 -g`) to learn, `-Og` for daily work, and keep
+functions are inlined. Use `-O0 -g` to learn, `-Og` for daily work, and keep
 `-g` even in release builds, because debug info costs nothing on the target.
 
 ## 3. Core concepts
 
 ### 3.1 A real session
-From [examples/debug_session.c](examples/debug_session.c), built with the debug preset (GDB 12,
-GCC 11):
+From [examples/debug_session.c](examples/debug_session.c), built with
+`gcc -std=c17 -g -O0 debug_session.c -o debug_session` and run as `gdb ./debug_session`
+(GDB 12, GCC 11):
 
 ```
 (gdb) break filter_step
-Breakpoint 1 at 0x12fb: file .../debug_session.c, line 36.
+Breakpoint 1 at 0x117b: file debug_session.c, line 44.
 (gdb) run
-Breakpoint 1, filter_step (f=0x7fffffffc6e0, sample=100) at .../debug_session.c:36
-36          f->sum -= f->history[HISTORY - 1];
+Breakpoint 1, filter_step (f=0x7fffffffc610, sample=100) at debug_session.c:44
+44          f->sum -= f->history[HISTORY - 1];
 (gdb) bt
-#0  filter_step (f=0x7fffffffc6e0, sample=100) at .../debug_session.c:36
-#1  0x000055555555540f in run_filter (in=0x7fffffffc71c, n=6) at .../debug_session.c:53
-#2  0x00005555555554b9 in emb_test_moving_average () at .../debug_session.c:61
-#3  0x0000555555556345 in main (argc=1, argv=0x7fffffffc888) at .../emb_test_main.c:294
+#0  filter_step (f=0x7fffffffc610, sample=100) at debug_session.c:44
+#1  0x000055555555528f in run_filter (in=0x7fffffffc64c, n=6) at debug_session.c:61
+#2  0x000055555555530c in main () at debug_session.c:68
 (gdb) continue                          (twice more)
-Breakpoint 1, filter_step (f=0x7fffffffc6e0, sample=300) at .../debug_session.c:36
+Breakpoint 1, filter_step (f=0x7fffffffc610, sample=300) at debug_session.c:44
 (gdb) p *f
 $1 = {history = {200, 100, 0, 0}, sum = 300, count = 2 '\002'}
 (gdb) p/x f->history[0]
 $2 = 0xc8
 (gdb) finish
 Run till exit from #0 ...
-0x000055555555540f in run_filter (in=0x7fffffffc71c, n=6) at .../debug_session.c:53
+0x000055555555528f in run_filter (in=0x7fffffffc64c, n=6) at debug_session.c:61
 Value returned is $3 = 200
+(gdb) delete 1                          (so the next stop is the watchpoint)
 (gdb) watch g_samples_seen
 Hardware watchpoint 2: g_samples_seen
 (gdb) continue
 Hardware watchpoint 2: g_samples_seen
 Old value = 3
 New value = 4
-filter_step (f=0x7fffffffc6e0, sample=400) at .../debug_session.c:46
+filter_step (f=0x7fffffffc610, sample=400) at debug_session.c:54
 (gdb) x/4dh f->history
-0x7fffffffc6e0: 400     300     200     100
+0x7fffffffc610: 400     300     200     100
 ```
 
 ### 3.2 The commands that matter
@@ -217,17 +218,14 @@ through whatever channel exists.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | quiz | [Which GDB command does it?](exercises/01_warmup_gdb_command_quiz/README.md) |
-| 02 | warm-up | debugger hunt | [Inspect values the source doesn't show](exercises/02_warmup_inspect_values/README.md) |
-| 03 | core | debugger hunt | [Watchpoint hunt: who corrupts the gain?](exercises/03_core_watchpoint_hunt/README.md) |
-| 04 | core | debugger hunt | [Backtrace hunt: which sensor crashes the pipeline?](exercises/04_core_backtrace_hunt/README.md) |
-| 05 | core | implement | [A hexdump line formatter](exercises/05_core_hexdump/README.md) |
-| 06 | interview | implement | [Decode a Cortex-M HardFault](exercises/06_interview_decode_hardfault/README.md) |
+| 01 | warm-up | quiz | [Which GDB command does it?](exercises/01_warmup_gdb_command_quiz/exercise.c) |
+| 02 | warm-up | debugger hunt | [Inspect values the source doesn't show](exercises/02_warmup_inspect_values/exercise.c) |
+| 03 | core | debugger hunt | [Watchpoint hunt: who corrupts the gain?](exercises/03_core_watchpoint_hunt/exercise.c) |
+| 04 | core | debugger hunt | [Backtrace hunt: which sensor crashes the pipeline?](exercises/04_core_backtrace_hunt/exercise.c) |
+| 05 | core | implement | [A hexdump line formatter](exercises/05_core_hexdump/exercise.c) |
+| 06 | interview | implement | [Decode a Cortex-M HardFault](exercises/06_interview_decode_hardfault/exercise.c) |
 
-```sh
-cmake --preset debug && cmake --build --preset debug
-ctest --preset debug -L exercise -R gdb_essentials --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 
