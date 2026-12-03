@@ -16,6 +16,8 @@
 #                               .c/.cpp files in the folder form one program;
 #                               a folder with a CMakeLists.txt is a CMake project:
 #                               configure + build + ctest (exercise: configure only)
+#   arm/                        bare-metal Cortex-M4 code: cross-compiled with
+#                               arm-none-eabi-gcc (skipped if it isn't installed)
 #   examples/demo_ub_*.c|cpp    built with the sanitizer named in its
 #                               "EMB-EXPECT(<sanitizer>): <regex>" marker, must
 #                               print a report matching <regex>. A demo without
@@ -207,10 +209,32 @@ check_cmake() {
   return 0
 }
 
-dispatch() {
-  if [[ -f "$1/CMakeLists.txt" ]]; then check_cmake "$1" "$2"; else check_one "$1" "$2"; fi
+# check_arm <topic>/arm: bare-metal Cortex-M4 code, cross-compiled with the
+# same recipe the folder's README gives the learner. The startup file and
+# linker script come from 03_memory_deep_dive/01_storage_layout/arm unless
+# the folder has its own. Skipped when arm-none-eabi-gcc is not installed.
+check_arm() {
+  local dir="$1" layout=03_memory_deep_dive/01_storage_layout/arm
+  command -v arm-none-eabi-gcc >/dev/null || return 0
+  local -a srcs=("$dir"/*.c)
+  [[ -f "$dir/startup_cm4.c" ]] || srcs+=("$layout/startup_cm4.c")
+  local ld="$layout/cortex_m4.ld"
+  [[ -f "$dir/cortex_m4.ld" ]] && ld="$dir/cortex_m4.ld"
+  local log="$OUT/$(echo "$dir" | tr '/' '_').arm.log"
+  if ! arm-none-eabi-gcc -std=c17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion \
+         -Wsign-conversion -Werror -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 \
+         -mfloat-abi=hard -Os -g -nostartfiles -T "$ld" "${srcs[@]}" \
+         -o "$OUT/$(echo "$dir" | tr '/' '_').elf" >"$log" 2>&1; then
+    echo "FAIL build [arm-none-eabi-gcc]: $dir"; sed 's/^/    /' "$log" | head -20; return 1
+  fi
 }
-export -f check_one check_cmake dispatch
+
+dispatch() {
+  if [[ $2 == arm ]]; then check_arm "$1"
+  elif [[ -f "$1/CMakeLists.txt" ]]; then check_cmake "$1" "$2"
+  else check_one "$1" "$2"; fi
+}
+export -f check_one check_cmake check_arm dispatch
 export OUT
 
 # Collect (source, role) pairs from the converted topics.
@@ -231,6 +255,7 @@ while IFS= read -r readme; do
   for f in "$t"/exercises/*/exercise.c "$t"/exercises/*/exercise.cpp "$t"/exercises/*/exercise/; do
     [[ -e "$f" ]] && echo "${f%/} exercise"
   done >>"$list"
+  [[ -d "$t/arm" ]] && echo "$t/arm arm" >>"$list"
 done < <(find "${roots[@]}" -path '*/[0-9][0-9]_*/README.md' -mindepth 1 2>/dev/null |
          grep -E '(^|/)[0-9]{2}_[^/]+/[0-9]{2}_[^/]+/README.md$' | sort)
 

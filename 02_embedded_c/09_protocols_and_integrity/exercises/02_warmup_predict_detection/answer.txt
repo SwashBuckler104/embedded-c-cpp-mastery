@@ -1,6 +1,0 @@
-# One line per error: four 0/1 values (sum8 xor8 fletcher16 crc16). Lines starting with # are ignored.
-?
-?
-?
-?
-?

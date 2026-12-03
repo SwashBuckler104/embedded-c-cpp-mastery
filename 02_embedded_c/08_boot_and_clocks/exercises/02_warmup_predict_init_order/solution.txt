@@ -1,8 +1,0 @@
-early 5
-late 10
-plain 11
-main 11
-bye2
-bye1
-d200
-d101
