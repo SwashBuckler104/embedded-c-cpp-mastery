@@ -1,8 +1,0 @@
-1 both
-2 pointer
-3 pointer
-4 pointee
-5 neither
-6 both
-7 pointer
-8 both

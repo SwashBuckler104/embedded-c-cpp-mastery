@@ -18,11 +18,15 @@
 #                               configure + build + ctest (exercise: configure only)
 #   examples/demo_ub_*.c|cpp    built with the sanitizer named in its
 #                               "EMB-EXPECT(<sanitizer>): <regex>" marker, must
-#                               print a report matching <regex>
+#                               print a report matching <regex>. A demo without
+#                               one (no sanitizer catches it) must still build.
 #
 # Markers inside a source file:
 #   Expected warning: -W<name>  the learner is meant to see this warning: it is
 #                               not an error here, but GCC must report it
+#   Expected warning (clang): -W<name>
+#                               the same for a warning name only Clang knows
+#                               (GCC rejects unknown -Wno-error= options)
 #   EMB-EXTRA-FLAGS: <flags>    extra compiler/linker flags for this file
 #
 # Sanitized programs run under `setarch -R`: on Linux 6.x the default mmap
@@ -71,6 +75,11 @@ check_one() {
     nowarn+=("-Wno-error=${w#-W}")
     expect_warn+=("$w")
   done < <(sed -n 's/.*Expected warning: \(-W[a-z0-9-]*\).*/\1/p' "$all")
+  # "Expected warning (clang): -Wname" is for warning names only Clang knows.
+  local -a nowarn_clang=()
+  while read -r w; do
+    nowarn_clang+=("-Wno-error=${w#-W}")
+  done < <(sed -n 's/.*Expected warning (clang): \(-W[a-z0-9-]*\).*/\1/p' "$all")
   local flags
   flags="$(sed -n 's/.*EMB-EXTRA-FLAGS:[ ]*\(.*\)$/\1/p' "$all" | sed 's/[ ]*\*\/.*$//')"
   [[ -n "$flags" ]] && read -r -a extra <<<"$flags"
@@ -87,6 +96,11 @@ check_one() {
 
   for comp in gcc clang; do
     if [[ $lang == cxx ]]; then cc=${comp/gcc/g++}; cc=${cc/clang/clang++}; else cc=$comp; fi
+    # Some expected warnings are GCC-only (-Wformat-truncation): Clang must not
+    # reject the matching -Wno-error= flag as unknown.
+    local -a nowarn_cc=("${nowarn[@]}")
+    [[ $comp == clang ]] && nowarn_cc+=("${nowarn_clang[@]}")
+    [[ $comp == clang && ${#nowarn_cc[@]} -gt 0 ]] && nowarn_cc+=(-Wno-unknown-warning-option)
     for mode in "${modes[@]}"; do
       local -a san=()
       [[ $mode == asan ]] && san=("${ASAN[@]}")
@@ -96,7 +110,7 @@ check_one() {
         continue
       fi
       local exe="$base.$comp.$mode" log="$base.$comp.$mode.log"
-      if ! $cc "${std[@]}" "${STRICT[@]}" "${nowarn[@]}" "${san[@]}" "${extra[@]}" \
+      if ! $cc "${std[@]}" "${STRICT[@]}" "${nowarn_cc[@]}" "${san[@]}" "${extra[@]}" \
               "${srcs[@]}" -o "$exe" -pthread -lm >"$log" 2>&1; then
         echo "FAIL build [$comp $mode]: $src"; sed 's/^/    /' "$log" | head -20; fail=1; continue
       fi
@@ -128,6 +142,21 @@ check_one() {
     done
   done
 
+  if [[ $role == demo_ub ]] && ! grep -q 'EMB-EXPECT(' "$all"; then
+    # A demo no sanitizer can catch (uninitialised read, unsequenced writes):
+    # it must still build on both compilers. Running UB proves nothing.
+    for comp in gcc clang; do
+      if [[ $lang == cxx ]]; then cc=${comp/gcc/g++}; cc=${cc/clang/clang++}; else cc=$comp; fi
+      local -a nowarn_cc=("${nowarn[@]}")
+      [[ $comp == clang ]] && nowarn_cc+=("${nowarn_clang[@]}")
+      [[ $comp == clang && ${#nowarn_cc[@]} -gt 0 ]] && nowarn_cc+=(-Wno-unknown-warning-option)
+      local log="$base.$comp.nosan.log"
+      if ! $cc "${std[@]}" "${STRICT[@]}" "${nowarn_cc[@]}" -O0 "${extra[@]}" \
+              "${srcs[@]}" -o "$base.$comp.nosan" -pthread -lm >"$log" 2>&1; then
+        echo "FAIL build [$comp]: $src"; sed 's/^/    /' "$log" | head -20; fail=1
+      fi
+    done
+  fi
   if [[ $role == demo_ub ]]; then
     local line want regex
     while read -r line; do
@@ -141,9 +170,12 @@ check_one() {
       for comp in gcc clang; do
         if [[ $lang == cxx ]]; then cc=${comp/gcc/g++}; cc=${cc/clang/clang++}; else cc=$comp; fi
         local exe="$base.$comp.$want" log="$base.$comp.$want.log"
+        local -a nowarn_cc=("${nowarn[@]}")
+        [[ $comp == clang ]] && nowarn_cc+=("${nowarn_clang[@]}")
+        [[ $comp == clang && ${#nowarn_cc[@]} -gt 0 ]] && nowarn_cc+=(-Wno-unknown-warning-option)
         # -O0, as in the learner's command: the optimiser may delete the very
         # UB a demo shows (Clang removes a malloc/free pair it can see through).
-        if ! $cc "${std[@]}" "${STRICT[@]}" "${nowarn[@]}" "${san[@]}" -O0 "${extra[@]}" \
+        if ! $cc "${std[@]}" "${STRICT[@]}" "${nowarn_cc[@]}" "${san[@]}" -O0 "${extra[@]}" \
                 "${srcs[@]}" -o "$exe" -pthread -lm >"$log" 2>&1; then
           echo "FAIL build [$comp $want]: $src"; sed 's/^/    /' "$log" | head -20; fail=1; continue
         fi

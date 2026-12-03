@@ -1,8 +1,0 @@
-1 external static
-2 internal static
-3 external static
-4 external static
-5 internal static
-6 none automatic
-7 none static
-8 external static
