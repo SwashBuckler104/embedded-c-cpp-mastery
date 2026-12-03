@@ -211,19 +211,15 @@ of [03 Memory-mapped I/O](../03_memory_mapped_io/lesson.md) covers the handler b
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | quiz | [What may an interrupt handler do?](exercises/01_warmup_isr_rules_quiz/README.md) |
-| 02 | warm-up | implement | [Encode NVIC priorities](exercises/02_warmup_nvic_priority_encoding/README.md) |
-| 03 | core | implement | [Relocate the vector table to RAM](exercises/03_core_vector_table_relocation/README.md) |
-| 04 | core | find the bug | [The critical section that ends too early](exercises/04_core_find_bug_nested_critical_section/README.md) |
-| 05 | core | implement | [Mask by priority with BASEPRI](exercises/05_core_basepri_masking/README.md) |
-| 06 | interview | implement | [Simulate NVIC preemption](exercises/06_interview_nvic_preemption_simulator/README.md) |
-| 07 | interview | quiz | [The Cortex-M exception model](exercises/07_interview_exception_model_quiz/README.md) |
+| 01 | warm-up | quiz | [What may an interrupt handler do?](exercises/01_warmup_isr_rules_quiz/exercise.c) |
+| 02 | warm-up | implement | [Encode NVIC priorities](exercises/02_warmup_nvic_priority_encoding/exercise.c) |
+| 03 | core | implement | [Relocate the vector table to RAM](exercises/03_core_vector_table_relocation/exercise.c) |
+| 04 | core | find the bug | [The critical section that ends too early](exercises/04_core_find_bug_nested_critical_section/exercise.c) |
+| 05 | core | implement | [Mask by priority with BASEPRI](exercises/05_core_basepri_masking/exercise.c) |
+| 06 | interview | implement | [Simulate NVIC preemption](exercises/06_interview_nvic_preemption_simulator/exercise.c) |
+| 07 | interview | quiz | [The Cortex-M exception model](exercises/07_interview_exception_model_quiz/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R _02_interrupts --output-on-failure
-cmake --preset arm-cross && cmake --build --preset arm-cross    # builds arm/irq_demo.c
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

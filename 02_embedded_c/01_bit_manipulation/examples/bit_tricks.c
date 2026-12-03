@@ -1,74 +1,111 @@
 /*
- * bit_tricks.c - the classic identities, each one checked. All on unsigned
- * types: these tricks rely on modular (wrap-around) arithmetic, which is only
- * defined for unsigned integers.
+ * bit_tricks.c - the classic bit identities, each one shown on a real value
+ *
+ * All of them use unsigned types: they rely on wrap-around arithmetic, which
+ * is only defined for unsigned integers.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g bit_tricks.c -o bit_tricks && ./bit_tricks
  */
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
-#include "emb_test.h"
-
-TEST(lowest_set_bit_identities) {
-    const uint32_t x = 0x58u; /* 0101 1000 */
-    CHECK_EQ(x & (x - 1u), 0x50u);  /* clear lowest set bit      -> 0101 0000 */
-    CHECK_EQ(x & (0u - x), 0x08u);  /* isolate lowest set bit    -> 0000 1000 */
-    CHECK_EQ(x | (x - 1u), 0x5Fu);  /* fill the trailing zeros   -> 0101 1111 */
-    CHECK_EQ(x ^ (x - 1u), 0x0Fu);  /* mask up to lowest set bit -> 0000 1111 */
+static int is_pow2(uint32_t x) {
+    return x != 0u && (x & (x - 1u)) == 0u; /* exactly one bit set */
 }
 
-TEST(power_of_two) {
-    /* exactly one bit set <=> x != 0 and clearing the lowest bit leaves 0 */
-    const uint32_t vals[] = {1u, 2u, 64u, 0x80000000u};
-    for (int i = 0; i < 4; i++) {
-        CHECK(vals[i] != 0u && (vals[i] & (vals[i] - 1u)) == 0u);
+int main(void) {
+    printf("--- 1. Tricks with the lowest set bit (x = 0x58 = 0101 1000) ---\n");
+    const uint32_t x = 0x58u;
+    printf("x & (x - 1)  = 0x%02X   clear the lowest set bit    0101 0000\n",
+           (unsigned)(x & (x - 1u)));
+    printf("x & -x       = 0x%02X   keep only the lowest bit    0000 1000\n",
+           (unsigned)(x & (0u - x)));
+    printf("x | (x - 1)  = 0x%02X   fill the trailing zeros     0101 1111\n",
+           (unsigned)(x | (x - 1u)));
+    printf("x ^ (x - 1)  = 0x%02X   mask up to the lowest bit   0000 1111\n",
+           (unsigned)(x ^ (x - 1u)));
+
+    printf("\n--- 2. Power of two: exactly one bit set ---\n");
+    const uint32_t vals[] = {1u, 64u, 96u, 0x80000000u, 0u};
+    for (int i = 0; i < 5; i++) {
+        printf("is_pow2(%u) = %d\n", (unsigned)vals[i], is_pow2(vals[i]));
     }
-    CHECK(((96u & 95u) != 0u)); /* 96 is not a power of two */
-}
 
-TEST(align_up_down_power_of_two) {
-    /* For a power-of-two alignment A, the low log2(A) bits are the offset. */
+    printf("\n--- 3. Align up and down to a power of two (A = 32) ---\n");
     const uintptr_t a = 32u;
-    CHECK_EQ((uintptr_t)100u & ~(a - 1u), 96u);              /* align down */
-    CHECK_EQ(((uintptr_t)100u + a - 1u) & ~(a - 1u), 128u);  /* align up   */
-    CHECK_EQ(((uintptr_t)128u + a - 1u) & ~(a - 1u), 128u);  /* already aligned */
-    CHECK_EQ((uintptr_t)100u & (a - 1u), 4u);                /* misalignment */
-}
+    printf("100 aligned down = %u, aligned up = %u, offset = %u\n",
+           (unsigned)(100u & ~(a - 1u)), (unsigned)((100u + a - 1u) & ~(a - 1u)),
+           (unsigned)(100u & (a - 1u)));
+    printf("128 aligned up   = %u   (already aligned: unchanged)\n",
+           (unsigned)((128u + a - 1u) & ~(a - 1u)));
 
-TEST(compiler_builtins_map_to_instructions) {
-    /* GCC/Clang builtins compile to POPCNT/TZCNT/LZCNT on x86 and CLZ/RBIT
-     * on Cortex-M3+. __builtin_ctz/clz are UNDEFINED for 0. */
-    CHECK_EQ(__builtin_popcount(0xF0F0u), 8);
-    CHECK_EQ(__builtin_ctz(0x08u), 3);
-    CHECK_EQ(__builtin_clz(0x00010000u), 15);
-    CHECK_EQ(31 - __builtin_clz(1000u), 9); /* floor(log2(1000)) */
-    CHECK_EQ(__builtin_parity(0x7u), 1);
-}
+    printf("\n--- 4. Compiler builtins: one instruction each ---\n");
+    /* POPCNT/TZCNT/LZCNT on x86, CLZ/RBIT on Cortex-M3 and up.
+     * __builtin_ctz(0) and __builtin_clz(0) are UNDEFINED: check for 0 first. */
+    printf("__builtin_popcount(0xF0F0)   = %d   (bits set)\n", __builtin_popcount(0xF0F0u));
+    printf("__builtin_ctz(0x08)          = %d   (trailing zeros)\n", __builtin_ctz(0x08u));
+    printf("__builtin_clz(0x00010000)    = %d  (leading zeros)\n", __builtin_clz(0x00010000u));
+    printf("31 - __builtin_clz(1000)     = %d   (floor(log2(1000)))\n", 31 - __builtin_clz(1000u));
+    printf("__builtin_parity(0x7)        = %d   (odd number of bits set)\n",
+           __builtin_parity(0x7u));
 
-TEST(xor_swap_and_its_trap) {
-    uint32_t a = 3u;
-    uint32_t b = 5u;
-    a ^= b;
-    b ^= a;
-    a ^= b;
-    CHECK_EQ(a, 5u);
-    CHECK_EQ(b, 3u);
-    /* If both names refer to the SAME object, the first XOR zeroes it. */
+    printf("\n--- 5. The XOR swap, and its trap ---\n");
+    uint32_t p = 3u;
+    uint32_t q = 5u;
+    p ^= q;
+    q ^= p;
+    p ^= q;
+    printf("swapped 3 and 5: p = %u, q = %u\n", (unsigned)p, (unsigned)q);
     uint32_t c = 7u;
-    uint32_t *p = &c;
-    uint32_t *q = &c;
-    *p ^= *q;
-    *q ^= *p;
-    *p ^= *q;
-    CHECK_EQ(c, 0u); /* destroyed: use a temporary instead */
+    uint32_t *pa = &c;
+    uint32_t *pb = &c; /* both point at the SAME object */
+    *pa ^= *pb;        /* c ^ c = 0: the value is gone */
+    *pb ^= *pa;
+    *pa ^= *pb;
+    printf("\"swapping\" c with itself: c = %u   (destroyed: use a temporary)\n", (unsigned)c);
+
+    printf("\n--- 6. Sign-extending a 12-bit field ---\n");
+    /* A 12-bit two's-complement ADC value: 0xFFE means -2. Flip the sign bit,
+     * then subtract it, in signed arithmetic: no implementation-defined steps. */
+    const uint32_t raw = 0xFFEu;
+    const uint32_t m = 1u << 11; /* the field's sign bit */
+    const int32_t v = (int32_t)(raw ^ m) - (int32_t)m;
+    printf("raw 0x%03X as a signed 12-bit value = %d\n", (unsigned)raw, (int)v);
+    return 0;
 }
 
-TEST(sign_extension_of_a_field) {
-    /* A 12-bit two's-complement ADC value 0xFFF means -1. Flipping the sign
-     * bit maps the field to 0..4095 offset by 2048; subtracting 2048 in
-     * signed arithmetic gives the value with no implementation-defined steps
-     * (both operands fit comfortably in int32_t). */
-    const uint32_t raw = 0xFFEu;  /* -2 in 12 bits */
-    const uint32_t m = 1u << 11;  /* sign bit of the field */
-    const int32_t v = (int32_t)(raw ^ m) - (int32_t)m;
-    CHECK_EQ(v, -2);
-}
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. Tricks with the lowest set bit (x = 0x58 = 0101 1000) ---
+ *   x & (x - 1)  = 0x50   clear the lowest set bit    0101 0000
+ *   x & -x       = 0x08   keep only the lowest bit    0000 1000
+ *   x | (x - 1)  = 0x5F   fill the trailing zeros     0101 1111
+ *   x ^ (x - 1)  = 0x0F   mask up to the lowest bit   0000 1111
+ *
+ *   --- 2. Power of two: exactly one bit set ---
+ *   is_pow2(1) = 1
+ *   is_pow2(64) = 1
+ *   is_pow2(96) = 0
+ *   is_pow2(2147483648) = 1
+ *   is_pow2(0) = 0
+ *
+ *   --- 3. Align up and down to a power of two (A = 32) ---
+ *   100 aligned down = 96, aligned up = 128, offset = 4
+ *   128 aligned up   = 128   (already aligned: unchanged)
+ *
+ *   --- 4. Compiler builtins: one instruction each ---
+ *   __builtin_popcount(0xF0F0)   = 8   (bits set)
+ *   __builtin_ctz(0x08)          = 3   (trailing zeros)
+ *   __builtin_clz(0x00010000)    = 15  (leading zeros)
+ *   31 - __builtin_clz(1000)     = 9   (floor(log2(1000)))
+ *   __builtin_parity(0x7)        = 1   (odd number of bits set)
+ *
+ *   --- 5. The XOR swap, and its trap ---
+ *   swapped 3 and 5: p = 5, q = 3
+ *   "swapping" c with itself: c = 0   (destroyed: use a temporary)
+ *
+ *   --- 6. Sign-extending a 12-bit field ---
+ *   raw 0xFFE as a signed 12-bit value = -2
+ */

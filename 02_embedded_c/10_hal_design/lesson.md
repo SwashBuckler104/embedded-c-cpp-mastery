@@ -159,18 +159,15 @@ counts, erase counts), so tests can check error paths and efficiency, not just t
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [An opaque software-timer module](exercises/01_warmup_opaque_timer/README.md) |
-| 02 | warm-up | quiz | [Interfaces, handles and dependency injection in C](exercises/02_warmup_hal_quiz/README.md) |
-| 03 | core | implement | [A sensor driver on an injected I2C bus](exercises/03_core_sensor_on_injected_bus/README.md) |
-| 04 | core | implement | [A device model: name lookup, init order and optional operations](exercises/04_core_device_model/README.md) |
-| 05 | core | find the bug | [The GNSS bytes that arrive at the radio](exercises/05_core_find_bug_shared_driver_state/README.md) |
-| 06 | core | implement | [A fake NOR flash with fault injection](exercises/06_core_fake_nor_flash/README.md) |
-| 07 | interview | implement | [One GPIO interface, two backends](exercises/07_interview_gpio_two_backends/README.md) |
+| 01 | warm-up | implement | [An opaque software-timer module](exercises/01_warmup_opaque_timer/exercise.c) |
+| 02 | warm-up | quiz | [Interfaces, handles and dependency injection in C](exercises/02_warmup_hal_quiz/exercise.c) |
+| 03 | core | implement | [A sensor driver on an injected I2C bus](exercises/03_core_sensor_on_injected_bus/exercise.c) |
+| 04 | core | implement | [A device model: name lookup, init order and optional operations](exercises/04_core_device_model/exercise.c) |
+| 05 | core | find the bug | [The GNSS bytes that arrive at the radio](exercises/05_core_find_bug_shared_driver_state/exercise.c) |
+| 06 | core | implement | [A fake NOR flash with fault injection](exercises/06_core_fake_nor_flash/exercise.c) |
+| 07 | interview | implement | [One GPIO interface, two backends](exercises/07_interview_gpio_two_backends/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R _02_hal_design --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

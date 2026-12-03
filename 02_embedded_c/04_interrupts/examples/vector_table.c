@@ -1,6 +1,8 @@
 /*
- * vector_table.c - the Cortex-M vector table is an array of words: the
- * initial stack pointer, then one handler address per exception number.
+ * vector_table.c - the Cortex-M vector table: an array of handler addresses
+ *
+ * The table holds the initial stack pointer, then one handler address per
+ * exception number.
  *
  *   exception number:  0     1      2    3          ... 11   14     15       16+n
  *   meaning:           MSP   Reset  NMI  HardFault  ... SVC  PendSV SysTick  IRQn
@@ -11,13 +13,15 @@
  * interrupt it stacks r0-r3, r12, lr, pc, xPSR and loads PC from the table:
  * no software dispatch at all. Handlers are plain C functions.
  *
- * The bare-metal version is ../arm/irq_demo.c (with the shared startup file);
- * here the same table is a host array the test can call through.
+ * The bare-metal version is ../arm/irq_demo.c. Here the same table is an
+ * ordinary array this program calls through, standing in for the hardware.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g vector_table.c -o vector_table && ./vector_table
  */
 #include <stddef.h>
 #include <stdint.h>
-
-#include "emb_test.h"
+#include <stdio.h>
 
 typedef void (*handler_t)(void);
 
@@ -42,12 +46,20 @@ static void build_table(void) {
 /* What the hardware does when exception `n` is taken (minus the stacking). */
 static void take_exception(unsigned n) { g_vectors[n](); }
 
-TEST(dispatch_through_the_table) {
+int main(void) {
     build_table();
-    take_exception(15);         /* SysTick */
+    take_exception(15);          /* SysTick */
     take_exception(EXC_NUM(37)); /* USART1 */
-    take_exception(EXC_NUM(5)); /* an IRQ nobody installed: default handler */
-    CHECK_EQ(g_hits[15], 1);
-    CHECK_EQ(g_hits[16 + 37], 1);
-    CHECK_EQ(g_hits[0], 1);
+    take_exception(EXC_NUM(5));  /* an IRQ nobody installed a handler for */
+    printf("SysTick handler ran %u time(s)    (exception 15)\n", g_hits[15]);
+    printf("USART1 handler ran %u time(s)     (IRQn 37 = exception 53)\n", g_hits[16 + 37]);
+    printf("default handler ran %u time(s)    (IRQn 5 had no handler)\n", g_hits[0]);
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   SysTick handler ran 1 time(s)    (exception 15)
+ *   USART1 handler ran 1 time(s)     (IRQn 37 = exception 53)
+ *   default handler ran 1 time(s)    (IRQn 5 had no handler)
+ */

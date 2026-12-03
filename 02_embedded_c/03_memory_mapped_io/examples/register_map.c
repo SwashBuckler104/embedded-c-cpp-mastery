@@ -1,17 +1,20 @@
 /*
- * register_map.c - describing a peripheral's registers in C the way CMSIS
- * device headers do: a struct whose layout matches the datasheet's offset
- * table (reserved gaps included), _Pos/_Msk field macros, and a base address
- * cast. Static asserts turn a wrong offset into a build error.
+ * register_map.c - a peripheral's registers as a C struct, the way CMSIS headers do it
  *
- * On the host there is no peripheral at 0x40000000, so the tests point the
+ * A struct whose layout matches the datasheet's offset table (reserved gaps
+ * included), _Pos/_Msk macros for each field, and a cast of the base address.
+ * _Static_asserts turn a wrong offset into a build error.
+ *
+ * On a PC there is no peripheral at 0x40000000, so this program points the
  * same struct type at a block of RAM.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g register_map.c -o register_map && ./register_map
  */
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
-
-#include "emb_test.h"
 
 /* A general-purpose timer, offsets from its datasheet:
  *   0x00 CR1   0x04 CR2   0x08-0x0F reserved   0x10 SR   0x14 EGR
@@ -55,14 +58,24 @@ static void tim_start_periodic(tim_regs_t *t, uint32_t psc, uint32_t arr) {
     t->CR1 |= TIM_CR1_CEN_Msk; /* enable last */
 }
 
-TEST(layout_matches_the_datasheet) {
+int main(void) {
     static tim_regs_t fake; /* RAM standing in for the peripheral */
     memset((void *)&fake, 0, sizeof fake);
     fake.SR = TIM_SR_UIF_Msk | 0x2u;
-    tim_start_periodic(&fake, 83, 999); /* 84 MHz / 84 / 1000 = 1 kHz */
-    CHECK_EQ(fake.PSC, 83);
-    CHECK_EQ(fake.ARR, 999);
-    CHECK_EQ(fake.CR1, TIM_CR1_CEN_Msk | (2u << TIM_CR1_CKD_Pos));
-    CHECK_EQ(fake.SR & TIM_SR_UIF_Msk, 0); /* plain RAM: we see what was written */
-    CHECK_EQ((uintptr_t)&fake.CCR[2] - (uintptr_t)&fake, 0x3C);
+    tim_start_periodic(&fake, 83, 999); /* 84 MHz / (83 + 1) / (999 + 1) = 1 kHz */
+    printf("PSC = %u, ARR = %u   (84 MHz / 84 / 1000 = 1 kHz)\n", (unsigned)fake.PSC,
+           (unsigned)fake.ARR);
+    printf("CR1 = 0x%03X   (CKD = 2 in bits 9:8, CEN in bit 0)\n", (unsigned)fake.CR1);
+    printf("SR & UIF = %u   (cleared by writing 0 to it)\n", (unsigned)(fake.SR & TIM_SR_UIF_Msk));
+    printf("&CCR[2] is at offset 0x%02X   (0x34 + 2 * 4)\n",
+           (unsigned)((uintptr_t)&fake.CCR[2] - (uintptr_t)&fake));
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   PSC = 83, ARR = 999   (84 MHz / 84 / 1000 = 1 kHz)
+ *   CR1 = 0x201   (CKD = 2 in bits 9:8, CEN in bit 0)
+ *   SR & UIF = 0   (cleared by writing 0 to it)
+ *   &CCR[2] is at offset 0x3C   (0x34 + 2 * 4)
+ */

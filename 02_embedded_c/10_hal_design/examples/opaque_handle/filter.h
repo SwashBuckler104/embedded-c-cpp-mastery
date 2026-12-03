@@ -1,9 +1,11 @@
-/* filter.h - a moving-average filter behind an opaque handle.
+/*
+ * filter.h - a moving-average filter behind an opaque handle
  *
  * Callers see only "struct filter" by name, never its fields: they can hold
  * and pass a filter_t *, but can't read or change its state except through
  * these functions. The layout can change without recompiling any caller.
- * Instances come from a fixed pool inside filter.c, so there's no malloc. */
+ * Instances come from a fixed pool inside filter.c, so there's no malloc.
+ */
 #ifndef FILTER_H
 #define FILTER_H
 #include <stdint.h>

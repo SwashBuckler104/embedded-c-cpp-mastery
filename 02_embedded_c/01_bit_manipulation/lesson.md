@@ -186,15 +186,15 @@ bit-fields only for internal packed data (if at all).
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Set, clear, toggle, test](exercises/01_warmup_set_clear_toggle/README.md) |
-| 02 | warm-up | implement | [Read and write a register field](exercises/02_warmup_field_read_write/README.md) |
-| 03 | core | implement | [Align up, align down](exercises/03_core_align_up_down/README.md) |
-| 04 | core | implement | [Popcount and parity](exercises/04_core_popcount_parity/README.md) |
-| 05 | core | implement | [Lowest bit, highest bit, next power of two](exercises/05_core_lowest_highest_bit/README.md) |
-| 06 | core | implement | [Reverse the bits of a word](exercises/06_core_reverse_bits/README.md) |
-| 07 | core | find the bug | [Status flags above bit 30](exercises/07_core_find_bug_flag_macros/README.md) |
-| 08 | interview | implement | [The bit-trick round](exercises/08_interview_bit_tricks_bundle/README.md) |
-| 09 | interview | implement | [Bit fields across byte boundaries](exercises/09_interview_bitstream_reader/README.md) |
+| 01 | warm-up | implement | [Set, clear, toggle, test](exercises/01_warmup_set_clear_toggle/exercise.c) |
+| 02 | warm-up | implement | [Read and write a register field](exercises/02_warmup_field_read_write/exercise.c) |
+| 03 | core | implement | [Align up, align down](exercises/03_core_align_up_down/exercise.c) |
+| 04 | core | implement | [Popcount and parity](exercises/04_core_popcount_parity/exercise.c) |
+| 05 | core | implement | [Lowest bit, highest bit, next power of two](exercises/05_core_lowest_highest_bit/exercise.c) |
+| 06 | core | implement | [Reverse the bits of a word](exercises/06_core_reverse_bits/exercise.c) |
+| 07 | core | find the bug | [Status flags above bit 30](exercises/07_core_find_bug_flag_macros/exercise.c) |
+| 08 | interview | implement | [The bit-trick round](exercises/08_interview_bit_tricks_bundle/exercise.c) |
+| 09 | interview | implement | [Bit fields across byte boundaries](exercises/09_interview_bitstream_reader/exercise.c) |
 
 ## 8. Further reading
 

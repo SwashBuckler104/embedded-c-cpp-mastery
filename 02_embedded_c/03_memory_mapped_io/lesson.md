@@ -197,18 +197,15 @@ topic 10.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | quiz | [The right access for each register type](exercises/01_warmup_register_types_quiz/README.md) |
-| 02 | warm-up | implement | [Write a register map from a datasheet table](exercises/02_warmup_register_map_struct/README.md) |
-| 03 | core | implement | [A GPIO driver that never read-modify-writes the output register](exercises/03_core_gpio_bsrr_driver/README.md) |
-| 04 | core | find the bug | [The mode that can only ever go up](exercises/04_core_find_bug_field_not_cleared/README.md) |
-| 05 | core | implement | [Bit-band alias addresses](exercises/05_core_bitband_alias/README.md) |
-| 06 | core | implement | [Read a status register exactly once](exercises/06_core_read_status_once/README.md) |
-| 07 | interview | implement | [Write a polled SPI driver from its register description](exercises/07_interview_spi_register_driver/README.md) |
+| 01 | warm-up | quiz | [The right access for each register type](exercises/01_warmup_register_types_quiz/exercise.c) |
+| 02 | warm-up | implement | [Write a register map from a datasheet table](exercises/02_warmup_register_map_struct/exercise.c) |
+| 03 | core | implement | [A GPIO driver that never read-modify-writes the output register](exercises/03_core_gpio_bsrr_driver/exercise.c) |
+| 04 | core | find the bug | [The mode that can only ever go up](exercises/04_core_find_bug_field_not_cleared/exercise.c) |
+| 05 | core | implement | [Bit-band alias addresses](exercises/05_core_bitband_alias/exercise.c) |
+| 06 | core | implement | [Read a status register exactly once](exercises/06_core_read_status_once/exercise.c) |
+| 07 | interview | implement | [Write a polled SPI driver from its register description](exercises/07_interview_spi_register_driver/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R memory_mapped_io --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

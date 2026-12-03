@@ -178,18 +178,15 @@ it's validated: a corrupted size must not send the CRC loop past the end of the 
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Flash wait states, and the order of a clock change](exercises/01_warmup_flash_wait_states/README.md) |
-| 02 | warm-up | predict the output | [What runs before and after `main`](exercises/02_warmup_predict_init_order/README.md) |
-| 03 | core | implement | [Find a PLL configuration for a target clock](exercises/03_core_pll_config/README.md) |
-| 04 | core | implement | [A bootloader that checks the application before jumping to it](exercises/04_core_bootloader_jump/README.md) |
-| 05 | core | find the bug | [Every reset is "the reset button"](exercises/05_core_find_bug_reset_cause/README.md) |
-| 06 | core | implement | [Pick a firmware slot: A/B images with rollback](exercises/06_core_ab_slot_select/README.md) |
-| 07 | interview | quiz | [Boot, clocks and bootloaders](exercises/07_interview_boot_quiz/README.md) |
+| 01 | warm-up | implement | [Flash wait states, and the order of a clock change](exercises/01_warmup_flash_wait_states/exercise.c) |
+| 02 | warm-up | predict the output | [What runs before and after `main`](exercises/02_warmup_predict_init_order/exercise.c) |
+| 03 | core | implement | [Find a PLL configuration for a target clock](exercises/03_core_pll_config/exercise.c) |
+| 04 | core | implement | [A bootloader that checks the application before jumping to it](exercises/04_core_bootloader_jump/exercise.c) |
+| 05 | core | find the bug | [Every reset is "the reset button"](exercises/05_core_find_bug_reset_cause/exercise.c) |
+| 06 | core | implement | [Pick a firmware slot: A/B images with rollback](exercises/06_core_ab_slot_select/exercise.c) |
+| 07 | interview | quiz | [Boot, clocks and bootloaders](exercises/07_interview_boot_quiz/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R _02_boot --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

@@ -2,8 +2,14 @@
  * irq_demo.c - a SysTick interrupt, an NVIC configuration and critical
  * sections on a real Cortex-M4, using the CMSIS-style register addresses and
  * instructions directly (no vendor headers, so every access is visible).
- * Built only by the arm-cross preset; uses the startup file and linker script
- * of 03_memory_deep_dive/01_storage_layout/arm.
+ * It runs on a microcontroller, not on your PC. Build it with the Arm
+ * cross-compiler (sudo apt install gcc-arm-none-eabi), from this folder; it
+ * uses the startup file and linker script of 03_memory_deep_dive/01_storage_layout/arm:
+ *
+ *   L=../../../03_memory_deep_dive/01_storage_layout/arm
+ *   arm-none-eabi-gcc -std=c17 -Wall -Wextra -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -Os -g -nostartfiles -T $L/cortex_m4.ld irq_demo.c $L/startup_cm4.c -o irq_demo.elf
+ *   arm-none-eabi-size irq_demo.elf
+ *   arm-none-eabi-objdump -d irq_demo.elf | less
  */
 #include <stdint.h>
 

@@ -156,19 +156,16 @@ then bus-off, which isolates a faulty node from the bus.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Three checksums: sum, XOR and Fletcher-16](exercises/01_warmup_checksums/README.md) |
-| 02 | warm-up | predict the output | [Which check catches which error?](exercises/02_warmup_predict_detection/README.md) |
-| 03 | core | implement | [A table-driven, streaming CRC-16](exercises/03_core_crc16_table/README.md) |
-| 04 | core | implement | [COBS: framing with a fixed, tiny overhead](exercises/04_core_cobs/README.md) |
-| 05 | core | implement | [Pack and unpack CAN signals (Intel and Motorola bit order)](exercises/05_core_can_signals/README.md) |
-| 06 | core | find the bug | [The Modbus master that only talks to itself](exercises/06_core_find_bug_modbus_crc/README.md) |
-| 07 | interview | implement | [CAN arbitration and acceptance filters](exercises/07_interview_can_arbitration/README.md) |
-| 08 | interview | quiz | [Integrity checks, framing and CAN](exercises/08_interview_integrity_quiz/README.md) |
+| 01 | warm-up | implement | [Three checksums: sum, XOR and Fletcher-16](exercises/01_warmup_checksums/exercise.c) |
+| 02 | warm-up | predict the output | [Which check catches which error?](exercises/02_warmup_predict_detection/exercise.c) |
+| 03 | core | implement | [A table-driven, streaming CRC-16](exercises/03_core_crc16_table/exercise.c) |
+| 04 | core | implement | [COBS: framing with a fixed, tiny overhead](exercises/04_core_cobs/exercise.c) |
+| 05 | core | implement | [Pack and unpack CAN signals (Intel and Motorola bit order)](exercises/05_core_can_signals/exercise.c) |
+| 06 | core | find the bug | [The Modbus master that only talks to itself](exercises/06_core_find_bug_modbus_crc/exercise.c) |
+| 07 | interview | implement | [CAN arbitration and acceptance filters](exercises/07_interview_can_arbitration/exercise.c) |
+| 08 | interview | quiz | [Integrity checks, framing and CAN](exercises/08_interview_integrity_quiz/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R _02_protocols --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

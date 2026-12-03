@@ -1,3 +1,4 @@
+/* filter.c - the filter module: the struct definition, a fixed pool, the functions */
 #include "filter.h"
 
 #include <stdbool.h>

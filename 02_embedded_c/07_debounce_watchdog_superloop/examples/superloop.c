@@ -1,6 +1,7 @@
 /*
- * superloop.c - the simplest firmware architecture: initialise, then loop
- * forever, running each job when its time has come. Time comes from a tick
+ * superloop.c - one loop that runs each job when it is due: the simplest architecture
+ *
+ * Initialise, then loop forever, running each job when its time has come. Time comes from a tick
  * counter incremented by a timer interrupt (the "foreground"); the loop is
  * the "background". All the jobs share one stack and never block.
  *
@@ -15,10 +16,12 @@
  *
  * "last += period" (not "last = now") keeps the rate exact even when a pass
  * runs late, and unsigned subtraction keeps it correct across the wrap.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g superloop.c -o superloop && ./superloop
  */
 #include <stdint.h>
-
-#include "emb_test.h"
+#include <stdio.h>
 
 typedef struct {
     uint32_t period, last, runs;
@@ -33,22 +36,31 @@ static void loop_pass(job_t *jobs, int n, uint32_t now) {
     }
 }
 
-TEST(rates_hold_across_the_tick_wrap) {
-    uint32_t start = 0xFFFFFF00u; /* about 256 ms before the 32-bit wrap */
+int main(void) {
+    printf("--- 1. The rates hold across the 32-bit tick wrap ---\n");
+    uint32_t start = 0xFFFFFF00u; /* 256 ms before the counter wraps to 0 */
     job_t jobs[3] = {{2, start, 0}, {4, start, 0}, {100, start, 0}};
     for (uint32_t t = 1; t <= 1000; t++) {
         loop_pass(jobs, 3, start + t);
     }
-    CHECK_EQ(jobs[0].runs, 500);
-    CHECK_EQ(jobs[1].runs, 250);
-    CHECK_EQ(jobs[2].runs, 10);
-}
+    printf("in 1000 ms: the 2 ms job ran %u times, the 4 ms job %u, the 100 ms job %u\n",
+           (unsigned)jobs[0].runs, (unsigned)jobs[1].runs, (unsigned)jobs[2].runs);
 
-TEST(late_passes_catch_up_instead_of_drifting) {
+    printf("\n--- 2. A late pass catches up instead of drifting ---\n");
     job_t j = {10, 0, 0};
     loop_pass(&j, 1, 10); /* on time */
-    loop_pass(&j, 1, 27); /* 7 ms late: runs once, next due at 30 not 37 */
+    loop_pass(&j, 1, 27); /* 7 ms late: runs once, next due at 30, not 37 */
     loop_pass(&j, 1, 30);
-    CHECK_EQ(j.runs, 3);
-    CHECK_EQ(j.last, 30);
+    printf("runs = %u, last = %u   (still on the 10 ms grid)\n", (unsigned)j.runs,
+           (unsigned)j.last);
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. The rates hold across the 32-bit tick wrap ---
+ *   in 1000 ms: the 2 ms job ran 500 times, the 4 ms job 250, the 100 ms job 10
+ *
+ *   --- 2. A late pass catches up instead of drifting ---
+ *   runs = 3, last = 30   (still on the 10 ms grid)
+ */

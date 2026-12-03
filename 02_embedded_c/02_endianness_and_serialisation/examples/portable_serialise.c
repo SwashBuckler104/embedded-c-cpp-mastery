@@ -1,14 +1,20 @@
 /*
- * portable_serialise.c - the endian-agnostic way: never copy structs onto
- * the wire. Assemble and disassemble values byte by byte with shifts. The
- * code is identical on little- and big-endian hosts, ignores padding, and is
- * safe at any buffer alignment.
+ * portable_serialise.c - put values on the wire byte by byte, never by copying structs
+ *
+ * Build and take apart each value with shifts. The code is the same on
+ * little- and big-endian machines, skips struct padding, and works at any
+ * buffer alignment.
+ *
+ *   telemetry_t in RAM (12 bytes, with padding)   wire format (7 bytes)
+ *   | id | pad | temp_milli_c | flags | pad |      | id lo | id hi | temp x4 | flags |
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g portable_serialise.c -o portable_serialise && ./portable_serialise
  */
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
-
-#include "emb_test.h"
 
 static void put_le16(uint8_t *p, uint16_t v) {
     p[0] = (uint8_t)(v & 0xFFu);
@@ -50,21 +56,37 @@ static telemetry_t telemetry_unpack(const uint8_t in[TELEMETRY_WIRE_SIZE]) {
     return t;
 }
 
-TEST(round_trip_and_wire_bytes) {
+int main(void) {
+    printf("--- 1. Pack, look at the wire bytes, unpack ---\n");
     const telemetry_t sent = {0x0102u, -12345, 0x81u};
     uint8_t wire[TELEMETRY_WIRE_SIZE];
-    CHECK_EQ(telemetry_pack(&sent, wire), 7);
-    const uint8_t want[7] = {0x02, 0x01, 0xC7, 0xCF, 0xFF, 0xFF, 0x81};
-    CHECK_MEM(wire, want, 7);
+    size_t n = telemetry_pack(&sent, wire);
+    printf("packed %zu bytes:", n);
+    for (size_t i = 0; i < n; i++) {
+        printf(" %02X", wire[i]);
+    }
+    printf("   (id 0x0102 little-endian, then -12345, then flags)\n");
     const telemetry_t got = telemetry_unpack(wire);
-    CHECK_EQ(got.id, sent.id);
-    CHECK_EQ(got.temp_milli_c, sent.temp_milli_c);
-    CHECK_EQ(got.flags, sent.flags);
-    CHECK(sizeof(telemetry_t) > TELEMETRY_WIRE_SIZE); /* padding is why memcpy(struct) is wrong */
+    printf("unpacked: id = 0x%04X, temp_milli_c = %d, flags = 0x%02X\n", (unsigned)got.id,
+           (int)got.temp_milli_c, (unsigned)got.flags);
+    /* The padding is why copying the struct onto the wire would be wrong. */
+    printf("sizeof(telemetry_t) = %zu, wire size = %u\n", sizeof(telemetry_t),
+           TELEMETRY_WIRE_SIZE);
+
+    printf("\n--- 2. Any alignment is fine ---\n");
+    uint8_t stream[16] = {0};
+    put_le32(&stream[3], 0xCAFEF00Du); /* an odd offset: byte access needs no alignment */
+    printf("get_le32(&stream[3]) = 0x%08X\n", (unsigned)get_le32(&stream[3]));
+    return 0;
 }
 
-TEST(unaligned_buffer_is_fine) {
-    uint8_t stream[16] = {0};
-    put_le32(&stream[3], 0xCAFEF00Du); /* odd offset: no alignment requirement */
-    CHECK_EQ(get_le32(&stream[3]), 0xCAFEF00Du);
-}
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. Pack, look at the wire bytes, unpack ---
+ *   packed 7 bytes: 02 01 C7 CF FF FF 81   (id 0x0102 little-endian, then -12345, then flags)
+ *   unpacked: id = 0x0102, temp_milli_c = -12345, flags = 0x81
+ *   sizeof(telemetry_t) = 12, wire size = 7
+ *
+ *   --- 2. Any alignment is fine ---
+ *   get_le32(&stream[3]) = 0xCAFEF00D
+ */

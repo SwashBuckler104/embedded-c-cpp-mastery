@@ -161,18 +161,15 @@ catches a loop that runs away.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [A counter debouncer with edge events](exercises/01_warmup_debounce_counter/README.md) |
-| 02 | warm-up | quiz | [Debouncing, watchdogs and super-loops](exercises/02_warmup_robustness_quiz/README.md) |
-| 03 | core | implement | [Click, double-click and long-press from one button](exercises/03_core_button_gestures/README.md) |
-| 04 | core | implement | [A watchdog supervisor for several tasks](exercises/04_core_watchdog_supervisor/README.md) |
-| 05 | core | find the bug | [The watchdog that never bites](exercises/05_core_find_bug_watchdog_in_isr/README.md) |
-| 06 | core | implement | [A time-triggered cooperative scheduler](exercises/06_core_time_triggered_scheduler/README.md) |
-| 07 | interview | implement | [A byte-by-byte frame parser that resynchronises](exercises/07_interview_frame_parser/README.md) |
+| 01 | warm-up | implement | [A counter debouncer with edge events](exercises/01_warmup_debounce_counter/exercise.c) |
+| 02 | warm-up | quiz | [Debouncing, watchdogs and super-loops](exercises/02_warmup_robustness_quiz/exercise.c) |
+| 03 | core | implement | [Click, double-click and long-press from one button](exercises/03_core_button_gestures/exercise.c) |
+| 04 | core | implement | [A watchdog supervisor for several tasks](exercises/04_core_watchdog_supervisor/exercise.c) |
+| 05 | core | find the bug | [The watchdog that never bites](exercises/05_core_find_bug_watchdog_in_isr/exercise.c) |
+| 06 | core | implement | [A time-triggered cooperative scheduler](exercises/06_core_time_triggered_scheduler/exercise.c) |
+| 07 | interview | implement | [A byte-by-byte frame parser that resynchronises](exercises/07_interview_frame_parser/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R _02_debounce --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

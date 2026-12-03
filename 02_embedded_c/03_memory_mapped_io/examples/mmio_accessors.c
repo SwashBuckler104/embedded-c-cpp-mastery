@@ -1,5 +1,5 @@
 /*
- * mmio_accessors.c - how firmware drivers are unit-tested on a PC.
+ * mmio_accessors.c - testing a driver on a PC by routing register access through two functions
  *
  * Real registers have side effects that RAM doesn't: reading a data register
  * pops a FIFO, writing 1 to a status bit clears it, writing BSRR changes
@@ -11,10 +11,12 @@
  * then on target they are static inline one-instruction loads and stores,
  * and in a host test they are hooks that count accesses and simulate the
  * hardware. Exercises 03, 06 and 07 use this pattern.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g mmio_accessors.c -o mmio_accessors && ./mmio_accessors
  */
 #include <stdint.h>
-
-#include "emb_test.h"
+#include <stdio.h>
 
 /* A write-1-to-clear status register (like many interrupt flag registers). */
 typedef struct {
@@ -46,17 +48,28 @@ static uint32_t service_irq(irq_regs_t *d) {
     return pending;
 }
 
-TEST(driver_logic_tested_against_simulated_hardware) {
-    g_dev.ISR = 0x5u;
+int main(void) {
+    printf("--- 1. The driver against simulated hardware ---\n");
+    g_dev.ISR = 0x5u; /* two flags pending */
     g_reads = g_writes = 0;
-    CHECK_EQ(service_irq(&g_dev), 0x5u);
-    CHECK_EQ(g_dev.ISR, 0u);
-    CHECK_EQ(g_reads, 1u);
-    CHECK_EQ(g_writes, 1u);
-    /* A flag arriving after the read is NOT cleared by mistake. */
+    uint32_t handled = service_irq(&g_dev);
+    printf("service_irq handled 0x%X; ISR is now 0x%X; %u read, %u write\n", (unsigned)handled,
+           (unsigned)g_dev.ISR, g_reads, g_writes);
+
+    printf("\n--- 2. A flag that arrives after the read is not lost ---\n");
     g_dev.ISR = 0x1u;
     uint32_t seen = mmio_read(&g_dev.ISR);
-    g_dev.ISR |= 0x8u; /* "hardware" raises another flag */
-    mmio_write(&g_dev.ICR, seen);
-    CHECK_EQ(g_dev.ISR, 0x8u);
+    g_dev.ISR |= 0x8u;            /* the "hardware" raises another flag */
+    mmio_write(&g_dev.ICR, seen); /* clears only what was seen */
+    printf("ISR = 0x%X   (flag 0x8 survives, to be handled next time)\n", (unsigned)g_dev.ISR);
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. The driver against simulated hardware ---
+ *   service_irq handled 0x5; ISR is now 0x0; 1 read, 1 write
+ *
+ *   --- 2. A flag that arrives after the read is not lost ---
+ *   ISR = 0x8   (flag 0x8 survives, to be handled next time)
+ */

@@ -70,9 +70,9 @@ isolates it, `(x + a - 1) & ~(a - 1)` aligns up, popcount by Kernighan's loop or
 reversal by swapping halves of halves. The XOR swap breaks when both operands are the same
 object.
 - Lesson: [02/01 Bit manipulation](../../02_embedded_c/01_bit_manipulation/lesson.md)
-- Exercises: [bit-trick round](../../02_embedded_c/01_bit_manipulation/exercises/08_interview_bit_tricks_bundle/README.md),
-  [bit fields across byte boundaries](../../02_embedded_c/01_bit_manipulation/exercises/09_interview_bitstream_reader/README.md),
-  [align up/down](../../02_embedded_c/01_bit_manipulation/exercises/03_core_align_up_down/README.md)
+- Exercises: [bit-trick round](../../02_embedded_c/01_bit_manipulation/exercises/08_interview_bit_tricks_bundle/exercise.c),
+  [bit fields across byte boundaries](../../02_embedded_c/01_bit_manipulation/exercises/09_interview_bitstream_reader/exercise.c),
+  [align up/down](../../02_embedded_c/01_bit_manipulation/exercises/03_core_align_up_down/exercise.c)
 
 ### 6. Endianness and serialisation
 Little-endian stores the least significant byte at the lowest address (x86, Cortex-M).
@@ -82,9 +82,9 @@ any host and at any alignment. Never `memcpy` or `write` a struct to a wire: pad
 and alignment all differ between ends. `htonl` needs no `#ifdef`: build the big-endian bytes and
 `memcpy` them into a `uint32_t`.
 - Lesson: [02/02 Endianness and serialisation](../../02_embedded_c/02_endianness_and_serialisation/lesson.md)
-- Exercises: [htonl without #ifdef](../../02_embedded_c/02_endianness_and_serialisation/exercises/06_interview_portable_htonl/README.md),
-  [CAN Intel/Motorola signals](../../02_embedded_c/02_endianness_and_serialisation/exercises/08_interview_can_signal_decode/README.md),
-  [union byte views](../../02_embedded_c/02_endianness_and_serialisation/exercises/07_interview_predict_union_bytes/README.md)
+- Exercises: [htonl without #ifdef](../../02_embedded_c/02_endianness_and_serialisation/exercises/06_interview_portable_htonl/exercise.c),
+  [CAN Intel/Motorola signals](../../02_embedded_c/02_endianness_and_serialisation/exercises/08_interview_can_signal_decode/exercise.c),
+  [union byte views](../../02_embedded_c/02_endianness_and_serialisation/exercises/07_interview_predict_union_bytes/exercise.c)
 
 ## Memory
 

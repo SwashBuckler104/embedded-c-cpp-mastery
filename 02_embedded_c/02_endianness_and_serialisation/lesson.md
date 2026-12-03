@@ -160,14 +160,14 @@ robotics interview question (exercise 08).
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Detect the host's byte order](exercises/01_warmup_detect_endianness/README.md) |
-| 02 | warm-up | implement | [Byte swaps](exercises/02_warmup_byte_swap/README.md) |
-| 03 | core | implement | [Endian-explicit load/store helpers](exercises/03_core_load_store_helpers/README.md) |
-| 04 | core | implement | [Serialise an IMU packet](exercises/04_core_serialise_imu_packet/README.md) |
-| 05 | core | find the bug | [Casting a byte buffer to a header struct](exercises/05_core_find_bug_header_cast/README.md) |
-| 06 | interview | implement | [htonl/ntohl with no #ifdef](exercises/06_interview_portable_htonl/README.md) |
-| 07 | interview | predict | [One word, three views](exercises/07_interview_predict_union_bytes/README.md) |
-| 08 | interview | implement | [CAN signals in Intel and Motorola order](exercises/08_interview_can_signal_decode/README.md) |
+| 01 | warm-up | implement | [Detect the host's byte order](exercises/01_warmup_detect_endianness/exercise.c) |
+| 02 | warm-up | implement | [Byte swaps](exercises/02_warmup_byte_swap/exercise.c) |
+| 03 | core | implement | [Endian-explicit load/store helpers](exercises/03_core_load_store_helpers/exercise.c) |
+| 04 | core | implement | [Serialise an IMU packet](exercises/04_core_serialise_imu_packet/exercise.c) |
+| 05 | core | find the bug | [Casting a byte buffer to a header struct](exercises/05_core_find_bug_header_cast/exercise.c) |
+| 06 | interview | implement | [htonl/ntohl with no #ifdef](exercises/06_interview_portable_htonl/exercise.c) |
+| 07 | interview | predict | [One word, three views](exercises/07_interview_predict_union_bytes/exercise.c) |
+| 08 | interview | implement | [CAN signals in Intel and Motorola order](exercises/08_interview_can_signal_decode/exercise.c) |
 
 ## 8. Further reading
 

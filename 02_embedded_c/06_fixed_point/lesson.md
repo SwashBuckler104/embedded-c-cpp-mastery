@@ -151,19 +151,16 @@ digit-by-digit method, exact and division-free (exercise 07).
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | predict the output | [Q-format values](exercises/01_warmup_predict_q_values/README.md) |
-| 02 | warm-up | implement | [Convert between float and fixed point safely](exercises/02_warmup_conversions/README.md) |
-| 03 | core | implement | [Q16.16 multiply and divide](exercises/03_core_q16_mul_div/README.md) |
-| 04 | core | implement | [A fixed-point PI controller with anti-windup](exercises/04_core_pi_controller/README.md) |
-| 05 | core | find the bug | [The filter that is half as loud](exercises/05_core_find_bug_q15_filter/README.md) |
-| 06 | core | implement | [Sine and cosine from a quarter-wave table](exercises/06_core_sine_table/README.md) |
-| 07 | interview | implement | [Integer square root, and a Q16.16 square root](exercises/07_interview_integer_sqrt/README.md) |
-| 08 | interview | quiz | [Fixed point](exercises/08_interview_fixed_point_quiz/README.md) |
+| 01 | warm-up | predict the output | [Q-format values](exercises/01_warmup_predict_q_values/exercise.c) |
+| 02 | warm-up | implement | [Convert between float and fixed point safely](exercises/02_warmup_conversions/exercise.c) |
+| 03 | core | implement | [Q16.16 multiply and divide](exercises/03_core_q16_mul_div/exercise.c) |
+| 04 | core | implement | [A fixed-point PI controller with anti-windup](exercises/04_core_pi_controller/exercise.c) |
+| 05 | core | find the bug | [The filter that is half as loud](exercises/05_core_find_bug_q15_filter/exercise.c) |
+| 06 | core | implement | [Sine and cosine from a quarter-wave table](exercises/06_core_sine_table/exercise.c) |
+| 07 | interview | implement | [Integer square root, and a Q16.16 square root](exercises/07_interview_integer_sqrt/exercise.c) |
+| 08 | interview | quiz | [Fixed point](exercises/08_interview_fixed_point_quiz/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R fixed_point --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

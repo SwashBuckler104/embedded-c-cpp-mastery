@@ -1,5 +1,5 @@
 /*
- * SLIP (RFC 1055): the simplest way to cut a byte stream into packets.
+ * slip_framing.c - SLIP (RFC 1055), the simplest way to cut a byte stream into packets
  *
  *   END = 0xC0 marks the end of a packet (and, sent first, flushes line noise)
  *   ESC = 0xDB starts an escape:  data 0xC0 -> DB DC,  data 0xDB -> DB DD
@@ -10,11 +10,14 @@
  * A receiver that loses sync just waits for the next END. The cost is a
  * variable overhead: up to 2x for a payload made entirely of C0 or DB bytes.
  * COBS (exercise 04) bounds the overhead at one byte in 254.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g slip_framing.c -o slip_framing && ./slip_framing
  */
 #include <stddef.h>
 #include <stdint.h>
-
-#include "emb_test.h"
+#include <stdio.h>
+#include <string.h>
 
 #define SLIP_END 0xC0u
 #define SLIP_ESC 0xDBu
@@ -66,24 +69,44 @@ static int slip_decode(const uint8_t *in, size_t n, uint8_t *out) {
     return -1;
 }
 
-TEST(round_trip_with_special_bytes) {
+int main(void) {
+    printf("--- 1. Encode and decode a payload with special bytes ---\n");
     const uint8_t payload[] = {0x01, 0xC0, 0x02, 0xDB, 0x03};
-    const uint8_t wire[] = {0xC0, 0x01, 0xDB, 0xDC, 0x02, 0xDB, 0xDD, 0x03, 0xC0};
     uint8_t enc[2 * sizeof payload + 2];
-    REQUIRE_EQ(slip_encode(payload, sizeof payload, enc), sizeof wire);
-    CHECK_MEM(enc, wire, sizeof wire);
+    size_t n = slip_encode(payload, sizeof payload, enc);
+    printf("payload: 01 C0 02 DB 03\non wire: ");
+    for (size_t i = 0; i < n; i++) {
+        printf("%02X ", enc[i]);
+    }
+    printf("  (C0 -> DB DC, DB -> DB DD, END at both ends)\n");
     uint8_t dec[sizeof payload];
-    REQUIRE_EQ(slip_decode(enc + 1, sizeof wire - 1, dec), (int)sizeof payload);
-    CHECK_MEM(dec, payload, sizeof payload);
+    int got = slip_decode(enc + 1, n - 1, dec); /* skip the leading END */
+    printf("decoded %d bytes, same as the payload? %s\n", got,
+           got == (int)sizeof payload && memcmp(dec, payload, sizeof payload) == 0 ? "yes" : "no");
+
+    printf("\n--- 2. Worst-case overhead, and bad input ---\n");
+    const uint8_t all_end[4] = {0xC0, 0xC0, 0xC0, 0xC0};
+    uint8_t enc2[2 * sizeof all_end + 2];
+    printf("4 bytes of C0 take %zu bytes on the wire\n",
+           slip_encode(all_end, sizeof all_end, enc2));
+    uint8_t buf[8];
+    const uint8_t bad_escape[] = {0x01, 0xDB, 0x05, 0xC0};
+    const uint8_t no_end[] = {0x01, 0x02};
+    printf("decode 01 DB 05 C0 (bad escape) = %d\n",
+           slip_decode(bad_escape, sizeof bad_escape, buf));
+    printf("decode 01 02 (no END)           = %d\n", slip_decode(no_end, sizeof no_end, buf));
+    return 0;
 }
 
-TEST(worst_case_overhead_and_errors) {
-    const uint8_t all_end[4] = {0xC0, 0xC0, 0xC0, 0xC0};
-    uint8_t enc[2 * sizeof all_end + 2];
-    CHECK_EQ(slip_encode(all_end, sizeof all_end, enc), 10u); /* 4 bytes -> 10 on the wire */
-    uint8_t dec[8];
-    const uint8_t bad_escape[] = {0x01, 0xDB, 0x05, 0xC0};
-    CHECK_EQ(slip_decode(bad_escape, sizeof bad_escape, dec), -1);
-    const uint8_t no_end[] = {0x01, 0x02};
-    CHECK_EQ(slip_decode(no_end, sizeof no_end, dec), -1);
-}
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. Encode and decode a payload with special bytes ---
+ *   payload: 01 C0 02 DB 03
+ *   on wire: C0 01 DB DC 02 DB DD 03 C0   (C0 -> DB DC, DB -> DB DD, END at both ends)
+ *   decoded 5 bytes, same as the payload? yes
+ *
+ *   --- 2. Worst-case overhead, and bad input ---
+ *   4 bytes of C0 take 10 bytes on the wire
+ *   decode 01 DB 05 C0 (bad escape) = -1
+ *   decode 01 02 (no END)           = -1
+ */

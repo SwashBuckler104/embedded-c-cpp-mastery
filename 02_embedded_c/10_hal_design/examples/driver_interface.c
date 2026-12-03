@@ -1,19 +1,23 @@
 /*
- * An interface in C: a struct of function pointers (the "ops", shared and
- * const, so it can live in flash) plus a context pointer for the instance.
+ * driver_interface.c - an interface in C: a table of function pointers plus a context pointer
+ *
+ * The "ops" table is shared and const, so it can live in flash; the context
+ * pointer says which instance to work on.
  *
  *   sink_t { ops ──► const sink_ops_t { write, flush }    one table per implementation
  *            self ─► struct uart_sink / struct buf_sink }  one object per instance
  *
  * The telemetry module receives a sink_t (dependency injection): it neither
  * knows nor cares whether bytes go to a UART, a USB endpoint or a test buffer.
- * The test injects a buffer sink and checks the exact bytes.
+ * This program injects a buffer sink and prints the exact bytes.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g driver_interface.c -o driver_interface && ./driver_interface
  */
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
-
-#include "emb_test.h"
 
 typedef struct {
     int (*write)(void *self, const uint8_t *p, size_t n); /* bytes written, or < 0 on error */
@@ -65,17 +69,29 @@ static void counting_flush(void *self) {
 }
 static const sink_ops_t kBrokenOps = {.write = broken_write, .flush = counting_flush};
 
-TEST(telemetry_through_an_injected_sink) {
+int main(void) {
+    printf("--- 1. Telemetry through an injected sink ---\n");
     struct buf_sink b = {.len = 0};
     const sink_t sink = {&kBufOps, &b};
-    CHECK_EQ(telemetry_send(sink, 7, -2), 0);
-    const uint8_t want[] = {0xA5, 0x07, 0xFF, 0xFE};
-    REQUIRE_EQ(b.len, sizeof want);
-    CHECK_MEM(b.data, want, sizeof want);
+    int rc = telemetry_send(sink, 7, -2);
+    printf("telemetry_send(sink, 7, -2) = %d; the sink captured:", rc);
+    for (size_t i = 0; i < b.len; i++) {
+        printf(" %02X", b.data[i]);
+    }
+    printf("   (sync A5, id 7, value -2 big-endian)\n");
+
+    printf("\n--- 2. Error paths, without any hardware ---\n");
+    const sink_t broken = {&kBrokenOps, NULL};
+    rc = telemetry_send(broken, 1, 1); /* call first: printf's argument order is unspecified */
+    printf("telemetry_send on a failing sink = %d; flush was called %u time(s)\n", rc, s_flushes);
+    return 0;
 }
 
-TEST(error_paths_without_hardware) {
-    const sink_t sink = {&kBrokenOps, NULL};
-    CHECK_EQ(telemetry_send(sink, 1, 1), -1);
-    CHECK_EQ(s_flushes, 1u); /* the optional op was called because it was provided */
-}
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. Telemetry through an injected sink ---
+ *   telemetry_send(sink, 7, -2) = 0; the sink captured: A5 07 FF FE   (sync A5, id 7, value -2 big-endian)
+ *
+ *   --- 2. Error paths, without any hardware ---
+ *   telemetry_send on a failing sink = -1; flush was called 1 time(s)
+ */

@@ -160,19 +160,16 @@ respects TXE/RXNE and reads every received byte, and a GPIO driver built on set/
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Choose prescaler and auto-reload for a timer frequency](exercises/01_warmup_timer_config/README.md) |
-| 02 | warm-up | implement | [Compute a UART baud-rate register and its error](exercises/02_warmup_uart_baud/README.md) |
-| 03 | core | implement | [Interrupt-driven UART transmit with a ring buffer](exercises/03_core_uart_tx_interrupt/README.md) |
-| 04 | core | implement | [More ADC resolution by oversampling, and supply-independent volts](exercises/04_core_adc_oversampling/README.md) |
-| 05 | core | implement | [Receive a UART stream with circular DMA](exercises/05_core_dma_circular_rx/README.md) |
-| 06 | core | find the bug | [The 1 kHz PWM that isn't](exercises/06_core_find_bug_pwm_period/README.md) |
-| 07 | interview | implement | [Read and write sensor registers over I2C](exercises/07_interview_i2c_register_access/README.md) |
-| 08 | interview | quiz | [Peripherals and buses](exercises/08_interview_peripheral_quiz/README.md) |
+| 01 | warm-up | implement | [Choose prescaler and auto-reload for a timer frequency](exercises/01_warmup_timer_config/exercise.c) |
+| 02 | warm-up | implement | [Compute a UART baud-rate register and its error](exercises/02_warmup_uart_baud/exercise.c) |
+| 03 | core | implement | [Interrupt-driven UART transmit with a ring buffer](exercises/03_core_uart_tx_interrupt/exercise.c) |
+| 04 | core | implement | [More ADC resolution by oversampling, and supply-independent volts](exercises/04_core_adc_oversampling/exercise.c) |
+| 05 | core | implement | [Receive a UART stream with circular DMA](exercises/05_core_dma_circular_rx/exercise.c) |
+| 06 | core | find the bug | [The 1 kHz PWM that isn't](exercises/06_core_find_bug_pwm_period/exercise.c) |
+| 07 | interview | implement | [Read and write sensor registers over I2C](exercises/07_interview_i2c_register_access/exercise.c) |
+| 08 | interview | quiz | [Peripherals and buses](exercises/08_interview_peripheral_quiz/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R _02_peripherals --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 
