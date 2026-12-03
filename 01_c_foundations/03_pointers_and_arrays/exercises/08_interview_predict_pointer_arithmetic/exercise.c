@@ -10,7 +10,7 @@
  *   Little-endian means the LOWEST byte of a number is stored first.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   solution.c has the answers with an explanation for each line.
  */

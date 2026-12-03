@@ -1,13 +1,20 @@
 /*
- * x_macros.c - keep one list and generate everything from it: the enum, a
- * name table, default values, range limits. Adding a parameter is one line,
- * and the tables can never drift out of sync with the enum.
+ * x_macros.c - one list, and the enum and every table generated from it
+ *
+ * An "X macro" keeps one list of entries. Each use of the list defines X to
+ * pick out what it needs: the enum, a name table, default values, limits.
+ * Adding a parameter is one line, and the tables can never drift out of sync
+ * with the enum.
+ *
+ * To see the generated code, run:  gcc -E x_macros.c | tail -30
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g x_macros.c -o x_macros && ./x_macros
  */
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
-
-#include "emb_test.h"
 
 /*      name           default  min   max */
 #define PARAM_LIST(X)                     \
@@ -38,9 +45,19 @@ static const struct {
 
 _Static_assert(sizeof kParamNames / sizeof kParamNames[0] == PARAM_COUNT, "names in sync");
 
-TEST(tables_generated_from_one_list) {
-    CHECK_EQ(PARAM_COUNT, 3);
-    CHECK_STR(kParamNames[PARAM_MAX_TILT_CDEG], "MAX_TILT_CDEG");
-    CHECK_EQ(kParamLimits[PARAM_BATT_LOW_MV].def, 14000);
-    CHECK_EQ(kParamLimits[PARAM_LOOP_RATE_HZ].hi, 1000);
+int main(void) {
+    printf("%d parameters:\n", PARAM_COUNT);
+    for (int id = 0; id < PARAM_COUNT; id++) {
+        printf("  %-14s default %5d, range %4d..%d\n", kParamNames[id], (int)kParamLimits[id].def,
+               (int)kParamLimits[id].lo, (int)kParamLimits[id].hi);
+    }
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   3 parameters:
+ *     LOOP_RATE_HZ   default   400, range   50..1000
+ *     MAX_TILT_CDEG  default  3000, range  500..4500
+ *     BATT_LOW_MV    default 14000, range 9000..16800
+ */

@@ -59,7 +59,7 @@ static int32_t window_sum(void);   /* private helper */
 ```
 
 Another TU may define its own `s_count`, and the two never collide
-([main_test.c](examples/module_private/main_test.c)). In embedded C, the rule of thumb is:
+([main.c](examples/module_private/main.c)). In embedded C, the rule of thumb is:
 **everything is `static` unless it is in the header**.
 
 ### 3.2 Block-scope `static`: state that survives between calls
@@ -188,13 +188,13 @@ avoids linker issues.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [A message-ID generator](exercises/01_warmup_id_generator/README.md) |
-| 02 | warm-up | predict | [Static locals and shadowing](exercises/02_warmup_predict_static_locals/README.md) |
-| 03 | core | refactor | [Hide a module's state behind its interface](exercises/03_core_module_private_state/README.md) |
-| 04 | core | find the bug | [The tick counter that never moves](exercises/04_core_find_bug_static_in_header/README.md) |
-| 05 | core | find the bug | [Two calls, one static buffer](exercises/05_core_find_bug_static_buffer_return/README.md) |
-| 06 | interview | implement | [Build a lookup table once, on first use](exercises/06_interview_lazy_crc_table/README.md) |
-| 07 | interview | quiz | [Linkage and storage duration](exercises/07_interview_linkage_quiz/README.md) |
+| 01 | warm-up | implement | [A message-ID generator](exercises/01_warmup_id_generator/exercise.c) |
+| 02 | warm-up | predict | [Static locals and shadowing](exercises/02_warmup_predict_static_locals/exercise.c) |
+| 03 | core | refactor | [Hide a module's state behind its interface](exercises/03_core_module_private_state/exercise/main.c) |
+| 04 | core | find the bug | [The tick counter that never moves](exercises/04_core_find_bug_static_in_header/exercise/main.c) |
+| 05 | core | find the bug | [Two calls, one static buffer](exercises/05_core_find_bug_static_buffer_return/exercise.c) |
+| 06 | interview | implement | [Build a lookup table once, on first use](exercises/06_interview_lazy_crc_table/exercise.c) |
+| 07 | interview | quiz | [Linkage and storage duration](exercises/07_interview_linkage_quiz/exercise.c) |
 
 ## 8. Further reading
 

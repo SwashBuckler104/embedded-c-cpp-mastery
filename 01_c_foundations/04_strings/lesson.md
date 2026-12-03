@@ -96,7 +96,7 @@ any field.
 separately, and use an unsigned magnitude so `INT32_MIN` works (exercise 07). For text to
 number, use `strtol` with full error checking (`errno`, end pointer, range). The bounded,
 overflow-checked version is
-[10 Undefined behaviour, exercise 07](../10_undefined_behaviour/exercises/07_interview_parse_i32/README.md).
+[10 Undefined behaviour, exercise 07](../10_undefined_behaviour/exercises/07_interview_parse_i32/exercise.c).
 
 ## 4. Pitfalls and UB
 
@@ -191,19 +191,16 @@ overflow-checked version is
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | predict the output | [Strings, sizes and lengths](exercises/01_warmup_predict_string_sizes/README.md) |
-| 02 | warm-up | implement | [Reverse a string in place](exercises/02_warmup_reverse_in_place/README.md) |
-| 03 | core | implement | [A bounded string builder for log lines](exercises/03_core_string_builder/README.md) |
-| 04 | core | find the bug | [The status line that overflows its buffer](exercises/04_core_find_bug_log_line_overflow/README.md) |
-| 05 | core | implement | [Split a sentence into fields, in place](exercises/05_core_split_fields/README.md) |
-| 06 | core | implement | [Validate an NMEA sentence checksum](exercises/06_core_nmea_checksum/README.md) |
-| 07 | interview | implement | [Integer to string (itoa) without the library](exercises/07_interview_int_to_string/README.md) |
-| 08 | interview | implement | [Parse a `key = value` configuration line in place](exercises/08_interview_parse_key_value/README.md) |
+| 01 | warm-up | predict the output | [Strings, sizes and lengths](exercises/01_warmup_predict_string_sizes/exercise.c) |
+| 02 | warm-up | implement | [Reverse a string in place](exercises/02_warmup_reverse_in_place/exercise.c) |
+| 03 | core | implement | [A bounded string builder for log lines](exercises/03_core_string_builder/exercise.c) |
+| 04 | core | find the bug | [The status line that overflows its buffer](exercises/04_core_find_bug_log_line_overflow/exercise.c) |
+| 05 | core | implement | [Split a sentence into fields, in place](exercises/05_core_split_fields/exercise.c) |
+| 06 | core | implement | [Validate an NMEA sentence checksum](exercises/06_core_nmea_checksum/exercise.c) |
+| 07 | interview | implement | [Integer to string (itoa) without the library](exercises/07_interview_int_to_string/exercise.c) |
+| 08 | interview | implement | [Parse a `key = value` configuration line in place](exercises/08_interview_parse_key_value/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R _01_strings --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

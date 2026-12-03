@@ -1,13 +1,19 @@
 /*
- * callbacks_with_context.c - C callbacks carry their state in a void *
- * context that the registrant supplies and the caller passes back untouched.
- * This is how drivers, timer services and event buses stay generic without
- * globals.
+ * callbacks_with_context.c - a callback gets its state through a void * context
+ *
+ * Whoever registers a callback also hands over a void *ctx. The driver
+ * stores it and passes it back, untouched, on every call. That is how
+ * drivers, timer services and event buses stay generic without globals.
+ *
+ *   uart_driver_t { on_rx = stats_on_rx, ctx = &stats }
+ *        on data:  on_rx(ctx, data, len)  -->  stats_on_rx(&stats, data, len)
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g callbacks_with_context.c -o callbacks_with_context && ./callbacks_with_context
  */
 #include <stddef.h>
 #include <stdint.h>
-
-#include "emb_test.h"
+#include <stdio.h>
 
 typedef void (*rx_callback_t)(void *ctx, const uint8_t *data, size_t len);
 
@@ -42,7 +48,8 @@ static void stats_on_rx(void *ctx, const uint8_t *data, size_t len) {
     }
 }
 
-TEST(context_pointer_carries_state) {
+int main(void) {
+    printf("--- 1. The context pointer carries the state ---\n");
     uart_driver_t uart = {0};
     rx_stats_t stats = {0};
     uart_register(&uart, stats_on_rx, &stats);
@@ -50,16 +57,24 @@ TEST(context_pointer_carries_state) {
     const uint8_t burst2[] = "+CSQ: 18\n";
     uart_deliver(&uart, burst1, sizeof burst1 - 1);
     uart_deliver(&uart, burst2, sizeof burst2 - 1);
-    CHECK_EQ(stats.bytes, 18);
-    CHECK_EQ(stats.frames, 3);
-}
+    printf("after two bursts: %zu bytes, %zu lines\n", stats.bytes, stats.frames);
 
-TEST(two_instances_share_the_code_not_the_state) {
+    printf("\n--- 2. Two drivers share the code, not the state ---\n");
     uart_driver_t gps = {0}, modem = {0};
     rx_stats_t gps_stats = {0}, modem_stats = {0};
     uart_register(&gps, stats_on_rx, &gps_stats);
     uart_register(&modem, stats_on_rx, &modem_stats);
     uart_deliver(&gps, (const uint8_t *)"$GPGGA\n", 7);
-    CHECK_EQ(gps_stats.frames, 1);
-    CHECK_EQ(modem_stats.frames, 0);
+    printf("gps: %zu lines, modem: %zu lines   (only the GPS received data)\n",
+           gps_stats.frames, modem_stats.frames);
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. The context pointer carries the state ---
+ *   after two bursts: 18 bytes, 3 lines
+ *
+ *   --- 2. Two drivers share the code, not the state ---
+ *   gps: 1 lines, modem: 0 lines   (only the GPS received data)
+ */

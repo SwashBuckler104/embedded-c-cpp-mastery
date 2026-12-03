@@ -1,5 +1,6 @@
 /*
- * demo_ub_signed_overflow.c - DELIBERATE undefined behaviour.
+ * demo_ub_signed_overflow.c - DELIBERATE undefined behaviour: signed integer overflow
+ *
  * Signed integer overflow is UB in C and C++. Unsigned arithmetic wraps
  * (modulo 2^N) and is well defined.
  *
@@ -9,6 +10,9 @@
  * allowed to assume it never happens (see lesson section 3.2).
  *
  * EMB-EXPECT(asan-ubsan): runtime error: signed integer overflow
+ *
+ * Build and run (with the sanitizer that catches it):
+ *   gcc -std=c17 -Wall -Wextra -g -O0 -fsanitize=address,undefined demo_ub_signed_overflow.c -o demo_ub_signed_overflow && ./demo_ub_signed_overflow
  */
 #include <limits.h>
 #include <stdio.h>

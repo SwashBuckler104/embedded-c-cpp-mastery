@@ -46,8 +46,9 @@ Four categories in the standard (memorise them, interviewers ask):
 
 ### 3.1 The catalogue, with what the tools say
 
-Every row has a runnable `demo_ub_*` program in [examples/](examples/). Under the `asan-ubsan`
-preset, CTest runs each demo and passes only if the sanitizer prints the report quoted here.
+Every row has a runnable `demo_ub_*` program in [examples/](examples/). Build each one with the
+command at the top of its file (with `-fsanitize=address,undefined` where a sanitizer catches
+it) and compare the report with the one quoted here.
 
 | UB | Demo | Detected by | Report |
 |---|---|---|---|
@@ -116,11 +117,11 @@ break this rule. The fix is always to split the statement.
 
 | Trap | Exercise |
 |---|---|
-| Overflow check written after the operation | [01 checked add](exercises/01_warmup_checked_add/README.md) |
-| `1 << 31`, `(1u << 32) - 1` | [02 safe shifts](exercises/02_warmup_safe_shifts/README.md) |
-| `(a + b) / 2` overflows | [03 average](exercises/03_core_find_bug_average/README.md) |
-| Off-by-one inside a struct (ASan blind spot) | [04 moving average](exercises/04_core_find_bug_moving_average/README.md) |
-| Reading `n->next` after `free(n)` | [05 list free](exercises/05_core_find_bug_list_free/README.md) |
+| Overflow check written after the operation | [01 checked add](exercises/01_warmup_checked_add/exercise.c) |
+| `1 << 31`, `(1u << 32) - 1` | [02 safe shifts](exercises/02_warmup_safe_shifts/exercise.c) |
+| `(a + b) / 2` overflows | [03 average](exercises/03_core_find_bug_average/exercise.c) |
+| Off-by-one inside a struct (ASan blind spot) | [04 moving average](exercises/04_core_find_bug_moving_average/exercise.c) |
+| Reading `n->next` after `free(n)` | [05 list free](exercises/05_core_find_bug_list_free/exercise.c) |
 
 ## 5. MISRA / CERT lens
 
@@ -207,17 +208,15 @@ break this rule. The fix is always to split the statement.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Overflow-checked add/sub](exercises/01_warmup_checked_add/README.md) |
-| 02 | warm-up | implement | [Shifts without UB](exercises/02_warmup_safe_shifts/README.md) |
-| 03 | core | find the bug | [Averaging two readings](exercises/03_core_find_bug_average/README.md) |
-| 04 | core | find the bug | [The moving-average filter that eats its own index](exercises/04_core_find_bug_moving_average/README.md) |
-| 05 | core | find the bug | [Freeing a linked list](exercises/05_core_find_bug_list_free/README.md) |
-| 06 | interview | quiz | [Defined, implementation-defined, unspecified or undefined?](exercises/06_interview_ub_classification_quiz/README.md) |
-| 07 | interview | implement | [A robust atoi](exercises/07_interview_parse_i32/README.md) |
+| 01 | warm-up | implement | [Overflow-checked add/sub](exercises/01_warmup_checked_add/exercise.c) |
+| 02 | warm-up | implement | [Shifts without UB](exercises/02_warmup_safe_shifts/exercise.c) |
+| 03 | core | find the bug | [Averaging two readings](exercises/03_core_find_bug_average/exercise.c) |
+| 04 | core | find the bug | [The moving-average filter that eats its own index](exercises/04_core_find_bug_moving_average/exercise.c) |
+| 05 | core | find the bug | [Freeing a linked list](exercises/05_core_find_bug_list_free/exercise.c) |
+| 06 | interview | quiz | [Defined, implementation-defined, unspecified or undefined?](exercises/06_interview_ub_classification_quiz/exercise.c) |
+| 07 | interview | implement | [A robust atoi](exercises/07_interview_parse_i32/exercise.c) |
 
-```sh
-ctest --preset asan-ubsan -L exercise -R undefined_behaviour --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

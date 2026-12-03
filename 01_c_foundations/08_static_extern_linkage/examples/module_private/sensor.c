@@ -1,6 +1,10 @@
-/* sensor.c - module implementation. `static` at file scope gives internal
- * linkage: these names are invisible to the linker outside this file, so no
- * other module can touch the filter state or collide with these names. */
+/*
+ * sensor.c - the sensor module: a 4-sample moving average
+ *
+ * static at file scope gives internal linkage: these names are invisible to
+ * the linker outside this file, so no other module can touch the filter
+ * state or collide with these names. See main.c for how to build.
+ */
 #include "sensor.h"
 
 #define WINDOW 4u

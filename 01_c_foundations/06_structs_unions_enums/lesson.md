@@ -210,19 +210,16 @@ the object with `container_of` is in
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | predict the output | [Initialisation and copying](exercises/01_warmup_predict_init_and_copy/README.md) |
-| 02 | warm-up | implement | [Enum to string with a checked lookup table](exercises/02_warmup_enum_names_table/README.md) |
-| 03 | core | implement | [Dispatch tagged-union messages into robot state](exercises/03_core_tagged_union_messages/README.md) |
-| 04 | core | find the bug | [The rollback that doesn't roll back](exercises/04_core_find_bug_shallow_copy/README.md) |
-| 05 | core | implement | [Variable-length packets with a flexible array member](exercises/05_core_flexible_array_packet/README.md) |
-| 06 | core | find the bug | [The mode byte from the wire](exercises/06_core_find_bug_enum_from_wire/README.md) |
-| 07 | interview | quiz | [Structs, unions, enums and bit-fields](exercises/07_interview_struct_union_quiz/README.md) |
-| 08 | interview | implement | [Linked list operations with a pointer to a pointer](exercises/08_interview_linked_list/README.md) |
+| 01 | warm-up | predict the output | [Initialisation and copying](exercises/01_warmup_predict_init_and_copy/exercise.c) |
+| 02 | warm-up | implement | [Enum to string with a checked lookup table](exercises/02_warmup_enum_names_table/exercise.c) |
+| 03 | core | implement | [Dispatch tagged-union messages into robot state](exercises/03_core_tagged_union_messages/exercise.c) |
+| 04 | core | find the bug | [The rollback that doesn't roll back](exercises/04_core_find_bug_shallow_copy/exercise.c) |
+| 05 | core | implement | [Variable-length packets with a flexible array member](exercises/05_core_flexible_array_packet/exercise.c) |
+| 06 | core | find the bug | [The mode byte from the wire](exercises/06_core_find_bug_enum_from_wire/exercise.c) |
+| 07 | interview | quiz | [Structs, unions, enums and bit-fields](exercises/07_interview_struct_union_quiz/exercise.c) |
+| 08 | interview | implement | [Linked list operations with a pointer to a pointer](exercises/08_interview_linked_list/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R structs_unions --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

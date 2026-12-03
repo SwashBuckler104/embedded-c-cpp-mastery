@@ -1,5 +1,5 @@
 /*
- * demo_ub_modify_literal.c - DELIBERATE undefined behaviour.
+ * demo_ub_modify_literal.c - DELIBERATE undefined behaviour: writing to a string literal
  * String literals live in a read-only section (.rodata on Linux, flash on an
  * MCU). C gives them type char[N] for historical reasons, so this compiles
  * without a warning unless you add -Wwrite-strings. Writing through the
@@ -13,9 +13,12 @@
  * Built at -O0 (marker below): at -O2 Clang 14 removes the store entirely
  * (writing to a literal is UB, so it may assume it never happens) and the
  * program just prints "hello".
- * EMB-COMPILE-OPTIONS: -O0
+ * EMB-EXTRA-FLAGS: -O0
  *
  * EMB-EXPECT(asan-ubsan): caused by a WRITE memory access
+ *
+ * Build and run (with the sanitizer that catches it):
+ *   gcc -std=c17 -Wall -Wextra -g -O0 -fsanitize=address,undefined demo_ub_modify_literal.c -o demo_ub_modify_literal && ./demo_ub_modify_literal
  */
 #include <stdio.h>
 

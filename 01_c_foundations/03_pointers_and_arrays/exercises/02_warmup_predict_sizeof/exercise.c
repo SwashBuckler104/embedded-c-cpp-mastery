@@ -9,7 +9,7 @@
  *   Assume a 64-bit PC: int is 4 bytes, a pointer is 8 bytes.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   Expected warning: -Wsizeof-array-argument
  *   (The compiler warns about param_size(). That warning is a clue for line 10.)

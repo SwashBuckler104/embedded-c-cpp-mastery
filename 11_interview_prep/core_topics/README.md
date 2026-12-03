@@ -31,8 +31,8 @@ in order relative to other volatile accesses. It gives no atomicity, no ordering
 accesses, and no barrier. `const` objects can live in flash. Casting `const` away and writing is
 UB if the object itself is const.
 - Lesson: [01/05 const, volatile, declarations](../../01_c_foundations/05_const_volatile_declarations/lesson.md)
-- Exercises: [UART driver from a register map](../../01_c_foundations/05_const_volatile_declarations/exercises/06_interview_uart_register_driver/README.md),
-  [declaration quiz](../../01_c_foundations/05_const_volatile_declarations/exercises/07_interview_declaration_quiz/README.md)
+- Exercises: [UART driver from a register map](../../01_c_foundations/05_const_volatile_declarations/exercises/06_interview_uart_register_driver/exercise.c),
+  [declaration quiz](../../01_c_foundations/05_const_volatile_declarations/exercises/07_interview_declaration_quiz/exercise.c)
 
 ### 3. The meanings of `static`
 At file scope, on a variable or function, `static` gives **internal linkage**: the name is
@@ -42,9 +42,9 @@ and keeps its value between calls, which makes the function non-reentrant. C++ a
 members, which belong to the class rather than to each object. Headers declare with `extern`, and
 exactly one `.c` defines. A `static` variable in a header gives every file its own copy.
 - Lesson: [01/08 static, extern, linkage](../../01_c_foundations/08_static_extern_linkage/lesson.md)
-- Exercises: [lazy table init](../../01_c_foundations/08_static_extern_linkage/exercises/06_interview_lazy_crc_table/README.md),
-  [linkage quiz](../../01_c_foundations/08_static_extern_linkage/exercises/07_interview_linkage_quiz/README.md),
-  [static in a header find-the-bug](../../01_c_foundations/08_static_extern_linkage/exercises/04_core_find_bug_static_in_header/README.md)
+- Exercises: [lazy table init](../../01_c_foundations/08_static_extern_linkage/exercises/06_interview_lazy_crc_table/exercise.c),
+  [linkage quiz](../../01_c_foundations/08_static_extern_linkage/exercises/07_interview_linkage_quiz/exercise.c),
+  [static in a header find-the-bug](../../01_c_foundations/08_static_extern_linkage/exercises/04_core_find_bug_static_in_header/exercise/main.c)
 
 ### 4. Undefined behaviour
 UB means the standard imposes no requirements, and the optimiser assumes it never happens. That
@@ -56,8 +56,8 @@ MSan/Valgrind (uninitialised reads), and compiler warnings (sequence points). Un
 wrap-around is defined. Converting an out-of-range value to a signed type is
 implementation-defined.
 - Lesson: [01/10 Undefined behaviour](../../01_c_foundations/10_undefined_behaviour/lesson.md)
-- Exercises: [robust atoi](../../01_c_foundations/10_undefined_behaviour/exercises/07_interview_parse_i32/README.md),
-  [defined/impl-defined/unspecified/undefined quiz](../../01_c_foundations/10_undefined_behaviour/exercises/06_interview_ub_classification_quiz/README.md)
+- Exercises: [robust atoi](../../01_c_foundations/10_undefined_behaviour/exercises/07_interview_parse_i32/exercise.c),
+  [defined/impl-defined/unspecified/undefined quiz](../../01_c_foundations/10_undefined_behaviour/exercises/06_interview_ub_classification_quiz/exercise.c)
 
 ## Embedded C
 

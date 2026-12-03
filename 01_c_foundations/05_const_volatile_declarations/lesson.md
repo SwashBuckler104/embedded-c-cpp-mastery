@@ -200,13 +200,13 @@ Vendor headers (CMSIS) use exactly this pattern. `__IO` is `volatile`, and `__I`
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | quiz | [What does this const lock?](exercises/01_warmup_const_placement_quiz/README.md) |
-| 02 | core | implement | [Poll a status register with a timeout](exercises/02_core_poll_with_timeout/README.md) |
-| 03 | core | implement | [Write-only register through a shadow copy](exercises/03_core_write_only_shadow/README.md) |
-| 04 | core | find the bug | [The interrupt acknowledge that loses events](exercises/04_core_find_bug_irq_ack/README.md) |
-| 05 | core | find the bug | [Casting away const](exercises/05_core_find_bug_const_cast/README.md) |
-| 06 | interview | implement | [Polled UART driver from a register map](exercises/06_interview_uart_register_driver/README.md) |
-| 07 | interview | quiz | [Read these declarations](exercises/07_interview_declaration_quiz/README.md) |
+| 01 | warm-up | quiz | [What does this const lock?](exercises/01_warmup_const_placement_quiz/exercise.c) |
+| 02 | core | implement | [Poll a status register with a timeout](exercises/02_core_poll_with_timeout/exercise.c) |
+| 03 | core | implement | [Write-only register through a shadow copy](exercises/03_core_write_only_shadow/exercise.c) |
+| 04 | core | find the bug | [The interrupt acknowledge that loses events](exercises/04_core_find_bug_irq_ack/exercise.c) |
+| 05 | core | find the bug | [Casting away const](exercises/05_core_find_bug_const_cast/exercise.c) |
+| 06 | interview | implement | [Polled UART driver from a register map](exercises/06_interview_uart_register_driver/exercise.c) |
+| 07 | interview | quiz | [Read these declarations](exercises/07_interview_declaration_quiz/exercise.c) |
 
 ## 8. Further reading
 

@@ -210,19 +210,16 @@ are separators, not comma operators, and give no ordering guarantee.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | predict the output | [Precedence and operators](exercises/01_warmup_predict_precedence/README.md) |
-| 02 | warm-up | quiz | [Defined, unspecified or undefined?](exercises/02_warmup_defined_or_undefined_quiz/README.md) |
-| 03 | core | implement | [Comparisons as values: sign, abs, clamp, count](exercises/03_core_comparisons_as_values/README.md) |
-| 04 | core | find the bug | [The frame that is always two bytes long](exercises/04_core_find_bug_ternary_precedence/README.md) |
-| 05 | core | find the bug | [The error counters that don't count](exercises/05_core_find_bug_short_circuit_counters/README.md) |
-| 06 | core | implement | [A cursor-based binary parser](exercises/06_core_cursor_parser/README.md) |
-| 07 | interview | predict the output | [Side effects and short-circuiting](exercises/07_interview_predict_side_effects/README.md) |
-| 08 | interview | implement | [Integer division and modulo done right](exercises/08_interview_division_and_modulo/README.md) |
+| 01 | warm-up | predict the output | [Precedence and operators](exercises/01_warmup_predict_precedence/exercise.c) |
+| 02 | warm-up | quiz | [Defined, unspecified or undefined?](exercises/02_warmup_defined_or_undefined_quiz/exercise.c) |
+| 03 | core | implement | [Comparisons as values: sign, abs, clamp, count](exercises/03_core_comparisons_as_values/exercise.c) |
+| 04 | core | find the bug | [The frame that is always two bytes long](exercises/04_core_find_bug_ternary_precedence/exercise.c) |
+| 05 | core | find the bug | [The error counters that don't count](exercises/05_core_find_bug_short_circuit_counters/exercise.c) |
+| 06 | core | implement | [A cursor-based binary parser](exercises/06_core_cursor_parser/exercise.c) |
+| 07 | interview | predict the output | [Side effects and short-circuiting](exercises/07_interview_predict_side_effects/exercise.c) |
+| 08 | interview | implement | [Integer division and modulo done right](exercises/08_interview_division_and_modulo/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R operators_and_sequencing --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

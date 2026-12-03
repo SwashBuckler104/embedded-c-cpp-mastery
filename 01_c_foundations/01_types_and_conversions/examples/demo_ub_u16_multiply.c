@@ -1,5 +1,5 @@
 /*
- * demo_ub_u16_multiply.c - DELIBERATE undefined behaviour.
+ * demo_ub_u16_multiply.c - DELIBERATE undefined behaviour: uint16_t * uint16_t overflows int
  * Two uint16_t operands are promoted to (signed) int before multiplying.
  * 65535 * 65535 = 4294836225 does not fit in a 32-bit int, so the multiply
  * is a signed overflow, even though no signed variable appears in the code.
@@ -9,6 +9,9 @@
  * The fix is (uint32_t)a * b: the multiply is then done in unsigned int.
  *
  * EMB-EXPECT(asan-ubsan): signed integer overflow: 65535 \* 65535 cannot be represented in type 'int'
+ *
+ * Build and run (with the sanitizer that catches it):
+ *   gcc -std=c17 -Wall -Wextra -g -O0 -fsanitize=address,undefined demo_ub_u16_multiply.c -o demo_ub_u16_multiply && ./demo_ub_u16_multiply
  */
 #include <stdint.h>
 #include <stdio.h>

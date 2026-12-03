@@ -1,20 +1,25 @@
 /*
- * evaluation_order.c - what C does and does not promise about the order in
- * which parts of an expression run.
+ * evaluation_order.c - what C promises about the order parts of an expression run in
  *
- *   guaranteed left to right, with a sequence point:  && || ?: and the comma operator
- *   unspecified (any order, but no UB):                 operands of + * == etc,
- *                                                      function arguments
- *   undefined:                                         two unsequenced writes to one
- *                                                      object, or a write and an
- *                                                      unrelated read
+ *   Guaranteed left to right:  && || ?: and the comma operator. There is a
+ *                              "sequence point" after the left side: all its
+ *                              side effects are finished before the right runs.
+ *   Unspecified (any order):   the operands of + * == etc., and function
+ *                              arguments. Legal, but don't depend on the order.
+ *   Undefined behaviour:       writing one object twice in one expression, or
+ *                              writing it and reading it elsewhere, with no
+ *                              sequence point in between: i = i++ + 1.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g evaluation_order.c -o evaluation_order && ./evaluation_order
+ *
+ * Section 3 prints a different order with GCC and Clang. Both are correct.
  */
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
-
-#include "emb_test.h"
+#include <string.h>
 
 typedef struct {
     bool ready;
@@ -25,80 +30,77 @@ static int g_calls = 0;
 static int g_order[2];
 
 static int record(int id) {
-    g_order[g_calls++] = id;
+    g_order[g_calls++] = id; /* remember which call ran first */
     return id;
 }
 
-static int add(int x, int y) { return x + y; }
+static int add(int x, int y) {
+    return x + y;
+}
 
-TEST(short_circuit_guards_the_dereference) {
+int main(void) {
+    printf("--- 1. && guards the dereference ---\n");
     const sensor_t *s = NULL;
-    /* && evaluates its right operand only if the left one is true, and there is
-     * a sequence point between them: the classic NULL guard. */
+    /* && only evaluates its right side if the left side is true. So s->ready
+     * is never read through a NULL pointer: the classic guard. */
     bool ok = s != NULL && s->ready;
-    CHECK(!ok);
+    printf("s is NULL:  ok = %d   (s->ready was never touched)\n", ok);
     sensor_t real = {true, 512};
     s = &real;
-    CHECK(s != NULL && s->ready && s->value > 100);
-}
+    ok = s != NULL && s->ready && s->value > 100;
+    printf("s is valid: ok = %d\n", ok);
 
-TEST(short_circuit_skips_side_effects) {
+    printf("\n--- 2. ...and skips side effects on the right ---\n");
     int calls = 0;
     bool first = false;
-    /* The right operand never runs, so its side effect never happens. Fine for
-     * guards, a bug when the right side was supposed to run anyway (exercise 05). */
-    if (first && (calls++ > 0)) {
-        CHECK(false);
+    if (first && calls++ > 0) {
+        printf("not reached\n");
     }
-    CHECK_EQ(calls, 0);
-}
+    printf("calls = %d   (calls++ never ran: a bug if you needed it to, see exercise 05)\n",
+           calls);
 
-TEST(argument_order_is_unspecified) {
+    printf("\n--- 3. The order of function arguments is unspecified ---\n");
     g_calls = 0;
     int r = add(record(1), record(2));
-    CHECK_EQ(r, 3); /* the value is always the same... */
-    /* ...but the order of the two calls is up to the compiler. GCC on x86-64
-     * often evaluates right to left; Clang left to right. Never depend on it. */
-    printf("argument evaluation order here: %d then %d\n", g_order[0], g_order[1]);
-    CHECK((g_order[0] == 1 && g_order[1] == 2) || (g_order[0] == 2 && g_order[1] == 1));
-}
+    printf("add(record(1), record(2)) = %d   (always the same value)\n", r);
+    printf("but record(%d) ran first      (GCC and Clang may differ: never depend on it)\n",
+           g_order[0]);
 
-TEST(comma_operator_sequences) {
+    printf("\n--- 4. The comma operator runs left to right ---\n");
     int i = 0;
-    /* The comma operator evaluates left, then right, and yields the right value.
+    /* Evaluates the left side, then the right, and gives the right value.
      * (The commas between function arguments are NOT comma operators.) */
     int last = (i++, i++, i);
-    CHECK_EQ(last, 2);
-    for (int lo = 0, hi = 9; lo < hi; lo++, hi--) { /* typical legitimate use */
-        CHECK(lo + hi == 9);
+    printf("(i++, i++, i) = %d\n", last);
+    printf("a typical use, two loop variables:");
+    for (int lo = 0, hi = 4; lo < hi; lo++, hi--) {
+        printf("  lo=%d hi=%d", lo, hi);
     }
-}
+    printf("\n");
 
-TEST(prefix_vs_postfix) {
+    printf("\n--- 5. Prefix and postfix ++ ---\n");
     int n = 3;
-    int pre = ++n;  /* n becomes 4, value 4 */
-    int post = n++; /* value 4, n becomes 5 */
-    CHECK_EQ(pre, 4);
-    CHECK_EQ(post, 4);
-    CHECK_EQ(n, 5);
-    /* Countdown idioms: while (n-- > 0) runs n times; while (--n > 0) runs n - 1. */
+    int pre = ++n;  /* n becomes 4, the value is 4 */
+    int post = n++; /* the value is 4, then n becomes 5 */
+    printf("pre = %d, post = %d, n = %d\n", pre, post, n);
+    /* Countdown idioms: while (k-- > 0) runs k times; while (--k > 0) runs k - 1 times. */
     int runs = 0;
     for (int k = 3; k-- > 0;) {
         runs++;
     }
-    CHECK_EQ(runs, 3);
-}
+    printf("for (k = 3; k-- > 0;) ran %d times\n", runs);
 
-TEST(one_write_per_object_per_expression) {
+    printf("\n--- 6. One write per object per expression ---\n");
     uint8_t src[4] = {1, 2, 3, 4};
     uint8_t dst[4] = {0};
-    const uint8_t *s = src;
-    uint8_t *d = dst;
-    /* Two different objects (s and d) are each modified once: well defined. */
-    while (d != dst + 4) {
-        *d++ = *s++;
+    const uint8_t *from = src;
+    uint8_t *to = dst;
+    /* Two different objects (from and to) are each modified once: well defined. */
+    while (to != dst + 4) {
+        *to++ = *from++;
     }
-    CHECK_MEM(dst, src, 4);
-    /* By contrast, i = i++ + 1 or a[i] = i++ modify/read i unsequenced: UB.
-     * See ../../10_undefined_behaviour/examples/demo_ub_unsequenced.c. */
+    printf("copy with *to++ = *from++: %s\n", memcmp(dst, src, 4) == 0 ? "same bytes" : "WRONG");
+    /* By contrast, i = i++ + 1 or a[i] = i++ is undefined: see
+     * ../../10_undefined_behaviour/examples/demo_ub_unsequenced.c */
+    return 0;
 }

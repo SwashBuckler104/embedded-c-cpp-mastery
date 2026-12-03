@@ -1,13 +1,16 @@
 /*
- * dispatch_table.c - a const table of {key, handler} replaces a long
- * if/else or switch. Adding a command is one line, the table can live in
- * flash, and the dispatcher is a loop that never changes.
+ * dispatch_table.c - a const table of {name, handler} instead of a long if/else
+ *
+ * Adding a command is one line in the table, the table can live in flash,
+ * and the dispatcher is a short loop that never changes.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g dispatch_table.c -o dispatch_table && ./dispatch_table
  */
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
-
-#include "emb_test.h"
 
 typedef struct {
     int32_t setpoint;
@@ -47,11 +50,21 @@ static int dispatch(device_t *dev, const char *name, int32_t arg) {
     return -2; /* unknown command */
 }
 
-TEST(table_dispatch) {
+int main(void) {
     device_t dev = {0};
-    CHECK_EQ(dispatch(&dev, "set", 1500), 0);
-    CHECK_EQ(dev.setpoint, 1500);
-    CHECK_EQ(dispatch(&dev, "led", 1), 0);
-    CHECK_EQ(dispatch(&dev, "led", 5), -1);
-    CHECK_EQ(dispatch(&dev, "reboot", 0), -2);
+    int rc = dispatch(&dev, "set", 1500); /* call first: argument order is unspecified */
+    printf("dispatch(\"set\", 1500)  = %d   (dev.setpoint is now %d)\n", rc, (int)dev.setpoint);
+    printf("dispatch(\"led\", 1)     = %d\n", dispatch(&dev, "led", 1));
+    printf("dispatch(\"led\", 5)     = %d   (the handler rejects the argument)\n",
+           dispatch(&dev, "led", 5));
+    printf("dispatch(\"reboot\", 0)  = %d   (unknown command)\n", dispatch(&dev, "reboot", 0));
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   dispatch("set", 1500)  = 0   (dev.setpoint is now 1500)
+ *   dispatch("led", 1)     = 0
+ *   dispatch("led", 5)     = -1   (the handler rejects the argument)
+ *   dispatch("reboot", 0)  = -2   (unknown command)
+ */

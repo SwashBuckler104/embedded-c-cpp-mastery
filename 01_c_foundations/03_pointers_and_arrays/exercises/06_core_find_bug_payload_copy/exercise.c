@@ -81,7 +81,8 @@ int main(void) {
     const uint8_t six[6] = {9, 8, 7, 6, 5, 4};
     const can_msg_t m_six = {0x1, 6, six};
     uint8_t small[4];
-    check_value((long)copy_payload(&m_six, small, sizeof small), 4, "destination too small: clamped");
+    check_value((long)copy_payload(&m_six, small, sizeof small), 4,
+                "destination too small: clamped");
 
     const can_msg_t m_empty = {0x100, 0, NULL};
     dst[0] = 0x55;

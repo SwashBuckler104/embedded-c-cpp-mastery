@@ -1,6 +1,7 @@
 /*
- * demo_ub_use_after_free.c - DELIBERATE undefined behaviour: reading heap
- * memory after free().
+ * demo_ub_use_after_free.c - DELIBERATE undefined behaviour: use after free
+ *
+ * Reading heap memory after free().
  *
  * ASan reports:
  *   ERROR: AddressSanitizer: heap-use-after-free ... READ of size 4
@@ -9,6 +10,9 @@
  * allocator metadata, so the program appears to work.
  *
  * EMB-EXPECT(asan-ubsan): heap-use-after-free
+ *
+ * Build and run (with the sanitizer that catches it):
+ *   gcc -std=c17 -Wall -Wextra -g -O0 -fsanitize=address,undefined demo_ub_use_after_free.c -o demo_ub_use_after_free && ./demo_ub_use_after_free
  */
 #include <stdio.h>
 #include <stdlib.h>

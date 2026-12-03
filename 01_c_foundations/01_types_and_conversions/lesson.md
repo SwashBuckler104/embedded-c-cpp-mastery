@@ -220,20 +220,17 @@ with a `u` suffix.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | predict the output | [Integer promotion](exercises/01_warmup_predict_promotions/README.md) |
-| 02 | warm-up | predict the output | [The type of an expression](exercises/02_warmup_predict_expression_types/README.md) |
-| 03 | core | implement | [Saturating addition without overflow](exercises/03_core_saturating_add/README.md) |
-| 04 | core | implement | [Compute a buffer size without overflow](exercises/04_core_checked_buffer_size/README.md) |
-| 05 | core | find the bug | [The frame-length check that lets everything through](exercises/05_core_find_bug_frame_length/README.md) |
-| 06 | core | find the bug | [The timeout that fails after 49.7 days](exercises/06_core_find_bug_tick_wraparound/README.md) |
-| 07 | core | implement | [Convert a float to an integer safely](exercises/07_core_float_to_int_safely/README.md) |
-| 08 | interview | implement | [Average two integers without overflow](exercises/08_interview_average_without_overflow/README.md) |
-| 09 | interview | predict the output | [Signed meets unsigned](exercises/09_interview_predict_signed_unsigned/README.md) |
+| 01 | warm-up | predict the output | [Integer promotion](exercises/01_warmup_predict_promotions/exercise.c) |
+| 02 | warm-up | predict the output | [The type of an expression](exercises/02_warmup_predict_expression_types/exercise.c) |
+| 03 | core | implement | [Saturating addition without overflow](exercises/03_core_saturating_add/exercise.c) |
+| 04 | core | implement | [Compute a buffer size without overflow](exercises/04_core_checked_buffer_size/exercise.c) |
+| 05 | core | find the bug | [The frame-length check that lets everything through](exercises/05_core_find_bug_frame_length/exercise.c) |
+| 06 | core | find the bug | [The timeout that fails after 49.7 days](exercises/06_core_find_bug_tick_wraparound/exercise.c) |
+| 07 | core | implement | [Convert a float to an integer safely](exercises/07_core_float_to_int_safely/exercise.c) |
+| 08 | interview | implement | [Average two integers without overflow](exercises/08_interview_average_without_overflow/exercise.c) |
+| 09 | interview | predict the output | [Signed meets unsigned](exercises/09_interview_predict_signed_unsigned/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R types_and_conversions --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

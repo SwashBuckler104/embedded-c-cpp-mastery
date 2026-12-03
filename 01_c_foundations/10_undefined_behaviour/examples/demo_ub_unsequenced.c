@@ -1,35 +1,32 @@
 /*
- * demo_ub_unsequenced.c - DELIBERATE undefined behaviour: modifying a variable
- * twice (or modifying and reading it) without an intervening sequence point.
+ * demo_ub_unsequenced.c - DELIBERATE undefined behaviour: unsequenced modifications
  *
- * No sanitizer detects this. The compiler does:
- *   GCC:   warning: operation on 'i' may be undefined [-Wsequence-point]
- *   Clang: warning: multiple unsequenced modifications to 'i' [-Wunsequenced]
- * Both are part of -Wall, so -Werror stops it. This file disables the
- * warnings to show that different compilers really produce different values.
- * No EMB-EXPECT marker: there is nothing for a sanitizer to report.
+ * Modifying a variable twice (or modifying it and reading it elsewhere) in
+ * one expression, without a sequence point in between. There is no "right"
+ * answer: GCC 11 prints 11 for this program, Clang 14 prints 10.
+ *
+ * No sanitizer detects this. The compiler does, and both warnings are part
+ * of -Wall, so -Werror stops this code in a real project:
+ *   GCC:   warning: operation on 'm' may be undefined [-Wsequence-point]
+ *   Clang: warning: unsequenced modification and access to 'm' [-Wunsequenced]
+ *
+ * Build and run with both compilers and compare:
+ *   gcc -std=c17 -Wall -Wextra -g -O0 demo_ub_unsequenced.c -o demo_ub_unsequenced && ./demo_ub_unsequenced
+ *   clang -std=c17 -Wall -Wextra -g -O0 demo_ub_unsequenced.c -o demo_ub_unsequenced && ./demo_ub_unsequenced
+ *
+ * Expected warning: -Wsequence-point
+ * Expected warning (clang): -Wunsequenced
+ * No EMB-EXPECT marker: no sanitizer reports this, so the checker only builds it.
  */
 #include <stdio.h>
 
-#if defined(__clang__)
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wunsequenced"
-#else
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wsequence-point"
-#endif
 static int demo(void) {
-    int i = 1;
-    i = i++ + ++i; /* UB: GCC and Clang disagree on the result */
-    return i;
+    int m = 5;
+    int s = m + m++; /* undefined: is the left m read before or after m++? */
+    return s;
 }
-#if defined(__clang__)
-#pragma clang diagnostic pop
-#else
-#pragma GCC diagnostic pop
-#endif
 
 int main(void) {
-    printf("i = i++ + ++i gives %d with this compiler\n", demo());
+    printf("m + m++ with m = 5 gives %d with this compiler\n", demo());
     return 0;
 }

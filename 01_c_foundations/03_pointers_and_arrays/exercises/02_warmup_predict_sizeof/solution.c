@@ -2,7 +2,7 @@
  * Solution 02 - Predict the output: sizeof
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  *
  *   Expected warning: -Wsizeof-array-argument (see the note on line 10)
  *

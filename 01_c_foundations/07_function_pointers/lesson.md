@@ -188,19 +188,16 @@ the stack. Keep exact signatures and pass state through `void *ctx` instead.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Pass, return and store function pointers](exercises/01_warmup_select_and_apply/README.md) |
-| 02 | warm-up | implement | [Comparators for `qsort` and `bsearch`](exercises/02_warmup_qsort_comparators/README.md) |
-| 03 | core | implement | [A static publish/subscribe event bus](exercises/03_core_event_bus/README.md) |
-| 04 | core | implement | [A table-driven UART command shell](exercises/04_core_command_shell/README.md) |
-| 05 | core | find the bug | [The callback whose context died](exercises/05_core_find_bug_dangling_callback_context/README.md) |
-| 06 | core | implement | [A table-driven motor controller state machine](exercises/06_core_table_driven_fsm/README.md) |
-| 07 | interview | quiz | [Read function pointer declarations](exercises/07_interview_declaration_quiz/README.md) |
-| 08 | interview | implement | [A software timer service with callbacks](exercises/08_interview_software_timers/README.md) |
+| 01 | warm-up | implement | [Pass, return and store function pointers](exercises/01_warmup_select_and_apply/exercise.c) |
+| 02 | warm-up | implement | [Comparators for `qsort` and `bsearch`](exercises/02_warmup_qsort_comparators/exercise.c) |
+| 03 | core | implement | [A static publish/subscribe event bus](exercises/03_core_event_bus/exercise.c) |
+| 04 | core | implement | [A table-driven UART command shell](exercises/04_core_command_shell/exercise.c) |
+| 05 | core | find the bug | [The callback whose context died](exercises/05_core_find_bug_dangling_callback_context/exercise.c) |
+| 06 | core | implement | [A table-driven motor controller state machine](exercises/06_core_table_driven_fsm/exercise.c) |
+| 07 | interview | quiz | [Read function pointer declarations](exercises/07_interview_declaration_quiz/exercise.c) |
+| 08 | interview | implement | [A software timer service with callbacks](exercises/08_interview_software_timers/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R function_pointers --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

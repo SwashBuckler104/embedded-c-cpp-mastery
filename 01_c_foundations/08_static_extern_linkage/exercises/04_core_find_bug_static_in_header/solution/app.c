@@ -1,3 +1,4 @@
+/* app.c - the application side: reads the uptime */
 #include "api.h"
 #include "tick.h"
 

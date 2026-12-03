@@ -1,6 +1,7 @@
 /*
- * demo_ub_out_of_bounds.c - DELIBERATE undefined behaviour: writing one
- * element past the end of a stack array (the classic off-by-one).
+ * demo_ub_out_of_bounds.c - DELIBERATE undefined behaviour: writing past an array
+ *
+ * The classic off-by-one: writing one element past the end of a stack array.
  *
  * ASan reports:
  *   ERROR: AddressSanitizer: stack-buffer-overflow ... WRITE of size 4
@@ -18,6 +19,9 @@
  * All three are the same bug, caught by different instrumentation.
  *
  * EMB-EXPECT(asan-ubsan): stack-buffer-overflow|insufficient space|out of bounds
+ *
+ * Build and run (with the sanitizer that catches it):
+ *   gcc -std=c17 -Wall -Wextra -g -O0 -fsanitize=address,undefined demo_ub_out_of_bounds.c -o demo_ub_out_of_bounds && ./demo_ub_out_of_bounds
  */
 #include <stdio.h>
 

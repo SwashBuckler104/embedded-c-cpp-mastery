@@ -1,6 +1,10 @@
-/* sensor.h - the PUBLIC interface of the sensor module. Only declarations:
- * no storage is defined in a header (each .c that includes it would get a
- * copy, or the link would fail with duplicate definitions). */
+/*
+ * sensor.h - the public interface of the sensor module
+ *
+ * Only declarations: never define storage in a header. Every .c file that
+ * includes it would get its own copy, or the link would fail with duplicate
+ * definitions.
+ */
 #ifndef SENSOR_H
 #define SENSOR_H
 #include <stdint.h>
