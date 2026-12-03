@@ -10,7 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Simulated hardware, Provided in the CHECKS section. */
+/* Simulated hardware, provided in the CHECKS section. */
 size_t fifo_level(void);
 uint8_t fifo_pop(void);
 size_t uart_read(uint8_t *dst, size_t max);
