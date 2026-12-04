@@ -13,9 +13,9 @@ and run it from this folder.
 ## Build and run
 
 ```sh
-g++ -std=c++20 -Wall -Wextra -g -pthread cpp20_sync.cpp -o cpp20_sync && ./cpp20_sync
-gcc -std=c17 -Wall -Wextra -g -pthread rwlock_config.c -o rwlock_config && ./rwlock_config
-gcc -std=c17 -Wall -Wextra -g -pthread semaphores.c -o semaphores && ./semaphores
+g++ -std=c++20 -Wall -Wextra -g cpp20_sync.cpp -o cpp20_sync && ./cpp20_sync
+gcc -std=c17 -Wall -Wextra -g rwlock_config.c -o rwlock_config && ./rwlock_config
+gcc -std=c17 -Wall -Wextra -g semaphores.c -o semaphores && ./semaphores
 gcc -std=c17 -Wall -Wextra -g single_core_spin_model.c -o single_core_spin_model && ./single_core_spin_model
 ```
 

@@ -2,13 +2,10 @@
  * Solution 05 - Zero-copy bulk access for DMA
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -114,7 +111,7 @@ static void test_regions_stop_at_the_array_end(void) {
     check_eq((uintmax_t)br_read_region(&s_r, &rd), (uintmax_t)(BYTERING_CAP - 150), __LINE__);
 }
 
-static void *dma_producer(void *arg) {
+static int dma_producer(void *arg) {
     (void)arg;
     uint32_t next = 0;
     unsigned seed = 1;
@@ -122,7 +119,7 @@ static void *dma_producer(void *arg) {
         uint8_t *w;
         size_t n = br_write_region(&s_r, &w);
         if (n == 0) {
-            sched_yield();
+            thrd_yield();
             continue;
         }
         seed = seed * 1103515245u + 12345u;
@@ -139,20 +136,20 @@ static void *dma_producer(void *arg) {
         br_write_commit(&s_r, n);
         next += (uint32_t)n;
     }
-    return NULL;
+    return 0;
 }
 
 static void test_concurrent_random_chunks_stream_intact(void) {
     br_init(&s_r);
-    pthread_t t;
-    pthread_create(&t, NULL, dma_producer, NULL);
+    thrd_t t;
+    thrd_create(&t, dma_producer, NULL);
     uint32_t got = 0;
     int bad = 0;
     while (got < TOTAL) {
         const uint8_t *rd;
         const size_t n = br_read_region(&s_r, &rd);
         if (n == 0) {
-            sched_yield();
+            thrd_yield();
             continue;
         }
         for (size_t i = 0; i < n; i++) {
@@ -161,7 +158,7 @@ static void test_concurrent_random_chunks_stream_intact(void) {
         br_read_commit(&s_r, n);
         got += (uint32_t)n;
     }
-    pthread_join(t, NULL);
+    thrd_join(t, NULL);
     check_eq((uintmax_t)bad, 0, __LINE__);
 }
 

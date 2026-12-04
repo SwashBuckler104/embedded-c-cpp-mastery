@@ -15,11 +15,11 @@ and why spinning on a single core never works.
 
 ## Build and run any file
 
-Programs with threads need `-pthread`:
+Threads are part of the C and C++ standard libraries, so no extra flag is needed:
 
 ```sh
-gcc -std=c17 -Wall -Wextra -g -pthread file.c -o file && ./file
-g++ -std=c++20 -Wall -Wextra -g -pthread file.cpp -o file && ./file
+gcc -std=c17 -Wall -Wextra -g file.c -o file && ./file
+g++ -std=c++20 -Wall -Wextra -g file.cpp -o file && ./file
 ```
 
 For exercises, also add `-fsanitize=address,undefined`. Then reading past the end of an
@@ -27,17 +27,21 @@ array, or other undefined behaviour, stops the program with a clear report inste
 silently giving wrong answers:
 
 ```sh
-gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
 ```
 
 ## Find data races with ThreadSanitizer
 
 AddressSanitizer does not see data races. ThreadSanitizer (TSan) does: it watches every
 memory access and reports two threads touching the same variable with nothing ordering
-them. TSan cannot be combined with AddressSanitizer, so build a second time:
+them. TSan cannot be combined with AddressSanitizer, so it is a separate build.
+
+TSan works with C++ `std::thread`. With C11 `<threads.h>` on GCC 11 and Clang 14 it crashes
+as soon as a thread starts, so the C files in this topic are not built with it. Check a C++
+file like this:
 
 ```sh
-gcc -std=c17 -Wall -Wextra -g -fsanitize=thread -pthread exercise.c -o exercise && setarch -R ./exercise
+g++ -std=c++20 -Wall -Wextra -g -fsanitize=thread exercise.cpp -o exercise && setarch -R ./exercise
 ```
 
 `setarch -R` turns off address randomisation for that one run. TSan needs it on Linux 6.x

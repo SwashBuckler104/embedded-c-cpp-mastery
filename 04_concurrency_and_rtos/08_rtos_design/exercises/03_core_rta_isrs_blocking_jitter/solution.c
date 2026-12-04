@@ -2,7 +2,7 @@
  * Solution 03 - Response-time analysis with ISRs, context switches, blocking and jitter
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
 #include <stdbool.h>

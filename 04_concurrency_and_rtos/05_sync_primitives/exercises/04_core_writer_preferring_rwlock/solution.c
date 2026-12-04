@@ -2,13 +2,10 @@
  * Solution 04 - Writers first: a read-write lock that doesn't starve writers
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -16,8 +13,8 @@
 #include <time.h>
 
 typedef struct {
-    pthread_mutex_t m;
-    pthread_cond_t readers_ok, writer_ok;
+    mtx_t m;
+    cnd_t readers_ok, writer_ok;
     uint32_t active_readers;
     uint32_t waiting_writers;
     bool writer_active;
@@ -31,93 +28,93 @@ int rw_init(rwlock_t *l) {
     l->active_readers = 0;
     l->waiting_writers = 0;
     l->writer_active = false;
-    if (pthread_mutex_init(&l->m, NULL) != 0) {
+    if (mtx_init(&l->m, mtx_plain) != 0) {
         return -1;
     }
-    if (pthread_cond_init(&l->readers_ok, NULL) != 0) {
-        pthread_mutex_destroy(&l->m);
+    if (cnd_init(&l->readers_ok) != 0) {
+        mtx_destroy(&l->m);
         return -1;
     }
-    if (pthread_cond_init(&l->writer_ok, NULL) != 0) {
-        pthread_cond_destroy(&l->readers_ok);
-        pthread_mutex_destroy(&l->m);
+    if (cnd_init(&l->writer_ok) != 0) {
+        cnd_destroy(&l->readers_ok);
+        mtx_destroy(&l->m);
         return -1;
     }
     return 0;
 }
 
 void rw_destroy(rwlock_t *l) {
-    pthread_cond_destroy(&l->writer_ok);
-    pthread_cond_destroy(&l->readers_ok);
-    pthread_mutex_destroy(&l->m);
+    cnd_destroy(&l->writer_ok);
+    cnd_destroy(&l->readers_ok);
+    mtx_destroy(&l->m);
 }
 
 uint32_t rw_waiting_writers(rwlock_t *l) {
-    pthread_mutex_lock(&l->m);
+    mtx_lock(&l->m);
     const uint32_t n = l->waiting_writers;
-    pthread_mutex_unlock(&l->m);
+    mtx_unlock(&l->m);
     return n;
 }
 
 /* Writer preference: a reader may enter only if no writer is active AND none is waiting. */
 
 void rw_rdlock(rwlock_t *l) {
-    pthread_mutex_lock(&l->m);
+    mtx_lock(&l->m);
     while (l->writer_active || l->waiting_writers > 0) {
-        pthread_cond_wait(&l->readers_ok, &l->m);
+        cnd_wait(&l->readers_ok, &l->m);
     }
     l->active_readers++;
-    pthread_mutex_unlock(&l->m);
+    mtx_unlock(&l->m);
 }
 
 bool rw_tryrdlock(rwlock_t *l) {
-    pthread_mutex_lock(&l->m);
+    mtx_lock(&l->m);
     const bool ok = !l->writer_active && l->waiting_writers == 0;
     if (ok) {
         l->active_readers++;
     }
-    pthread_mutex_unlock(&l->m);
+    mtx_unlock(&l->m);
     return ok;
 }
 
 void rw_rdunlock(rwlock_t *l) {
-    pthread_mutex_lock(&l->m);
+    mtx_lock(&l->m);
     if (--l->active_readers == 0 && l->waiting_writers > 0) {
-        pthread_cond_signal(&l->writer_ok); /* the last reader out lets one writer in */
+        cnd_signal(&l->writer_ok); /* the last reader out lets one writer in */
     }
-    pthread_mutex_unlock(&l->m);
+    mtx_unlock(&l->m);
 }
 
 void rw_wrlock(rwlock_t *l) {
-    pthread_mutex_lock(&l->m);
+    mtx_lock(&l->m);
     l->waiting_writers++; /* from now on, new readers queue behind this writer */
     while (l->writer_active || l->active_readers > 0) {
-        pthread_cond_wait(&l->writer_ok, &l->m);
+        cnd_wait(&l->writer_ok, &l->m);
     }
     l->waiting_writers--;
     l->writer_active = true;
-    pthread_mutex_unlock(&l->m);
+    mtx_unlock(&l->m);
 }
 
 bool rw_trywrlock(rwlock_t *l) {
-    pthread_mutex_lock(&l->m);
+    mtx_lock(&l->m);
     const bool ok = !l->writer_active && l->active_readers == 0;
     if (ok) {
         l->writer_active = true;
     }
-    pthread_mutex_unlock(&l->m);
+    mtx_unlock(&l->m);
     return ok;
 }
 
 void rw_wrunlock(rwlock_t *l) {
-    pthread_mutex_lock(&l->m);
+    mtx_lock(&l->m);
     l->writer_active = false;
     if (l->waiting_writers > 0) {
-        pthread_cond_signal(&l->writer_ok); /* writers first */
+        cnd_signal(&l->writer_ok); /* writers first */
     } else {
-        pthread_cond_broadcast(&l->readers_ok); /* all readers may enter together */
+        cnd_broadcast(&l->readers_ok); /* all readers may enter together */
     }
-    pthread_mutex_unlock(&l->m);
+    mtx_unlock(&l->m);
 }
 
 /* ============ CHECKS (same as exercise.c) ============ */
@@ -156,7 +153,7 @@ static bool eventually_waiting_writers(uint32_t n) {
         if (rw_waiting_writers(&s_l) == n) {
             return true;
         }
-        nanosleep(&nap, NULL);
+        thrd_sleep(&nap, NULL);
     }
     return false;
 }
@@ -178,20 +175,20 @@ static void test_readers_share_writers_exclude(void) {
 }
 
 static atomic_int s_writer_done;
-static void *writer(void *arg) {
+static int writer(void *arg) {
     (void)arg;
     rw_wrlock(&s_l); /* blocks: a reader holds the lock */
     atomic_store(&s_writer_done, 1);
     rw_wrunlock(&s_l);
-    return NULL;
+    return 0;
 }
 
 static void test_a_waiting_writer_blocks_new_readers(void) {
     if (!check(rw_init(&s_l) == 0, __LINE__)) return;
     atomic_store(&s_writer_done, 0);
     rw_rdlock(&s_l); /* reader 1 is in */
-    pthread_t w;
-    pthread_create(&w, NULL, writer, NULL);
+    thrd_t w;
+    thrd_create(&w, writer, NULL);
     const bool queued = eventually_waiting_writers(1);
     check(queued, __LINE__);
     if (queued) {
@@ -205,7 +202,7 @@ static void test_a_waiting_writer_blocks_new_readers(void) {
     }
     check_eq((uintmax_t)atomic_load(&s_writer_done), 0, __LINE__);
     rw_rdunlock(&s_l); /* last reader out: the writer goes */
-    pthread_join(w, NULL);
+    thrd_join(w, NULL);
     check_eq((uintmax_t)atomic_load(&s_writer_done), 1, __LINE__);
     check_eq((uintmax_t)rw_waiting_writers(&s_l), 0u, __LINE__);
     check(rw_tryrdlock(&s_l), __LINE__); /* readers welcome again */
@@ -218,7 +215,7 @@ enum { READERS = 4, READS = 5000, WRITERS = 2, WRITES = 2000 };
 static int32_t s_a, s_b; /* invariant: a + b == 0 */
 static atomic_int s_inconsistent;
 
-static void *stress_reader(void *arg) {
+static int stress_reader(void *arg) {
     (void)arg;
     for (int i = 0; i < READS; i++) {
         rw_rdlock(&s_l);
@@ -227,35 +224,35 @@ static void *stress_reader(void *arg) {
         }
         rw_rdunlock(&s_l);
     }
-    return NULL;
+    return 0;
 }
-static void *stress_writer(void *arg) {
+static int stress_writer(void *arg) {
     (void)arg;
     for (int i = 0; i < WRITES; i++) {
         rw_wrlock(&s_l);
         s_a++;
-        sched_yield(); /* widen the window in which the invariant is broken */
+        thrd_yield(); /* widen the window in which the invariant is broken */
         s_b--;
         rw_wrunlock(&s_l);
     }
-    return NULL;
+    return 0;
 }
 
 static void test_stress_keeps_the_invariant(void) {
     if (!check(rw_init(&s_l) == 0, __LINE__)) return;
-    pthread_t r[READERS];
-    pthread_t w[WRITERS];
+    thrd_t r[READERS];
+    thrd_t w[WRITERS];
     for (int i = 0; i < READERS; i++) {
-        pthread_create(&r[i], NULL, stress_reader, NULL);
+        thrd_create(&r[i], stress_reader, NULL);
     }
     for (int i = 0; i < WRITERS; i++) {
-        pthread_create(&w[i], NULL, stress_writer, NULL);
+        thrd_create(&w[i], stress_writer, NULL);
     }
     for (int i = 0; i < READERS; i++) {
-        pthread_join(r[i], NULL);
+        thrd_join(r[i], NULL);
     }
     for (int i = 0; i < WRITERS; i++) {
-        pthread_join(w[i], NULL);
+        thrd_join(w[i], NULL);
     }
     check_eq((uintmax_t)atomic_load(&s_inconsistent), 0, __LINE__);
     check_eq((uintmax_t)s_a, (uintmax_t)(WRITERS * WRITES), __LINE__);

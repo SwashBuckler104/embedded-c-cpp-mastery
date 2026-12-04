@@ -1,13 +1,11 @@
 /*
- * Solution 01 - Parallel maximum with pthreads
+ * Solution 01 - Parallel maximum with threads
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -22,7 +20,7 @@ typedef struct {
     bool has_result;
 } slice_t;
 
-static void *scan(void *arg) {
+static int scan(void *arg) {
     slice_t *s = arg;
     for (size_t i = s->begin; i < s->end; i++) {
         if (!s->has_result || s->data[i] > s->result) {
@@ -30,27 +28,28 @@ static void *scan(void *arg) {
             s->has_result = true;
         }
     }
-    return NULL;
+    return 0;
 }
 
 int32_t parallel_max(const int32_t *data, size_t n, unsigned nthreads) {
-    pthread_t tid[16];
+    thrd_t tid[16];
+    bool started[16];
     slice_t work[16];
     if (nthreads > 16u) {
         nthreads = 16u;
     }
     for (unsigned t = 0; t < nthreads; t++) {
         work[t] = (slice_t){data, t * n / nthreads, (t + 1u) * n / nthreads, 0, false};
-        if (pthread_create(&tid[t], NULL, scan, &work[t]) != 0) {
+        started[t] = thrd_create(&tid[t], scan, &work[t]) == thrd_success;
+        if (!started[t]) {
             scan(&work[t]); /* no thread available: do the slice here */
-            tid[t] = pthread_self();
         }
     }
     bool have = false;
     int32_t best = 0;
     for (unsigned t = 0; t < nthreads; t++) {
-        if (!pthread_equal(tid[t], pthread_self())) {
-            pthread_join(tid[t], NULL);
+        if (started[t]) {
+            thrd_join(tid[t], NULL);
         }
         if (work[t].has_result && (!have || work[t].result > best)) {
             best = work[t].result;

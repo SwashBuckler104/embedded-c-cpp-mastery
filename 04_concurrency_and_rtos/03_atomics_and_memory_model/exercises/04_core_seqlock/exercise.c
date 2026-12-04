@@ -25,18 +25,16 @@
  *     then the fields (relaxed), then store seq + 2 with release.
  *   - Reader: load seq with acquire (retry while odd), read the fields (relaxed), then
  *     atomic_thread_fence(acquire), then load seq (relaxed) and retry if it changed.
- *   - TSan-clean under --preset tsan.
+ *   - A reader never returns a torn snapshot (the checks test that every field matches).
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -100,14 +98,14 @@ enum { UPDATES = 300000 };
 static seqlock_pose_t s_pose;
 static atomic_bool s_stop;
 
-static void *estimator(void *arg) {
+static int estimator(void *arg) {
     (void)arg;
     for (uint32_t k = 1; k <= UPDATES; k++) {
         const pose_t p = {(int32_t)k, 2 * (int32_t)k, -(int32_t)k, k};
         pose_write(&s_pose, &p);
     }
     atomic_store(&s_stop, true);
-    return NULL;
+    return 0;
 }
 
 typedef struct {
@@ -116,7 +114,7 @@ typedef struct {
     uint32_t last;
 } reader_result_t;
 
-static void *controller(void *arg) {
+static int controller(void *arg) {
     reader_result_t *r = arg;
     uint32_t last = 0;
     while (!atomic_load(&s_stop)) {
@@ -128,21 +126,21 @@ static void *controller(void *arg) {
         last = p.stamp;
     }
     r->last = last;
-    return NULL;
+    return 0;
 }
 
 static void test_snapshots_are_consistent_and_monotonic(void) {
     seqlock_init(&s_pose);
     reader_result_t res[3] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}};
-    pthread_t w;
-    pthread_t r[3];
+    thrd_t w;
+    thrd_t r[3];
     for (int i = 0; i < 3; i++) {
-        pthread_create(&r[i], NULL, controller, &res[i]);
+        thrd_create(&r[i], controller, &res[i]);
     }
-    pthread_create(&w, NULL, estimator, NULL);
-    pthread_join(w, NULL);
+    thrd_create(&w, estimator, NULL);
+    thrd_join(w, NULL);
     for (int i = 0; i < 3; i++) {
-        pthread_join(r[i], NULL);
+        thrd_join(r[i], NULL);
         check_eq((uintmax_t)res[i].torn, 0, __LINE__);
         check_eq((uintmax_t)res[i].backwards, 0, __LINE__);
     }

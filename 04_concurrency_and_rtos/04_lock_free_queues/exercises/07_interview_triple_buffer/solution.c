@@ -2,12 +2,10 @@
  * Solution 07 - A wait-free triple buffer (latest value wins)
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -98,7 +96,7 @@ static float checksum(const traj_t *t) {
     return s;
 }
 
-static void *planner(void *arg) {
+static int planner(void *arg) {
     (void)arg;
     for (uint32_t k = 1; k <= PUBLISHES; k++) {
         traj_t *b = tb_back(&s_tb);
@@ -109,7 +107,7 @@ static void *planner(void *arg) {
         tb_publish(&s_tb);
     }
     atomic_store(&s_done, true);
-    return NULL;
+    return 0;
 }
 
 static void test_single_threaded_latest_wins(void) {
@@ -132,8 +130,8 @@ static void test_single_threaded_latest_wins(void) {
 static void test_controller_never_sees_torn_or_older_data(void) {
     tb_init(&s_tb);
     atomic_store(&s_done, false);
-    pthread_t p;
-    pthread_create(&p, NULL, planner, NULL);
+    thrd_t p;
+    thrd_create(&p, planner, NULL);
     uint32_t last = 0;
     int torn = 0;
     int backwards = 0;
@@ -148,7 +146,7 @@ static void test_controller_never_sees_torn_or_older_data(void) {
         backwards += (t->seq < last);
         last = t->seq;
     }
-    pthread_join(p, NULL);
+    thrd_join(p, NULL);
     bool fresh;
     check_eq((uintmax_t)tb_read(&s_tb, &fresh)->seq, (uintmax_t)((uint32_t)PUBLISHES), __LINE__);
     check_eq((uintmax_t)torn, 0, __LINE__);

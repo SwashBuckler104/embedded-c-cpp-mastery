@@ -13,15 +13,13 @@
  *     arrive between them.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -60,26 +58,26 @@ static void run(const char *name, void (*test)(void)) {
 enum { WRITERS = 4, PER_WRITER = 100000 };
 static atomic_int s_done;
 
-static void *writer(void *arg) {
+static int writer(void *arg) {
     (void)arg;
     for (int i = 0; i < PER_WRITER; i++) {
         hits_record();
     }
     atomic_fetch_add(&s_done, 1);
-    return NULL;
+    return 0;
 }
 
 static void test_no_event_lost_while_taking(void) {
-    pthread_t t[WRITERS];
+    thrd_t t[WRITERS];
     for (int i = 0; i < WRITERS; i++) {
-        pthread_create(&t[i], NULL, writer, NULL);
+        thrd_create(&t[i], writer, NULL);
     }
     uint64_t total = 0;
     while (atomic_load(&s_done) < WRITERS) {
         total += hits_take(); /* reporter runs concurrently with the writers */
     }
     for (int i = 0; i < WRITERS; i++) {
-        pthread_join(t[i], NULL);
+        thrd_join(t[i], NULL);
     }
     total += hits_take();
     check_eq((uintmax_t)total, (uintmax_t)((uint64_t)WRITERS * PER_WRITER), __LINE__);

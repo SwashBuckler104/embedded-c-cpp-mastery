@@ -25,18 +25,20 @@ lock-free queues between ISRs and tasks, and FreeRTOS scheduling and IPC on its 
 
 Open the topic's `README.md`: it gives the study order (lesson, then examples, then
 exercises) and the commands. Every example and exercise is one C or C++ file you build and
-run with a single command. Programs with threads add `-pthread`:
+run with a single command. C uses the standard C11 `<threads.h>`, so no extra flag is needed:
 
 ```sh
 cd 01_threads_mutexes_condvars/exercises/02_warmup_locked_counter
-gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
 ```
 
-C++ files (in topics 01, 03, 04, 05 and 09) use `g++ -std=c++20` instead. Exercises print a
+C++ files (in topics 01 to 05 and 09) use `g++ -std=c++20` instead. Exercises print a
 `PASS` or `FAIL` line for each check. You're done when every line says `PASS`.
 
-Data races are invisible to AddressSanitizer. Each topic's README shows how to rebuild an
-exercise with ThreadSanitizer (`-fsanitize=thread`), which reports them.
+Data races are invisible to AddressSanitizer. ThreadSanitizer (`-fsanitize=thread`) reports
+them, but on GCC 11 and Clang 14 it only works with C++ `std::thread`, not with C11
+`<threads.h>`. So the race demos, and the exercises whose bug only ThreadSanitizer can show,
+are C++ files; each topic's README gives the command.
 
 Topics 06 and 07 run the real FreeRTOS kernel on Linux. Build it once with
 `tools/fetch_freertos.sh`; [freertos/README.md](freertos/README.md) explains the set-up and

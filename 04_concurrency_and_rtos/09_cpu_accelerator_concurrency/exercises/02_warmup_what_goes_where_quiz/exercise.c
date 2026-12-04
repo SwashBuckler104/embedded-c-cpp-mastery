@@ -23,7 +23,7 @@
  *   8  The consumer core sees "ready" set and is about to read the descriptor's fields.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   Fill in the answers[] array below, then build and run. Each answer prints
  *   PASS or FAIL. solution.c has the answers with explanations.

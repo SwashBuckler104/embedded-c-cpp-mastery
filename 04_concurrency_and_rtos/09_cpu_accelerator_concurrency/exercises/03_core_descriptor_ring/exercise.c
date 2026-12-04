@@ -23,16 +23,13 @@
  * OWN_CPU with release ordering. Details are above; implement exercise.c.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -196,26 +193,26 @@ enum { JOBS = 20000 };
 static ring_t s_r;
 static atomic_bool s_stop;
 
-static void *device(void *arg) {
+static int device(void *arg) {
     (void)arg;
     unsigned i = 0;
     while (!atomic_load(&s_stop)) {
         desc_t *d = &s_r.d[i % RING_LEN];
         if (atomic_load_explicit(&d->own, memory_order_acquire) != OWN_DEV) {
-            sched_yield();
+            thrd_yield();
             continue;
         }
         d->result = d->src * 2u + d->len;
         atomic_store_explicit(&d->own, OWN_CPU, memory_order_release);
         i++;
     }
-    return NULL;
+    return 0;
 }
 
 static void test_concurrent_device(void) {
     ring_init(&s_r);
-    pthread_t dev;
-    pthread_create(&dev, NULL, device, NULL);
+    thrd_t dev;
+    thrd_create(&dev, device, NULL);
     uint32_t next_src = 0, reaped = 0;
     unsigned wrong = 0, idle = 0;
     while (reaped < JOBS && idle < 200000u) { /* idle: consecutive passes with no progress */
@@ -236,11 +233,11 @@ static void test_concurrent_device(void) {
             idle = 0;
         } else {
             idle++;
-            sched_yield();
+            thrd_yield();
         }
     }
     atomic_store(&s_stop, true);
-    pthread_join(dev, NULL);
+    thrd_join(dev, NULL);
     check_eq((uintmax_t)reaped, (uintmax_t)((uint32_t)JOBS), __LINE__);
     check_eq((uintmax_t)wrong, 0u, __LINE__);
 }

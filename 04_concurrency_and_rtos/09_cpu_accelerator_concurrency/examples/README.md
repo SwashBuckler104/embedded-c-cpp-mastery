@@ -12,9 +12,9 @@ and run it from this folder.
 ## Build and run
 
 ```sh
-gcc -std=c17 -Wall -Wextra -g -pthread descriptor_ring.c -o descriptor_ring && ./descriptor_ring
-gcc -std=c17 -Wall -Wextra -g -pthread ping_pong_buffers.c -o ping_pong_buffers && ./ping_pong_buffers
-g++ -std=c++20 -Wall -Wextra -g -pthread timeline_fence.cpp -o timeline_fence && ./timeline_fence
+gcc -std=c17 -Wall -Wextra -g descriptor_ring.c -o descriptor_ring && ./descriptor_ring
+gcc -std=c17 -Wall -Wextra -g ping_pong_buffers.c -o ping_pong_buffers && ./ping_pong_buffers
+g++ -std=c++20 -Wall -Wextra -g timeline_fence.cpp -o timeline_fence && ./timeline_fence
 ```
 
 Each file ends with an "Expected output" comment: what it prints on a 64-bit Linux PC. On a

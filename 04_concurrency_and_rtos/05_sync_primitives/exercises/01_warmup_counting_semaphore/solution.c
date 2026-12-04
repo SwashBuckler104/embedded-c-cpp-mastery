@@ -2,20 +2,18 @@
  * Solution 01 - A counting semaphore from a mutex and a condition variable
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 
 typedef struct {
-    pthread_mutex_t m;
-    pthread_cond_t available;
+    mtx_t m;
+    cnd_t available;
     uint32_t count; /* permits available */
 } csem_t;
 
@@ -23,51 +21,51 @@ typedef struct {
 
 int csem_init(csem_t *s, uint32_t initial) {
     s->count = initial;
-    if (pthread_mutex_init(&s->m, NULL) != 0) {
+    if (mtx_init(&s->m, mtx_plain) != 0) {
         return -1;
     }
-    if (pthread_cond_init(&s->available, NULL) != 0) {
-        pthread_mutex_destroy(&s->m);
+    if (cnd_init(&s->available) != 0) {
+        mtx_destroy(&s->m);
         return -1;
     }
     return 0;
 }
 
 void csem_destroy(csem_t *s) {
-    pthread_cond_destroy(&s->available);
-    pthread_mutex_destroy(&s->m);
+    cnd_destroy(&s->available);
+    mtx_destroy(&s->m);
 }
 
 void csem_wait(csem_t *s) {
-    pthread_mutex_lock(&s->m);
+    mtx_lock(&s->m);
     while (s->count == 0) { /* a loop: spurious wakeups, and another thread may take it first */
-        pthread_cond_wait(&s->available, &s->m);
+        cnd_wait(&s->available, &s->m);
     }
     s->count--;
-    pthread_mutex_unlock(&s->m);
+    mtx_unlock(&s->m);
 }
 
 bool csem_trywait(csem_t *s) {
-    pthread_mutex_lock(&s->m);
+    mtx_lock(&s->m);
     const bool ok = s->count > 0;
     if (ok) {
         s->count--;
     }
-    pthread_mutex_unlock(&s->m);
+    mtx_unlock(&s->m);
     return ok;
 }
 
 void csem_post(csem_t *s) {
-    pthread_mutex_lock(&s->m);
+    mtx_lock(&s->m);
     s->count++;
-    pthread_mutex_unlock(&s->m);
-    pthread_cond_signal(&s->available); /* one permit, so one waiter can proceed */
+    mtx_unlock(&s->m);
+    cnd_signal(&s->available); /* one permit, so one waiter can proceed */
 }
 
 uint32_t csem_value(csem_t *s) {
-    pthread_mutex_lock(&s->m);
+    mtx_lock(&s->m);
     const uint32_t v = s->count;
-    pthread_mutex_unlock(&s->m);
+    mtx_unlock(&s->m);
     return v;
 }
 
@@ -116,7 +114,7 @@ enum { PERMITS = 3, WORKERS = 8, ROUNDS = 2000 };
 static csem_t s_radio;
 static atomic_int s_inside, s_max_inside, s_entries;
 
-static void *worker(void *arg) {
+static int worker(void *arg) {
     (void)arg;
     for (int i = 0; i < ROUNDS; i++) {
         csem_wait(&s_radio);
@@ -128,17 +126,17 @@ static void *worker(void *arg) {
         atomic_fetch_sub(&s_inside, 1);
         csem_post(&s_radio);
     }
-    return NULL;
+    return 0;
 }
 
 static void test_limits_concurrency_and_returns_every_permit(void) {
     if (!check(csem_init(&s_radio, PERMITS) == 0, __LINE__)) return;
-    pthread_t t[WORKERS];
+    thrd_t t[WORKERS];
     for (int i = 0; i < WORKERS; i++) {
-        pthread_create(&t[i], NULL, worker, NULL);
+        thrd_create(&t[i], worker, NULL);
     }
     for (int i = 0; i < WORKERS; i++) {
-        pthread_join(t[i], NULL);
+        thrd_join(t[i], NULL);
     }
     check(atomic_load(&s_max_inside) <= PERMITS, __LINE__);
     check(atomic_load(&s_max_inside) >= 1, __LINE__);
@@ -151,20 +149,20 @@ static void test_limits_concurrency_and_returns_every_permit(void) {
 static csem_t s_event;
 static int s_payload;
 
-static void *poster(void *arg) {
+static int poster(void *arg) {
     (void)arg;
     s_payload = 42;
     csem_post(&s_event);
-    return NULL;
+    return 0;
 }
 
 static void test_wait_blocks_until_posted(void) {
     if (!check(csem_init(&s_event, 0) == 0, __LINE__)) return;
-    pthread_t t;
-    pthread_create(&t, NULL, poster, NULL);
+    thrd_t t;
+    thrd_create(&t, poster, NULL);
     csem_wait(&s_event);
     check_eq((uintmax_t)s_payload, 42, __LINE__);
-    pthread_join(t, NULL);
+    thrd_join(t, NULL);
     check_eq((uintmax_t)csem_value(&s_event), 0u, __LINE__);
     csem_destroy(&s_event);
 }

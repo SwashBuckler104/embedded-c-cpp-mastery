@@ -14,21 +14,18 @@
  *
  * RULES
  *   - Lock with acquire ordering and unlock with release ordering, so data written inside the
- *     critical section is visible to the next owner. The checks protects a plain (non-atomic)
- *     counter with your lock, and TSan verifies the ordering.
- *   - Spin politely: sched_yield() (on bare metal, a WFE/pause hint) inside the wait loop.
+ *     critical section is visible to the next owner. The checks protect a plain (non-atomic)
+ *     counter with your lock and compare the total.
+ *   - Spin politely: thrd_yield() (on bare metal, a WFE/pause hint) inside the wait loop.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -81,24 +78,24 @@ static void run(const char *name, void (*test)(void)) {
 static spinlock_t s_lock;
 static uint64_t s_plain_counter; /* NOT atomic: only the spinlock protects it */
 
-static void *worker(void *arg) {
+static int worker(void *arg) {
     (void)arg;
     for (int i = 0; i < 50000; i++) {
         spin_lock(&s_lock);
         s_plain_counter++;
         spin_unlock(&s_lock);
     }
-    return NULL;
+    return 0;
 }
 
 static void test_mutual_exclusion_and_visibility(void) {
     spin_init(&s_lock);
-    pthread_t t[4];
+    thrd_t t[4];
     for (int i = 0; i < 4; i++) {
-        pthread_create(&t[i], NULL, worker, NULL);
+        thrd_create(&t[i], worker, NULL);
     }
     for (int i = 0; i < 4; i++) {
-        pthread_join(t[i], NULL);
+        thrd_join(t[i], NULL);
     }
     check_eq((uintmax_t)s_plain_counter, 200000u, __LINE__);
 }
@@ -123,7 +120,7 @@ int main(void) {
 /*
  * HINTS (read one at a time)
  *
- * 1. while (atomic_flag_test_and_set_explicit(&l->flag, memory_order_acquire)) sched_yield();
+ * 1. while (atomic_flag_test_and_set_explicit(&l->flag, memory_order_acquire)) thrd_yield();
  *
  * 2. atomic_flag_clear_explicit(&l->flag, memory_order_release) unlocks.
  *

@@ -4,31 +4,29 @@
  * Several threads record events into one shared counter. Every operation must be thread-safe,
  * and snapshot must return a consistent pair, where total and count come from the same moment.
  *
- *     typedef struct { pthread_mutex_t lock; uint64_t count; int64_t total; } stat_counter_t;
+ *     typedef struct { mtx_t lock; uint64_t count; int64_t total; } stat_counter_t;
  *     int  stat_init(stat_counter_t *s);          // 0 on success
  *     void stat_add(stat_counter_t *s, int32_t value);
  *     void stat_snapshot(stat_counter_t *s, uint64_t *count, int64_t *total);
  *     void stat_destroy(stat_counter_t *s);
  *
  * RULES
- *   - Run it under --preset tsan. The checks hammers the counter from 4 threads.
+ *   - The checks hammer the counter from 4 threads and compare the totals.
  *   - Hold the lock for as little time as possible: only the field updates.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdint.h>
 #include <stdio.h>
 
 typedef struct {
-    pthread_mutex_t lock;
+    mtx_t lock;
     uint64_t count;
     int64_t total;
 } stat_counter_t;
@@ -38,7 +36,7 @@ typedef struct {
 int stat_init(stat_counter_t *s) {
     s->count = 0;
     s->total = 0;
-    return pthread_mutex_init(&s->lock, NULL);
+    return mtx_init(&s->lock, mtx_plain);
 }
 
 void stat_add(stat_counter_t *s, int32_t value) {
@@ -51,7 +49,7 @@ void stat_snapshot(stat_counter_t *s, uint64_t *count, int64_t *total) {
     *total = s->total;
 }
 
-void stat_destroy(stat_counter_t *s) { pthread_mutex_destroy(&s->lock); }
+void stat_destroy(stat_counter_t *s) { mtx_destroy(&s->lock); }
 
 /* ============ CHECKS (no need to edit below) ============ */
 
@@ -83,15 +81,15 @@ static void run(const char *name, void (*test)(void)) {
 static stat_counter_t s_stats;
 static int s_inconsistent; /* written by the reader thread, read after join */
 
-static void *writer(void *arg) {
+static int writer(void *arg) {
     (void)arg;
     for (int i = 0; i < 50000; i++) {
         stat_add(&s_stats, 2); /* total must always be 2 * count */
     }
-    return NULL;
+    return 0;
 }
 
-static void *reader(void *arg) {
+static int reader(void *arg) {
     (void)arg;
     for (int i = 0; i < 20000; i++) {
         uint64_t c;
@@ -101,21 +99,21 @@ static void *reader(void *arg) {
             s_inconsistent = 1;
         }
     }
-    return NULL;
+    return 0;
 }
 
 static void test_concurrent_adds_are_exact_and_snapshots_consistent(void) {
     if (!check(stat_init(&s_stats) == 0, __LINE__)) return;
-    pthread_t w[4];
-    pthread_t r;
+    thrd_t w[4];
+    thrd_t r;
     for (int i = 0; i < 4; i++) {
-        pthread_create(&w[i], NULL, writer, NULL);
+        thrd_create(&w[i], writer, NULL);
     }
-    pthread_create(&r, NULL, reader, NULL);
+    thrd_create(&r, reader, NULL);
     for (int i = 0; i < 4; i++) {
-        pthread_join(w[i], NULL);
+        thrd_join(w[i], NULL);
     }
-    pthread_join(r, NULL);
+    thrd_join(r, NULL);
     uint64_t c;
     int64_t t;
     stat_snapshot(&s_stats, &c, &t);
@@ -136,7 +134,7 @@ int main(void) {
 /*
  * HINTS (read one at a time)
  *
- * 1. pthread_mutex_init(&s->lock, NULL), and pthread_mutex_destroy in stat_destroy.
+ * 1. mtx_init(&s->lock, mtx_plain), and mtx_destroy in stat_destroy.
  *
  * 2. Read both fields inside the same critical section in snapshot. Two separate lock/unlock pairs
  *    can return a count and total that never existed together.

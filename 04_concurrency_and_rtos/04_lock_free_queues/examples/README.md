@@ -12,9 +12,9 @@ and run it from this folder.
 ## Build and run
 
 ```sh
-g++ -std=c++20 -Wall -Wextra -g -pthread false_sharing.cpp -o false_sharing && ./false_sharing
-g++ -std=c++20 -Wall -Wextra -g -pthread spsc_queue_template.cpp -o spsc_queue_template && ./spsc_queue_template
-gcc -std=c17 -Wall -Wextra -g -pthread spsc_ring.c -o spsc_ring && ./spsc_ring
+g++ -std=c++20 -Wall -Wextra -g false_sharing.cpp -o false_sharing && ./false_sharing
+g++ -std=c++20 -Wall -Wextra -g spsc_queue_template.cpp -o spsc_queue_template && ./spsc_queue_template
+gcc -std=c17 -Wall -Wextra -g spsc_ring.c -o spsc_ring && ./spsc_ring
 ```
 
 Files that end with an "Expected output" comment show what they print on a 64-bit Linux PC.

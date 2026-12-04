@@ -34,7 +34,7 @@
  * 3. The completion function must be noexcept. Why?
  *
  * BUILD AND RUN
- *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.cpp -o exercise && ./exercise
+ *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined exercise.cpp -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.cpp.
  *   Stuck? Hints are at the bottom of this file.
@@ -50,23 +50,25 @@
 #include <thread>
 #include <vector>
 
-constexpr std::size_t kWorkers = 4;
+using namespace std;
+
+constexpr size_t kWorkers = 4;
 
 struct FrameStats {
-    std::int64_t sum;   // sum of all samples in the frame
-    std::int32_t peak;  // largest sample in the frame
+    int64_t sum;   // sum of all samples in the frame
+    int32_t peak;  // largest sample in the frame
 };
 
 // Provided by the caller (the checks). Called exactly once per frame, in frame order, with no
 // worker touching that frame's data concurrently.
-void on_frame_done(std::size_t frame, const FrameStats& stats);
+void on_frame_done(size_t frame, const FrameStats& stats);
 
 /* ===================== YOUR CODE ===================== */
 
 // samples: n_frames frames of n_per_frame samples each, back to back. n_per_frame is a multiple
 // of kWorkers. Start kWorkers threads; worker w handles slice w of every frame; per-frame results
 // are combined and reported through on_frame_done before any worker starts the next frame.
-void process_frames(const std::int32_t* samples, std::size_t n_frames, std::size_t n_per_frame) {
+void process_frames(const int32_t* samples, size_t n_frames, size_t n_per_frame) {
     // TODO: kWorkers threads, a std::barrier with a completion function
     (void)samples;
     (void)n_frames;
@@ -93,25 +95,25 @@ static void run(const char *name, void (*test)(void)) {
     printf("%s  %s\n", failures == before ? "PASS" : "FAIL", name);
 }
 
-static std::vector<FrameStats> g_reported;
-static std::vector<std::size_t> g_frames;
+static vector<FrameStats> g_reported;
+static vector<size_t> g_frames;
 
-void on_frame_done(std::size_t frame, const FrameStats& stats) {
+void on_frame_done(size_t frame, const FrameStats& stats) {
     g_frames.push_back(frame);
     g_reported.push_back(stats);
 }
 
-static std::int32_t sample(std::size_t f, std::size_t i) {
+static int32_t sample(size_t f, size_t i) {
     // deterministic, signed, with one obvious peak per frame
-    const auto v = static_cast<std::int32_t>((f * 31u + i * 17u) % 1000u) - 500;
-    return i == (f * 7u) % 64u ? 10000 + static_cast<std::int32_t>(f) : v;
+    const auto v = static_cast<int32_t>((f * 31u + i * 17u) % 1000u) - 500;
+    return i == (f * 7u) % 64u ? 10000 + static_cast<int32_t>(f) : v;
 }
 
 static void test_every_frame_reported_once_in_order_with_correct_stats(void) {
-    constexpr std::size_t kFrames = 60, kPer = 64;
-    std::vector<std::int32_t> data(kFrames * kPer);
-    for (std::size_t f = 0; f < kFrames; ++f) {
-        for (std::size_t i = 0; i < kPer; ++i) {
+    constexpr size_t kFrames = 60, kPer = 64;
+    vector<int32_t> data(kFrames * kPer);
+    for (size_t f = 0; f < kFrames; ++f) {
+        for (size_t i = 0; i < kPer; ++i) {
             data[f * kPer + i] = sample(f, i);
         }
     }
@@ -121,13 +123,13 @@ static void test_every_frame_reported_once_in_order_with_correct_stats(void) {
 
     if (!check_eq((uintmax_t)g_frames.size(), (uintmax_t)kFrames, __LINE__)) return;
     int wrong = 0;
-    for (std::size_t f = 0; f < kFrames; ++f) {
-        std::int64_t sum = 0;
-        for (std::size_t i = 0; i < kPer; ++i) {
+    for (size_t f = 0; f < kFrames; ++f) {
+        int64_t sum = 0;
+        for (size_t i = 0; i < kPer; ++i) {
             sum += data[f * kPer + i];
         }
         const FrameStats& r = g_reported[f];
-        if (g_frames[f] != f || r.sum != sum || r.peak != 10000 + static_cast<std::int32_t>(f)) {
+        if (g_frames[f] != f || r.sum != sum || r.peak != 10000 + static_cast<int32_t>(f)) {
             ++wrong;
         }
     }
@@ -135,8 +137,8 @@ static void test_every_frame_reported_once_in_order_with_correct_stats(void) {
 }
 
 static void test_all_negative_frame(void) {
-    constexpr std::size_t kPer = 8;
-    const std::int32_t data[kPer] = {-9, -3, -7, -4, -8, -5, -6, -10};
+    constexpr size_t kPer = 8;
+    const int32_t data[kPer] = {-9, -3, -7, -4, -8, -5, -6, -10};
     g_reported.clear();
     g_frames.clear();
     process_frames(data, 1, kPer);

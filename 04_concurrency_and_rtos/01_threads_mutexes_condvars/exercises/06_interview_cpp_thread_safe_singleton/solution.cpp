@@ -2,7 +2,7 @@
  * Solution 06 - A thread-safe singleton in C++
  *
  * BUILD AND RUN
- *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.cpp -o solution && ./solution
+ *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined solution.cpp -o solution && ./solution
  */
 
 #include <array>
@@ -12,6 +12,8 @@
 #include <mutex>
 #include <thread>
 #include <vector>
+
+using namespace std;
 
 class Logger {
 public:
@@ -25,15 +27,15 @@ public:
 
 private:
     Logger();
-    mutable std::mutex mutex_;
-    std::array<int, 64> ring_{};
+    mutable mutex mutex_;
+    array<int, 64> ring_{};
     int count_ = 0;
 };
 
 /* ===================== SOLUTION ===================== */
 
 namespace {
-std::atomic<int> g_constructions{0};
+atomic<int> g_constructions{0};
 }
 
 Logger::Logger() { ++g_constructions; }
@@ -47,13 +49,13 @@ Logger& Logger::instance() {
 }
 
 void Logger::log(int value) {
-    const std::lock_guard<std::mutex> lock(mutex_);
+    const lock_guard<mutex> lock(mutex_);
     ring_[static_cast<unsigned>(count_) % ring_.size()] = value;
     ++count_;
 }
 
 int Logger::count() const {
-    const std::lock_guard<std::mutex> lock(mutex_);
+    const lock_guard<mutex> lock(mutex_);
     return count_;
 }
 
@@ -86,7 +88,7 @@ static void run(const char *name, void (*test)(void)) {
 }
 
 static void test_one_instance_across_threads(void) {
-    std::vector<std::thread> threads;
+    vector<thread> threads;
     Logger* seen[8] = {};
     for (int t = 0; t < 8; ++t) {
         threads.emplace_back([t, &seen] {

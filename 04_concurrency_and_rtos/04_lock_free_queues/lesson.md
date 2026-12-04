@@ -54,7 +54,7 @@ a 256-slot ring and also checks the index overflow case.
   is announced.
 - The consumer side mirrors this.
 
-Remove any one and exercise 06's TSan run fails. x86 won't show the bug at run time, but ARM
+Remove any one and exercise 06's ThreadSanitizer run reports a data race. x86 won't show the bug at run time, but ARM
 multicore will.
 
 ### 3.3 C++ template version
@@ -168,7 +168,7 @@ a queue is wrong. Three slots and one atomic exchange give a wait-free "publish 
 | 03 | core | implement | [Lock-free SPSC queue: ISR to task](exercises/03_core_spsc_queue_c11/exercise.c) |
 | 04 | core | implement (C++) | [Generic SPSC queue](exercises/04_core_spsc_queue_cpp/exercise.cpp) |
 | 05 | core | implement | [Zero-copy bulk access for DMA](exercises/05_core_spsc_bulk_dma/exercise.c) |
-| 06 | interview | find the bug | [The SPSC queue that works on x86](exercises/06_interview_find_bug_spsc_ordering/exercise.c) |
+| 06 | interview | find the bug (C++) | [The SPSC queue that works on x86](exercises/06_interview_find_bug_spsc_ordering/exercise.cpp) |
 | 07 | interview | implement | [Wait-free triple buffer](exercises/07_interview_triple_buffer/exercise.c) |
 
 How to build, run and check them: [exercises/README.md](exercises/README.md).

@@ -12,7 +12,7 @@ and run it from this folder.
 ## Build and run
 
 ```sh
-gcc -std=c17 -Wall -Wextra -g -pthread deferred_interrupt.c -o deferred_interrupt && ./deferred_interrupt
+gcc -std=c17 -Wall -Wextra -g deferred_interrupt.c -o deferred_interrupt && ./deferred_interrupt
 gcc -std=c17 -Wall -Wextra -g fixed_priority_simulator.c -o fixed_priority_simulator && ./fixed_priority_simulator
 gcc -std=c17 -Wall -Wextra -g rta_blocking_jitter.c -o rta_blocking_jitter && ./rta_blocking_jitter
 ```

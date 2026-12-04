@@ -2,11 +2,11 @@
  * Exercise 01 - warm-up (15 min) - A counting semaphore from a mutex and a condition variable
  *
  * A semaphore is a count of permits. wait takes one, blocking while none are left; post returns
- * one. RTOS kernels provide it natively, and on Linux sem_t does. Build it yourself from the
- * two primitives you already know, to see that a semaphore is just a counter with a predicate
+ * one. RTOS kernels provide it natively; standard C does not. Build it yourself from the two
+ * primitives you already know, to see that a semaphore is just a counter with a predicate
  * loop:
  *
- *     typedef struct { pthread_mutex_t m; pthread_cond_t available; uint32_t count; } csem_t;
+ *     typedef struct { mtx_t m; cnd_t available; uint32_t count; } csem_t;
  *
  *     int csem_init(csem_t *s, uint32_t initial);
  *     void csem_wait(csem_t *s);      // blocks while count == 0
@@ -18,23 +18,21 @@
  * a signal (initial value 0, posted by another thread). Implement the TODOs in exercise.c.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 
 typedef struct {
-    pthread_mutex_t m;
-    pthread_cond_t available;
+    mtx_t m;
+    cnd_t available;
     uint32_t count; /* permits available */
 } csem_t;
 
@@ -42,19 +40,19 @@ typedef struct {
 
 int csem_init(csem_t *s, uint32_t initial) {
     s->count = initial;
-    if (pthread_mutex_init(&s->m, NULL) != 0) {
+    if (mtx_init(&s->m, mtx_plain) != 0) {
         return -1;
     }
-    if (pthread_cond_init(&s->available, NULL) != 0) {
-        pthread_mutex_destroy(&s->m);
+    if (cnd_init(&s->available) != 0) {
+        mtx_destroy(&s->m);
         return -1;
     }
     return 0;
 }
 
 void csem_destroy(csem_t *s) {
-    pthread_cond_destroy(&s->available);
-    pthread_mutex_destroy(&s->m);
+    cnd_destroy(&s->available);
+    mtx_destroy(&s->m);
 }
 
 void csem_wait(csem_t *s) {
@@ -74,9 +72,9 @@ void csem_post(csem_t *s) {
 }
 
 uint32_t csem_value(csem_t *s) {
-    pthread_mutex_lock(&s->m);
+    mtx_lock(&s->m);
     const uint32_t v = s->count;
-    pthread_mutex_unlock(&s->m);
+    mtx_unlock(&s->m);
     return v;
 }
 
@@ -125,7 +123,7 @@ enum { PERMITS = 3, WORKERS = 8, ROUNDS = 2000 };
 static csem_t s_radio;
 static atomic_int s_inside, s_max_inside, s_entries;
 
-static void *worker(void *arg) {
+static int worker(void *arg) {
     (void)arg;
     for (int i = 0; i < ROUNDS; i++) {
         csem_wait(&s_radio);
@@ -137,17 +135,17 @@ static void *worker(void *arg) {
         atomic_fetch_sub(&s_inside, 1);
         csem_post(&s_radio);
     }
-    return NULL;
+    return 0;
 }
 
 static void test_limits_concurrency_and_returns_every_permit(void) {
     if (!check(csem_init(&s_radio, PERMITS) == 0, __LINE__)) return;
-    pthread_t t[WORKERS];
+    thrd_t t[WORKERS];
     for (int i = 0; i < WORKERS; i++) {
-        pthread_create(&t[i], NULL, worker, NULL);
+        thrd_create(&t[i], worker, NULL);
     }
     for (int i = 0; i < WORKERS; i++) {
-        pthread_join(t[i], NULL);
+        thrd_join(t[i], NULL);
     }
     check(atomic_load(&s_max_inside) <= PERMITS, __LINE__);
     check(atomic_load(&s_max_inside) >= 1, __LINE__);
@@ -160,20 +158,20 @@ static void test_limits_concurrency_and_returns_every_permit(void) {
 static csem_t s_event;
 static int s_payload;
 
-static void *poster(void *arg) {
+static int poster(void *arg) {
     (void)arg;
     s_payload = 42;
     csem_post(&s_event);
-    return NULL;
+    return 0;
 }
 
 static void test_wait_blocks_until_posted(void) {
     if (!check(csem_init(&s_event, 0) == 0, __LINE__)) return;
-    pthread_t t;
-    pthread_create(&t, NULL, poster, NULL);
+    thrd_t t;
+    thrd_create(&t, poster, NULL);
     csem_wait(&s_event);
     check_eq((uintmax_t)s_payload, 42, __LINE__);
-    pthread_join(t, NULL);
+    thrd_join(t, NULL);
     check_eq((uintmax_t)csem_value(&s_event), 0u, __LINE__);
     csem_destroy(&s_event);
 }
@@ -191,7 +189,7 @@ int main(void) {
 /*
  * HINTS (read one at a time)
  *
- * 1. csem_wait: lock, while (count == 0) pthread_cond_wait(...), decrement, unlock.
+ * 1. csem_wait: lock, while (count == 0) cnd_wait(...), decrement, unlock.
  *
  * 2. csem_post increments under the lock and signals once. Why signal and not broadcast? Only one
  *    permit was added, so only one waiter can make progress.

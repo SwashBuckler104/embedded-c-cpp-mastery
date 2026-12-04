@@ -2,7 +2,7 @@
  * Solution 04 - Ping-pong buffers with a DMA that never waits
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
 #include <stdatomic.h>

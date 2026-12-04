@@ -35,15 +35,13 @@
  *     popper), and pop uses acquire.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -131,7 +129,7 @@ static atomic_uint s_ops;
 
 enum { THREADS = 4, ITER = 100000, NODES = 8 }; /* few nodes: maximal reuse, maximal ABA risk */
 
-static void *churn(void *arg) {
+static int churn(void *arg) {
     const int me = (int)(intptr_t)arg;
     for (int i = 0; i < ITER; i++) {
         uint32_t a;
@@ -157,7 +155,7 @@ static void *churn(void *arg) {
         lfs_push(&s_stack, a);
         atomic_fetch_add(&s_ops, 1u);
     }
-    return NULL;
+    return 0;
 }
 
 static void test_single_threaded_order_and_tag(void) {
@@ -179,12 +177,12 @@ static void test_concurrent_churn_never_hands_out_a_node_twice(void) {
     }
     atomic_store(&s_ops, 0u);
     const uint32_t tag0 = lfs_tag(&s_stack);
-    pthread_t t[THREADS];
+    thrd_t t[THREADS];
     for (intptr_t i = 0; i < THREADS; i++) {
-        pthread_create(&t[i], NULL, churn, (void *)(i + 1));
+        thrd_create(&t[i], churn, (void *)(i + 1));
     }
     for (int i = 0; i < THREADS; i++) {
-        pthread_join(t[i], NULL);
+        thrd_join(t[i], NULL);
     }
     check_eq((uintmax_t)atomic_load(&s_violations), 0, __LINE__);
     /* one tag step per operation */

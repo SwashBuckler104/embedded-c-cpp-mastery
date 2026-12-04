@@ -34,9 +34,9 @@ A few exercises need a different command. It is also at the top of each file:
 
 | # | Command |
 |---|---|
-| 01 | `gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise` |
-| 04 | `gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise` |
-| 06 | `gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise -lm && ./exercise` |
+| 01 | `gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise` |
+| 04 | `gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise` |
+| 06 | `gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise -lm && ./exercise` |
 
 **Write-code and find-the-bug exercises** print one line per check, `PASS` or `FAIL`.
 Keep editing until every line says `PASS`. If the program stops with an

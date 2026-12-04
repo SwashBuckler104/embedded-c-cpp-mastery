@@ -192,9 +192,9 @@ the RMW) where possible, as in exercise 05.
 |---|---|---|---|
 | 01 | warm-up | implement | [Min/max with compare-and-swap](exercises/01_warmup_cas_min_max/exercise.c) |
 | 02 | warm-up | implement | [A test-and-set spinlock](exercises/02_warmup_spinlock/exercise.c) |
-| 03 | core | implement | [Publish a configuration by pointer](exercises/03_core_publish_pointer/exercise.c) |
+| 03 | core | implement (C++) | [Publish a configuration by pointer](exercises/03_core_publish_pointer/exercise.cpp) |
 | 04 | core | implement | [A sequence lock for a pose estimate](exercises/04_core_seqlock/exercise.c) |
-| 05 | core | implement | [Reference counting with the right orders](exercises/05_core_atomic_refcount/exercise.c) |
+| 05 | core | implement (C++) | [Reference counting with the right orders](exercises/05_core_atomic_refcount/exercise.cpp) |
 | 06 | interview | quiz | [Memory orders](exercises/06_interview_memory_order_quiz/exercise.c) |
 | 07 | interview | implement | [A lock-free stack and the ABA problem](exercises/07_interview_lock_free_stack_aba/exercise.c) |
 

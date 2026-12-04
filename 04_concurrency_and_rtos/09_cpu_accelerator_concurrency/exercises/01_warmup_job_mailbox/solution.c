@@ -2,13 +2,10 @@
  * Solution 01 - A one-job mailbox between the CPU and an accelerator
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -130,34 +127,34 @@ enum { JOBS = 20000 };
 static mailbox_t s_m;
 static atomic_bool s_stop;
 
-static void *device(void *arg) {
+static int device(void *arg) {
     (void)arg;
     uint32_t a[4];
     while (!atomic_load(&s_stop)) {
         if (dev_take(&s_m, a)) {
             dev_complete(&s_m, a[0] + a[1] + a[2] + a[3]);
         } else {
-            sched_yield();
+            thrd_yield();
         }
     }
-    return NULL;
+    return 0;
 }
 
 static void test_many_jobs_through_one_mailbox(void) {
     mb_init(&s_m);
-    pthread_t dev;
-    pthread_create(&dev, NULL, device, NULL);
+    thrd_t dev;
+    thrd_create(&dev, device, NULL);
     unsigned wrong = 0, done = 0;
     for (uint32_t j = 0; j < JOBS; j++) {
         const uint32_t a[4] = {j, j * 2u, j * 3u, 7u};
         unsigned spins = 0;
         while (!cpu_submit(&s_m, a) && ++spins < 2000000u) {
-            sched_yield();
+            thrd_yield();
         }
         uint32_t r = 0;
         spins = 0;
         while (!cpu_collect(&s_m, &r) && ++spins < 2000000u) {
-            sched_yield();
+            thrd_yield();
         }
         if (spins >= 2000000u) {
             break; /* a broken mailbox: fail instead of hanging */
@@ -168,7 +165,7 @@ static void test_many_jobs_through_one_mailbox(void) {
         done++;
     }
     atomic_store(&s_stop, true);
-    pthread_join(dev, NULL);
+    thrd_join(dev, NULL);
     check_eq((uintmax_t)done, (uintmax_t)((unsigned)JOBS), __LINE__);
     check_eq((uintmax_t)wrong, 0u, __LINE__);
 }

@@ -6,8 +6,8 @@
  * latch, a barrier is reused every frame, and that's where naive versions break.
  *
  *     typedef struct {
- *         pthread_mutex_t m;
- *         pthread_cond_t all_arrived;
+ *         mtx_t m;
+ *         cnd_t all_arrived;
  *         uint32_t parties, waiting, generation;
  *     } cbarrier_t;
  *
@@ -15,29 +15,26 @@
  *     // true in exactly one thread per phase: the last to arrive
  *     bool cbarrier_wait(cbarrier_t *b);
  *
- * The return value works like PTHREAD_BARRIER_SERIAL_THREAD: one thread per phase is told it
- * may do the per-phase step (combine results, swap buffers). Implement cbarrier_wait in
- * exercise.c.
+ * The return value picks a leader: one thread per phase is told it may do the per-phase step
+ * (combine results, swap buffers). Implement cbarrier_wait in exercise.c.
  *
  * Follow-up: why does while (waiting != parties) wait(...) fail on the second phase?
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 
 typedef struct {
-    pthread_mutex_t m;
-    pthread_cond_t all_arrived;
+    mtx_t m;
+    cnd_t all_arrived;
     uint32_t parties;    /* threads per phase */
     uint32_t waiting;    /* arrived in the current phase */
     /* phase number: lets waiters tell "my phase finished" from a spurious wakeup */
@@ -53,19 +50,19 @@ int cbarrier_init(cbarrier_t *b, uint32_t parties) {
     b->parties = parties;
     b->waiting = 0;
     b->generation = 0;
-    if (pthread_mutex_init(&b->m, NULL) != 0) {
+    if (mtx_init(&b->m, mtx_plain) != 0) {
         return -1;
     }
-    if (pthread_cond_init(&b->all_arrived, NULL) != 0) {
-        pthread_mutex_destroy(&b->m);
+    if (cnd_init(&b->all_arrived) != 0) {
+        mtx_destroy(&b->m);
         return -1;
     }
     return 0;
 }
 
 void cbarrier_destroy(cbarrier_t *b) {
-    pthread_cond_destroy(&b->all_arrived);
-    pthread_mutex_destroy(&b->m);
+    cnd_destroy(&b->all_arrived);
+    mtx_destroy(&b->m);
 }
 
 /* Blocks until `parties` threads have called it in this phase, then releases them all and
@@ -111,7 +108,7 @@ static int s_work[THREADS][PHASES]; /* written before the barrier, read by every
 static int s_bad_reads[THREADS];
 static int s_serial[PHASES];        /* only touched by the serial thread of each phase */
 
-static void *worker(void *arg) {
+static int worker(void *arg) {
     const intptr_t id = (intptr_t)arg;
     for (int ph = 0; ph < PHASES; ph++) {
         s_work[id][ph] = ph * 100 + (int)id + 1;
@@ -128,17 +125,17 @@ static void *worker(void *arg) {
         /* A second barrier keeps the serial counts phase-separated and exercises reuse. */
         cbarrier_wait(&s_b);
     }
-    return NULL;
+    return 0;
 }
 
 static void test_every_phase_sees_every_result_and_one_serial_thread(void) {
     if (!check(cbarrier_init(&s_b, THREADS) == 0, __LINE__)) return;
-    pthread_t t[THREADS];
+    thrd_t t[THREADS];
     for (intptr_t i = 0; i < THREADS; i++) {
-        pthread_create(&t[i], NULL, worker, (void *)i);
+        thrd_create(&t[i], worker, (void *)i);
     }
     for (int i = 0; i < THREADS; i++) {
-        pthread_join(t[i], NULL);
+        thrd_join(t[i], NULL);
     }
     int bad = 0;
     for (int i = 0; i < THREADS; i++) {

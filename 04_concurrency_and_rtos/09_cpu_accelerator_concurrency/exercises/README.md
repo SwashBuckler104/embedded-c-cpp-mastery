@@ -25,7 +25,7 @@ Go into the exercise folder, then:
 
 ```sh
 cd 01_warmup_job_mailbox
-gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
 ```
 
 **Write-code and find-the-bug exercises** print one line per check, `PASS` or `FAIL`.
@@ -40,5 +40,5 @@ the file doesn't give the answers away. `solution.c` has them, with the reasons.
 To run the reference solution, use the same command with `solution.c`:
 
 ```sh
-gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
 ```

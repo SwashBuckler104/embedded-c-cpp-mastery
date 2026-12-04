@@ -27,7 +27,7 @@
  *     -fno-rtti.
  *
  * BUILD AND RUN
- *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.cpp -o exercise && ./exercise
+ *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined exercise.cpp -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.cpp.
  *   Stuck? Hints are at the bottom of this file.
@@ -47,24 +47,26 @@
 #include <utility>
 #include <vector>
 
+using namespace std;
+
 /* ===================== YOUR CODE ===================== */
 
 // TODO: implement a bounded blocking queue.
-template <typename T, std::size_t Capacity>
+template <typename T, size_t Capacity>
 class BlockingQueue {
 public:
     bool push(T value) {
         (void)value;
         return false;
     }
-    std::optional<T> pop() { return std::nullopt; }
+    optional<T> pop() { return nullopt; }
     template <class Rep, class Period>
-    std::optional<T> pop_for(std::chrono::duration<Rep, Period> timeout) {
+    optional<T> pop_for(chrono::duration<Rep, Period> timeout) {
         (void)timeout;
-        return std::nullopt;
+        return nullopt;
     }
     void close() {}
-    std::size_t size() const { return 0; }
+    size_t size() const { return 0; }
 };
 
 /* ============ CHECKS (no need to edit below) ============ */
@@ -97,10 +99,10 @@ static void run(const char *name, void (*test)(void)) {
 using namespace std::chrono_literals;
 
 static void test_producers_consumers_exact_sum(void) {
-    BlockingQueue<std::uint32_t, 4> q;
-    std::atomic<std::uint64_t> sum{0};
-    std::atomic<std::uint32_t> n{0};
-    std::vector<std::thread> consumers;
+    BlockingQueue<uint32_t, 4> q;
+    atomic<uint64_t> sum{0};
+    atomic<uint32_t> n{0};
+    vector<thread> consumers;
     for (int c = 0; c < 2; ++c) {
         consumers.emplace_back([&] {
             while (auto v = q.pop()) {
@@ -109,10 +111,10 @@ static void test_producers_consumers_exact_sum(void) {
             }
         });
     }
-    std::vector<std::thread> producers;
-    for (std::uint32_t p = 0; p < 3; ++p) {
+    vector<thread> producers;
+    for (uint32_t p = 0; p < 3; ++p) {
         producers.emplace_back([&q, p] {
-            for (std::uint32_t i = 1; i <= 10000; ++i) {
+            for (uint32_t i = 1; i <= 10000; ++i) {
                 (void)q.push(p * 10000 + i);
             }
         });
@@ -130,20 +132,20 @@ static void test_producers_consumers_exact_sum(void) {
 
 static void test_timed_pop_times_out(void) {
     BlockingQueue<int, 2> q;
-    const auto t0 = std::chrono::steady_clock::now();
+    const auto t0 = chrono::steady_clock::now();
     check(!q.pop_for(20ms).has_value(), __LINE__);
-    check(std::chrono::steady_clock::now() - t0 >= 15ms, __LINE__);
+    check(chrono::steady_clock::now() - t0 >= 15ms, __LINE__);
     check(q.push(5), __LINE__);
     auto v = q.pop_for(20ms);
     check(v.has_value() && *v == 5, __LINE__);
 }
 
 static void test_move_only_and_close(void) {
-    BlockingQueue<std::unique_ptr<int>, 2> q;
-    check(q.push(std::make_unique<int>(42)), __LINE__);
+    BlockingQueue<unique_ptr<int>, 2> q;
+    check(q.push(make_unique<int>(42)), __LINE__);
     check_eq((uintmax_t)q.size(), 1u, __LINE__);
     q.close();
-    check(!q.push(std::make_unique<int>(1)), __LINE__);
+    check(!q.push(make_unique<int>(1)), __LINE__);
     auto v = q.pop(); // still drains after close
     check(v.has_value() && **v == 42, __LINE__);
     check(!q.pop().has_value(), __LINE__);

@@ -18,48 +18,50 @@
  * EMB-EXTRA-FLAGS: -O2
  *
  * Build and run:
- *   g++ -std=c++20 -Wall -Wextra -g -O2 -pthread store_buffering_litmus.cpp -o store_buffering_litmus && ./store_buffering_litmus
+ *   g++ -std=c++20 -Wall -Wextra -g -O2 store_buffering_litmus.cpp -o store_buffering_litmus && ./store_buffering_litmus
  */
 #include <atomic>
 #include <cstdio>
 #include <thread>
 
+using namespace std;
+
 // Runs the test `iterations` times and counts how often both loads saw 0. A shared "go"
 // counter starts both workers at once each round, so their stores and loads really overlap.
-template <std::memory_order Store, std::memory_order Load>
+template <memory_order Store, memory_order Load>
 static int count_both_zero(int iterations) {
-    std::atomic<int> x{0};
-    std::atomic<int> y{0};
-    std::atomic<int> go{0};
-    std::atomic<int> done_a{0};
-    std::atomic<int> done_b{0};
+    atomic<int> x{0};
+    atomic<int> y{0};
+    atomic<int> go{0};
+    atomic<int> done_a{0};
+    atomic<int> done_b{0};
     int r1 = 0; // written by one worker, read by main after acquiring that worker's done flag
     int r2 = 0;
-    std::thread a([&] {
+    thread a([&] {
         for (int i = 1; i <= iterations; ++i) {
-            while (go.load(std::memory_order_acquire) != i) {
+            while (go.load(memory_order_acquire) != i) {
             }
             x.store(1, Store);
             r1 = y.load(Load);
-            done_a.store(i, std::memory_order_release);
+            done_a.store(i, memory_order_release);
         }
     });
-    std::thread b([&] {
+    thread b([&] {
         for (int i = 1; i <= iterations; ++i) {
-            while (go.load(std::memory_order_acquire) != i) {
+            while (go.load(memory_order_acquire) != i) {
             }
             y.store(1, Store);
             r2 = x.load(Load);
-            done_b.store(i, std::memory_order_release);
+            done_b.store(i, memory_order_release);
         }
     });
     int both_zero = 0;
     for (int i = 1; i <= iterations; ++i) {
-        x.store(0, std::memory_order_relaxed);
-        y.store(0, std::memory_order_relaxed);
-        go.store(i, std::memory_order_release);
-        while (done_a.load(std::memory_order_acquire) != i ||
-               done_b.load(std::memory_order_acquire) != i) {
+        x.store(0, memory_order_relaxed);
+        y.store(0, memory_order_relaxed);
+        go.store(i, memory_order_release);
+        while (done_a.load(memory_order_acquire) != i ||
+               done_b.load(memory_order_acquire) != i) {
         }
         both_zero += (r1 == 0 && r2 == 0) ? 1 : 0;
     }
@@ -71,14 +73,14 @@ static int count_both_zero(int iterations) {
 int main() {
     constexpr int kIter = 50000;
 
-    std::printf("--- 1. seq_cst: (0, 0) never happens ---\n");
-    const int sc = count_both_zero<std::memory_order_seq_cst, std::memory_order_seq_cst>(kIter);
-    std::printf("both zero %d times of %d  (always 0: one global order of all four operations)\n",
-                sc, kIter);
+    printf("--- 1. seq_cst: (0, 0) never happens ---\n");
+    const int sc = count_both_zero<memory_order_seq_cst, memory_order_seq_cst>(kIter);
+    printf("both zero %d times of %d  (always 0: one global order of all four operations)\n",
+           sc, kIter);
 
-    std::printf("\n--- 2. release/acquire: (0, 0) is allowed ---\n");
-    const int ra = count_both_zero<std::memory_order_release, std::memory_order_acquire>(kIter);
-    std::printf("both zero %d times of %d  (each store sat in its core's store buffer)\n", ra,
-                kIter);
+    printf("\n--- 2. release/acquire: (0, 0) is allowed ---\n");
+    const int ra = count_both_zero<memory_order_release, memory_order_acquire>(kIter);
+    printf("both zero %d times of %d  (each store sat in its core's store buffer)\n", ra,
+           kIter);
     return sc == 0 ? 0 : 1;
 }

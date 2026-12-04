@@ -2,13 +2,10 @@
  * Solution 03 - A lock-free SPSC queue: ISR to task
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -86,14 +83,14 @@ __attribute__((constructor)) static void arm_watchdog(void) { alarm(30); }
 static spsc_t s_q;
 enum { N = 500000 };
 
-static void *producer(void *arg) {
+static int producer(void *arg) {
     (void)arg;
     for (uint32_t v = 1; v <= N; v++) {
         while (!spsc_push(&s_q, v)) {
-            sched_yield();
+            thrd_yield();
         }
     }
-    return NULL;
+    return 0;
 }
 
 static void test_single_threaded_capacity(void) {
@@ -109,8 +106,8 @@ static void test_single_threaded_capacity(void) {
 
 static void test_concurrent_in_order_no_loss(void) {
     spsc_init(&s_q);
-    pthread_t t;
-    pthread_create(&t, NULL, producer, NULL);
+    thrd_t t;
+    thrd_create(&t, producer, NULL);
     uint32_t expect = 1;
     int bad = 0;
     uint64_t spins = 0;
@@ -123,7 +120,7 @@ static void test_concurrent_in_order_no_loss(void) {
             spins++;
         }
     }
-    pthread_join(t, NULL);
+    thrd_join(t, NULL);
     check_eq((uintmax_t)expect, (uintmax_t)(N + 1u), __LINE__);
     check_eq((uintmax_t)bad, 0, __LINE__);
 }

@@ -2,7 +2,7 @@
  * Solution 06 - Find the bug: the receive path that drops bytes under load
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
 #include <stdatomic.h>

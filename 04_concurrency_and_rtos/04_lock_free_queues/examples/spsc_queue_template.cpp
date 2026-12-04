@@ -7,7 +7,7 @@
  * consumer's index on different cache lines (see false_sharing.cpp).
  *
  * Build and run:
- *   g++ -std=c++20 -Wall -Wextra -g -pthread spsc_queue_template.cpp -o spsc_queue_template && ./spsc_queue_template
+ *   g++ -std=c++20 -Wall -Wextra -g spsc_queue_template.cpp -o spsc_queue_template && ./spsc_queue_template
  */
 #include <array>
 #include <atomic>
@@ -17,76 +17,78 @@
 #include <optional>
 #include <thread>
 
-template <typename T, std::size_t N>
+using namespace std;
+
+template <typename T, size_t N>
 class SpscQueue {
     static_assert(N >= 2 && (N & (N - 1)) == 0, "capacity must be a power of two");
 
 public:
     // Producer side only. Returns false when full.
     bool push(const T& item) {
-        const std::size_t head = head_.load(std::memory_order_relaxed); // our own index
-        if (head - tail_.load(std::memory_order_acquire) == N) {
+        const size_t head = head_.load(memory_order_relaxed); // our own index
+        if (head - tail_.load(memory_order_acquire) == N) {
             return false;
         }
         buf_[head & (N - 1)] = item;
-        head_.store(head + 1, std::memory_order_release); // publish the filled slot
+        head_.store(head + 1, memory_order_release); // publish the filled slot
         return true;
     }
 
     // Consumer side only. Returns std::nullopt when empty.
-    std::optional<T> pop() {
-        const std::size_t tail = tail_.load(std::memory_order_relaxed);
-        if (tail == head_.load(std::memory_order_acquire)) {
-            return std::nullopt;
+    optional<T> pop() {
+        const size_t tail = tail_.load(memory_order_relaxed);
+        if (tail == head_.load(memory_order_acquire)) {
+            return nullopt;
         }
         T item = buf_[tail & (N - 1)];
-        tail_.store(tail + 1, std::memory_order_release); // hand the slot back
+        tail_.store(tail + 1, memory_order_release); // hand the slot back
         return item;
     }
 
-    static constexpr std::size_t capacity() { return N; }
+    static constexpr size_t capacity() { return N; }
 
 private:
-    std::array<T, N> buf_{};
-    alignas(64) std::atomic<std::size_t> head_{0};
-    alignas(64) std::atomic<std::size_t> tail_{0};
+    array<T, N> buf_{};
+    alignas(64) atomic<size_t> head_{0};
+    alignas(64) atomic<size_t> tail_{0};
 };
 
 struct ImuSample {
-    std::uint32_t stamp;
-    std::int16_t gyro[3];
+    uint32_t stamp;
+    int16_t gyro[3];
 };
 
 static SpscQueue<ImuSample, 64> s_q; // static: alignas(64) members need a properly aligned home
 
 int main() {
-    std::printf("--- 1. The type and capacity are fixed at compile time ---\n");
-    std::printf("capacity = %zu, sizeof(queue) = %zu  (inline storage + two padded indices)\n",
-                s_q.capacity(), sizeof(s_q));
+    printf("--- 1. The type and capacity are fixed at compile time ---\n");
+    printf("capacity = %zu, sizeof(queue) = %zu  (inline storage + two padded indices)\n",
+           s_q.capacity(), sizeof(s_q));
 
-    std::printf("\n--- 2. 200000 structs cross between threads, in order ---\n");
-    constexpr std::uint32_t kCount = 200000;
-    std::thread producer([] {
-        for (std::uint32_t i = 1; i <= kCount; ++i) {
-            const ImuSample s{i, {static_cast<std::int16_t>(i & 0x7FFF), 0, 0}};
+    printf("\n--- 2. 200000 structs cross between threads, in order ---\n");
+    constexpr uint32_t kCount = 200000;
+    thread producer([] {
+        for (uint32_t i = 1; i <= kCount; ++i) {
+            const ImuSample s{i, {static_cast<int16_t>(i & 0x7FFF), 0, 0}};
             while (!s_q.push(s)) {
-                std::this_thread::yield(); // full: wait for the consumer
+                this_thread::yield(); // full: wait for the consumer
             }
         }
     });
-    std::uint32_t expect = 1;
+    uint32_t expect = 1;
     unsigned bad = 0;
     while (expect <= kCount) {
         if (const auto s = s_q.pop()) {
-            if (s->stamp != expect || s->gyro[0] != static_cast<std::int16_t>(expect & 0x7FFF)) {
+            if (s->stamp != expect || s->gyro[0] != static_cast<int16_t>(expect & 0x7FFF)) {
                 bad++;
             }
             ++expect;
         }
     }
     producer.join();
-    std::printf("received %u samples, %u wrong  (each arrived whole and in order)\n",
-                expect - 1, bad);
+    printf("received %u samples, %u wrong  (each arrived whole and in order)\n",
+           expect - 1, bad);
     return 0;
 }
 

@@ -2,17 +2,15 @@
  * Solution 02 - A mutex-protected statistics counter
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdint.h>
 #include <stdio.h>
 
 typedef struct {
-    pthread_mutex_t lock;
+    mtx_t lock;
     uint64_t count;
     int64_t total;
 } stat_counter_t;
@@ -22,24 +20,24 @@ typedef struct {
 int stat_init(stat_counter_t *s) {
     s->count = 0;
     s->total = 0;
-    return pthread_mutex_init(&s->lock, NULL);
+    return mtx_init(&s->lock, mtx_plain);
 }
 
 void stat_add(stat_counter_t *s, int32_t value) {
-    pthread_mutex_lock(&s->lock);
+    mtx_lock(&s->lock);
     s->count++;
     s->total += value;
-    pthread_mutex_unlock(&s->lock);
+    mtx_unlock(&s->lock);
 }
 
 void stat_snapshot(stat_counter_t *s, uint64_t *count, int64_t *total) {
-    pthread_mutex_lock(&s->lock); /* both fields from the same instant */
+    mtx_lock(&s->lock); /* both fields from the same instant */
     *count = s->count;
     *total = s->total;
-    pthread_mutex_unlock(&s->lock);
+    mtx_unlock(&s->lock);
 }
 
-void stat_destroy(stat_counter_t *s) { pthread_mutex_destroy(&s->lock); }
+void stat_destroy(stat_counter_t *s) { mtx_destroy(&s->lock); }
 
 /* ============ CHECKS (same as exercise.c) ============ */
 
@@ -71,15 +69,15 @@ static void run(const char *name, void (*test)(void)) {
 static stat_counter_t s_stats;
 static int s_inconsistent; /* written by the reader thread, read after join */
 
-static void *writer(void *arg) {
+static int writer(void *arg) {
     (void)arg;
     for (int i = 0; i < 50000; i++) {
         stat_add(&s_stats, 2); /* total must always be 2 * count */
     }
-    return NULL;
+    return 0;
 }
 
-static void *reader(void *arg) {
+static int reader(void *arg) {
     (void)arg;
     for (int i = 0; i < 20000; i++) {
         uint64_t c;
@@ -89,21 +87,21 @@ static void *reader(void *arg) {
             s_inconsistent = 1;
         }
     }
-    return NULL;
+    return 0;
 }
 
 static void test_concurrent_adds_are_exact_and_snapshots_consistent(void) {
     if (!check(stat_init(&s_stats) == 0, __LINE__)) return;
-    pthread_t w[4];
-    pthread_t r;
+    thrd_t w[4];
+    thrd_t r;
     for (int i = 0; i < 4; i++) {
-        pthread_create(&w[i], NULL, writer, NULL);
+        thrd_create(&w[i], writer, NULL);
     }
-    pthread_create(&r, NULL, reader, NULL);
+    thrd_create(&r, reader, NULL);
     for (int i = 0; i < 4; i++) {
-        pthread_join(w[i], NULL);
+        thrd_join(w[i], NULL);
     }
-    pthread_join(r, NULL);
+    thrd_join(r, NULL);
     uint64_t c;
     int64_t t;
     stat_snapshot(&s_stats, &c, &t);

@@ -14,16 +14,13 @@
  * two related bugs in exercise.c. The intended behaviour is documented above.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <errno.h>
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -33,8 +30,8 @@
 /* An auto-reset event: event_set() wakes one waiter, or is remembered until the next wait if
  * nobody is waiting yet. Several sets before a wait collapse into one (like a binary semaphore). */
 typedef struct {
-    pthread_mutex_t m;
-    pthread_cond_t cv;
+    mtx_t m;
+    cnd_t cv;
     bool signalled;
 } event_t;
 
@@ -42,24 +39,24 @@ typedef struct {
 
 int event_init(event_t *e) {
     e->signalled = false;
-    if (pthread_mutex_init(&e->m, NULL) != 0) {
+    if (mtx_init(&e->m, mtx_plain) != 0) {
         return -1;
     }
-    if (pthread_cond_init(&e->cv, NULL) != 0) {
-        pthread_mutex_destroy(&e->m);
+    if (cnd_init(&e->cv) != 0) {
+        mtx_destroy(&e->m);
         return -1;
     }
     return 0;
 }
 
 void event_destroy(event_t *e) {
-    pthread_cond_destroy(&e->cv);
-    pthread_mutex_destroy(&e->m);
+    cnd_destroy(&e->cv);
+    mtx_destroy(&e->m);
 }
 
 static struct timespec deadline_after(uint32_t ms) {
     struct timespec t;
-    clock_gettime(CLOCK_REALTIME, &t);
+    timespec_get(&t, TIME_UTC);
     t.tv_sec += (time_t)(ms / 1000u);
     t.tv_nsec += (long)(ms % 1000u) * 1000000L;
     if (t.tv_nsec >= 1000000000L) {
@@ -70,17 +67,17 @@ static struct timespec deadline_after(uint32_t ms) {
 }
 
 void event_set(event_t *e) {
-    pthread_cond_signal(&e->cv);
+    cnd_signal(&e->cv);
 }
 
 /* Waits until the event is set or `timeout_ms` passes. Returns true (and clears the event) if it
  * was set, false on timeout. */
 bool event_wait_for(event_t *e, uint32_t timeout_ms) {
     const struct timespec deadline = deadline_after(timeout_ms);
-    pthread_mutex_lock(&e->m);
-    const int rc = pthread_cond_timedwait(&e->cv, &e->m, &deadline);
-    pthread_mutex_unlock(&e->m);
-    return rc != ETIMEDOUT;
+    mtx_lock(&e->m);
+    const int rc = cnd_timedwait(&e->cv, &e->m, &deadline);
+    mtx_unlock(&e->m);
+    return rc != thrd_timedout;
 }
 
 /* ============ CHECKS (no need to edit below) ============ */
@@ -141,7 +138,7 @@ enum { ROUNDS = 200 };
 static event_t s_req, s_ack;
 static atomic_int s_missed, s_stop;
 
-static void *responder(void *arg) {
+static int responder(void *arg) {
     (void)arg;
     for (int i = 0; i < ROUNDS && !atomic_load(&s_stop); i++) {
         if (!event_wait_for(&s_req, 500)) {
@@ -149,14 +146,14 @@ static void *responder(void *arg) {
         }
         event_set(&s_ack); /* may run before the other side waits for it */
     }
-    return NULL;
+    return 0;
 }
 
 static void test_ping_pong_never_misses(void) {
     if (!check(event_init(&s_req) == 0, __LINE__)) return;
     if (!check(event_init(&s_ack) == 0, __LINE__)) return;
-    pthread_t t;
-    pthread_create(&t, NULL, responder, NULL);
+    thrd_t t;
+    thrd_create(&t, responder, NULL);
     int missed_acks = 0;
     for (int i = 0; i < ROUNDS && missed_acks < 3; i++) {
         event_set(&s_req);
@@ -165,7 +162,7 @@ static void test_ping_pong_never_misses(void) {
         }
     }
     atomic_store(&s_stop, 1); /* a broken event: let the responder give up quickly */
-    pthread_join(t, NULL);
+    thrd_join(t, NULL);
     check_eq((uintmax_t)missed_acks, 0, __LINE__);
     check_eq((uintmax_t)atomic_load(&s_missed), 0, __LINE__);
     event_destroy(&s_req);
@@ -185,11 +182,11 @@ int main(void) {
 /*
  * HINTS (read one at a time)
  *
- * 1. What happens to pthread_cond_signal when no thread is waiting on the condition variable yet?
+ * 1. What happens to cnd_signal when no thread is waiting on the condition variable yet?
  *    Which transfers finish before the task reaches its wait?
  *
- * 2. POSIX allows pthread_cond_timedwait to return 0 without any signal. What should the waiter
- *    check when it wakes?
+ * 2. cnd_timedwait may return thrd_success without any signal (a spurious wake-up). What
+ *    should the waiter check when it wakes?
  *
  * 3. A condition variable must always come with a predicate: shared state, changed under the
  *    mutex, re-checked in a loop. Here the predicate is signalled.

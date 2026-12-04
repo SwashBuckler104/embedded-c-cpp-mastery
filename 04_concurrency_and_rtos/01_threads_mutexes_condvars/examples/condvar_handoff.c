@@ -8,66 +8,74 @@
  *   waiter:     lock; while (!ready) wait(cv, m); use the data; unlock
  *   signaller:  lock; write the data; ready = true; signal(cv); unlock
  *
+ * C11 mutexes (mtx_t) and condition variables (cnd_t) must be set up with mtx_init and
+ * cnd_init before use, and released with mtx_destroy and cnd_destroy.
+ *
  * Build and run:
- *   gcc -std=c17 -Wall -Wextra -g -pthread condvar_handoff.c -o condvar_handoff && ./condvar_handoff
+ *   gcc -std=c17 -Wall -Wextra -g condvar_handoff.c -o condvar_handoff && ./condvar_handoff
  */
-#define _POSIX_C_SOURCE 200809L
-#include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <threads.h>
 
 typedef struct {
-    pthread_mutex_t m;
-    pthread_cond_t cv;
+    mtx_t m;
+    cnd_t cv;
     bool ready;     /* the predicate */
     uint32_t value; /* the data it guards */
 } mailbox_t;
 
-static mailbox_t s_box = {PTHREAD_MUTEX_INITIALIZER, PTHREAD_COND_INITIALIZER, false, 0};
+static mailbox_t s_box;
 
-static void *producer(void *arg) {
+static int producer(void *arg) {
     (void)arg;
-    pthread_mutex_lock(&s_box.m);
+    mtx_lock(&s_box.m);
     s_box.value = 42;   /* write the data ... */
     s_box.ready = true; /* ... then the predicate, both under the lock */
-    pthread_cond_signal(&s_box.cv);
-    pthread_mutex_unlock(&s_box.m);
-    return NULL;
+    cnd_signal(&s_box.cv);
+    mtx_unlock(&s_box.m);
+    return 0;
 }
 
 int main(void) {
+    mtx_init(&s_box.m, mtx_plain);
+    cnd_init(&s_box.cv);
+
     printf("--- 1. The waiter sleeps until the predicate holds ---\n");
-    pthread_t t;
-    if (pthread_create(&t, NULL, producer, NULL) != 0) {
-        printf("pthread_create failed\n");
+    thrd_t t;
+    if (thrd_create(&t, producer, NULL) != thrd_success) {
+        printf("thrd_create failed\n");
         return 1;
     }
-    pthread_mutex_lock(&s_box.m);
+    mtx_lock(&s_box.m);
     while (!s_box.ready) { /* while, never if: wakeups can be spurious */
-        pthread_cond_wait(&s_box.cv, &s_box.m); /* unlocks, sleeps, relocks on wake */
+        cnd_wait(&s_box.cv, &s_box.m); /* unlocks, sleeps, relocks on wake */
     }
     const uint32_t v = s_box.value;
-    pthread_mutex_unlock(&s_box.m);
-    pthread_join(t, NULL);
+    mtx_unlock(&s_box.m);
+    thrd_join(t, NULL);
     printf("value = %u  (read under the same mutex the producer used)\n", v);
 
     printf("\n--- 2. No lost wakeup when the signal comes before the wait ---\n");
     s_box.ready = false; /* safe without the lock: no other thread is running */
-    if (pthread_create(&t, NULL, producer, NULL) != 0) {
-        printf("pthread_create failed\n");
+    if (thrd_create(&t, producer, NULL) != thrd_success) {
+        printf("thrd_create failed\n");
         return 1;
     }
-    pthread_join(t, NULL); /* the producer has signalled already: nobody was waiting */
-    pthread_mutex_lock(&s_box.m);
+    thrd_join(t, NULL); /* the producer has signalled already: nobody was waiting */
+    mtx_lock(&s_box.m);
     unsigned sleeps = 0;
     while (!s_box.ready) {
-        pthread_cond_wait(&s_box.cv, &s_box.m);
+        cnd_wait(&s_box.cv, &s_box.m);
         sleeps++;
     }
-    pthread_mutex_unlock(&s_box.m);
+    mtx_unlock(&s_box.m);
     printf("slept %u times  (the loop saw ready == true and never waited; a bare\n", sleeps);
     printf("  wait() without the check would sleep forever on the lost signal)\n");
+
+    cnd_destroy(&s_box.cv);
+    mtx_destroy(&s_box.m);
     return 0;
 }
 

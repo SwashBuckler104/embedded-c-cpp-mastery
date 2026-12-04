@@ -2,12 +2,10 @@
  * Solution 05 - Transfers without deadlock: lock ordering
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -19,7 +17,7 @@
 
 #define NUM_ACCOUNTS 8
 typedef struct {
-    pthread_mutex_t lock;
+    mtx_t lock;
     int64_t balance;
 } account_t;
 extern account_t g_accounts[NUM_ACCOUNTS];
@@ -30,7 +28,7 @@ account_t g_accounts[NUM_ACCOUNTS];
 
 void accounts_init(int64_t initial_each) {
     for (size_t i = 0; i < NUM_ACCOUNTS; i++) {
-        pthread_mutex_init(&g_accounts[i].lock, NULL);
+        mtx_init(&g_accounts[i].lock, mtx_plain);
         g_accounts[i].balance = initial_each;
     }
 }
@@ -42,29 +40,29 @@ bool transfer(size_t from, size_t to, int64_t amount) {
     /* One global order (lower index first) makes a wait-for cycle impossible. */
     const size_t first = (from < to) ? from : to;
     const size_t second = (from < to) ? to : from;
-    pthread_mutex_lock(&g_accounts[first].lock);
-    pthread_mutex_lock(&g_accounts[second].lock);
+    mtx_lock(&g_accounts[first].lock);
+    mtx_lock(&g_accounts[second].lock);
     bool ok = false;
     if (g_accounts[from].balance >= amount) {
         g_accounts[from].balance -= amount;
         g_accounts[to].balance += amount;
         ok = true;
     }
-    pthread_mutex_unlock(&g_accounts[second].lock);
-    pthread_mutex_unlock(&g_accounts[first].lock);
+    mtx_unlock(&g_accounts[second].lock);
+    mtx_unlock(&g_accounts[first].lock);
     return ok;
 }
 
 int64_t total_balance(void) {
     int64_t sum = 0;
     for (size_t i = 0; i < NUM_ACCOUNTS; i++) {
-        pthread_mutex_lock(&g_accounts[i].lock);
+        mtx_lock(&g_accounts[i].lock);
     }
     for (size_t i = 0; i < NUM_ACCOUNTS; i++) {
         sum += g_accounts[i].balance;
     }
     for (size_t i = NUM_ACCOUNTS; i-- > 0;) {
-        pthread_mutex_unlock(&g_accounts[i].lock);
+        mtx_unlock(&g_accounts[i].lock);
     }
     return sum;
 }
@@ -103,7 +101,7 @@ __attribute__((constructor)) static void arm_watchdog(void) { alarm(30); }
 static atomic_int s_finished;
 static atomic_int s_bad_total;
 
-static void *worker(void *arg) {
+static int worker(void *arg) {
     const unsigned seed0 = (unsigned)(uintptr_t)arg;
     unsigned seed = seed0;
     for (int i = 0; i < 20000; i++) {
@@ -116,15 +114,15 @@ static void *worker(void *arg) {
         }
     }
     atomic_fetch_add(&s_finished, 1);
-    return NULL;
+    return 0;
 }
 
 static void test_concurrent_transfers_finish_and_conserve_money(void) {
     accounts_init(1000);
     enum { T = 6 };
-    pthread_t t[T];
+    thrd_t t[T];
     for (uintptr_t i = 0; i < T; i++) {
-        pthread_create(&t[i], NULL, worker, (void *)(i + 1u));
+        thrd_create(&t[i], worker, (void *)(i + 1u));
     }
     /* Watchdog: a deadlocked run would otherwise hang the checks forever. */
     const struct timespec tick = {0, 10 * 1000 * 1000};
@@ -134,10 +132,10 @@ static void test_concurrent_transfers_finish_and_conserve_money(void) {
             fflush(stdout);
             _Exit(EXIT_FAILURE);
         }
-        nanosleep(&tick, NULL);
+        thrd_sleep(&tick, NULL);
     }
     for (int i = 0; i < T; i++) {
-        pthread_join(t[i], NULL);
+        thrd_join(t[i], NULL);
     }
     check_eq((uintmax_t)total_balance(), (uintmax_t)(NUM_ACCOUNTS * 1000), __LINE__);
     check(!atomic_load(&s_bad_total), __LINE__);

@@ -11,21 +11,22 @@ and run it from this folder.
 ## Build and run
 
 ```sh
-gcc -std=c17 -Wall -Wextra -g -pthread atomic_fix.c -o atomic_fix && ./atomic_fix
+gcc -std=c17 -Wall -Wextra -g atomic_fix.c -o atomic_fix && ./atomic_fix
 gcc -std=c17 -Wall -Wextra -g volatile_correct_uses.c -o volatile_correct_uses && ./volatile_correct_uses
 ```
 
 ## Deliberate bugs
 
 The `demo_ub_*` files contain a bug on purpose. Build them with the sanitizer flags shown
-and read the report the program stops with.
+and read the report the program stops with. It is C++ because ThreadSanitizer does not
+work with C11 `<threads.h>` on GCC 11 and Clang 14.
 
 | File | The bug |
 |---|---|
-| [demo_ub_volatile_lost_updates.c](demo_ub_volatile_lost_updates.c) | volatile counter, two threads |
+| [demo_ub_volatile_lost_updates.cpp](demo_ub_volatile_lost_updates.cpp) | volatile counter, two threads |
 
 ```sh
-gcc -std=c17 -Wall -Wextra -g -O0 -fsanitize=thread -pthread demo_ub_volatile_lost_updates.c -o demo_ub_volatile_lost_updates && setarch -R ./demo_ub_volatile_lost_updates
+g++ -std=c++20 -Wall -Wextra -g -O0 -fsanitize=thread demo_ub_volatile_lost_updates.cpp -o demo_ub_volatile_lost_updates && setarch -R ./demo_ub_volatile_lost_updates
 ```
 
 Each file ends with an "Expected output" comment: what it prints on a 64-bit Linux PC. On a

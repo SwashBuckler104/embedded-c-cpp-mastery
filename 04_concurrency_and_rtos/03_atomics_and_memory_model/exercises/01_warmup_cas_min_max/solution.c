@@ -2,12 +2,10 @@
  * Solution 01 - Track a minimum and maximum with compare-and-swap
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -65,7 +63,7 @@ enum { HAMMERS = 3, PER_THREAD = 4000, ROUNDS = 200 };
 static extremes_t s_e;
 static atomic_int s_go;
 
-static void *hammer(void *arg) {
+static int hammer(void *arg) {
     (void)arg;
     while (!atomic_load(&s_go)) {
     }
@@ -73,7 +71,7 @@ static void *hammer(void *arg) {
         extremes_record(&s_e, i % 1000);
         extremes_record(&s_e, -(i % 1000));
     }
-    return NULL;
+    return 0;
 }
 
 static void test_rare_extremes_are_never_lost(void) {
@@ -81,15 +79,15 @@ static void test_rare_extremes_are_never_lost(void) {
     for (int round = 0; round < ROUNDS && lost == 0; round++) {
         extremes_init(&s_e);
         atomic_store(&s_go, 0);
-        pthread_t t[HAMMERS];
+        thrd_t t[HAMMERS];
         for (int i = 0; i < HAMMERS; i++) {
-            pthread_create(&t[i], NULL, hammer, NULL);
+            thrd_create(&t[i], hammer, NULL);
         }
         atomic_store(&s_go, 1);
         extremes_record(&s_e, 1000000);  /* the one true maximum */
         extremes_record(&s_e, -1000000); /* the one true minimum */
         for (int i = 0; i < HAMMERS; i++) {
-            pthread_join(t[i], NULL);
+            thrd_join(t[i], NULL);
         }
         lost += (atomic_load(&s_e.max) != 1000000) + (atomic_load(&s_e.min) != -1000000);
     }

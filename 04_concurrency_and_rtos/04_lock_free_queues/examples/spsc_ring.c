@@ -14,11 +14,9 @@
  * (head - tail == CAP) and empty (head == tail) never look the same.
  *
  * Build and run:
- *   gcc -std=c17 -Wall -Wextra -g -pthread spsc_ring.c -o spsc_ring && ./spsc_ring
+ *   gcc -std=c17 -Wall -Wextra -g spsc_ring.c -o spsc_ring && ./spsc_ring
  */
-#define _POSIX_C_SOURCE 200809L
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -58,21 +56,21 @@ static spsc_t s_q;
 enum { N = 500000 };
 
 /* A thread standing in for a UART receive interrupt. */
-static void *uart_rx_isr(void *arg) {
+static int uart_rx_isr(void *arg) {
     (void)arg;
     for (uint32_t v = 1; v <= N; v++) {
         while (!spsc_push(&s_q, v)) {
-            sched_yield(); /* a real ISR would drop; retrying keeps the count exact here */
+            thrd_yield(); /* a real ISR would drop; retrying keeps the count exact here */
         }
     }
-    return NULL;
+    return 0;
 }
 
 int main(void) {
     printf("--- 1. 500000 values from the \"ISR\" thread arrive in order ---\n");
-    pthread_t isr;
-    if (pthread_create(&isr, NULL, uart_rx_isr, NULL) != 0) {
-        printf("pthread_create failed\n");
+    thrd_t isr;
+    if (thrd_create(&isr, uart_rx_isr, NULL) != thrd_success) {
+        printf("thrd_create failed\n");
         return 1;
     }
     uint32_t expect = 1;
@@ -86,7 +84,7 @@ int main(void) {
             expect++;
         }
     }
-    pthread_join(isr, NULL);
+    thrd_join(isr, NULL);
     printf("received %u values, %u out of order  (no lock, no lost data)\n", expect - 1,
            out_of_order);
 

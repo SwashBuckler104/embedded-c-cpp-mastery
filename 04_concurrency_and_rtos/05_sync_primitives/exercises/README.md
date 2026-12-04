@@ -26,14 +26,14 @@ Go into the exercise folder, then:
 
 ```sh
 cd 01_warmup_counting_semaphore
-gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
 ```
 
 A few exercises need a different command. It is also at the top of each file:
 
 | # | Command |
 |---|---|
-| 07 | `g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.cpp -o exercise && ./exercise` |
+| 07 | `g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined exercise.cpp -o exercise && ./exercise` |
 
 **Write-code and find-the-bug exercises** print one line per check, `PASS` or `FAIL`.
 Keep editing until every line says `PASS`. If the program stops with an
@@ -48,5 +48,5 @@ To run the reference solution, use the same command with `solution.c` (or
 `solution.cpp`):
 
 ```sh
-gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
 ```

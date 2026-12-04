@@ -12,7 +12,7 @@
  * The second section asks which atomic sizes the CPU can update without a hidden lock.
  *
  * Build and run:
- *   g++ -std=c++20 -Wall -Wextra -g -pthread cas_and_lock_freedom.cpp -o cas_and_lock_freedom && ./cas_and_lock_freedom
+ *   g++ -std=c++20 -Wall -Wextra -g cas_and_lock_freedom.cpp -o cas_and_lock_freedom && ./cas_and_lock_freedom
  */
 #include <atomic>
 #include <climits>
@@ -21,24 +21,26 @@
 #include <thread>
 #include <vector>
 
+using namespace std;
+
 // Raise `a` to at least `v`. There is no fetch_max in C++20, so build it from CAS.
-static void atomic_max(std::atomic<int>& a, int v) {
-    int cur = a.load(std::memory_order_relaxed);
+static void atomic_max(atomic<int>& a, int v) {
+    int cur = a.load(memory_order_relaxed);
     // compare_exchange_weak may fail even when nobody wrote (LDREX/STREX on ARM can lose its
     // reservation); the loop absorbs that. On failure it stores the current value into cur.
-    while (cur < v && !a.compare_exchange_weak(cur, v, std::memory_order_relaxed)) {
+    while (cur < v && !a.compare_exchange_weak(cur, v, memory_order_relaxed)) {
     }
 }
 
 struct Big {
-    std::uint64_t a, b, c; // 24 bytes: wider than any single atomic instruction on x86-64
+    uint64_t a, b, c; // 24 bytes: wider than any single atomic instruction on x86-64
 };
 
 int main() {
-    std::printf("--- 1. A CAS loop computes a shared maximum ---\n");
-    std::atomic<int> peak{INT_MIN};
+    printf("--- 1. A CAS loop computes a shared maximum ---\n");
+    atomic<int> peak{INT_MIN};
     {
-        std::vector<std::jthread> ts;
+        vector<jthread> ts;
         for (int t = 0; t < 4; ++t) {
             ts.emplace_back([&peak, t] {
                 for (int i = 0; i < 50000; ++i) {
@@ -47,18 +49,18 @@ int main() {
             });
         }
     }
-    std::printf("peak = %d  (the largest value any thread offered: 100002)\n", peak.load());
+    printf("peak = %d  (the largest value any thread offered: 100002)\n", peak.load());
 
-    std::printf("\n--- 2. Which atomics are lock-free on this target? ---\n");
-    std::printf("std::atomic<int>     : %s\n",
-                std::atomic<int>::is_always_lock_free ? "lock-free" : "uses a lock");
-    std::printf("std::atomic<int64_t> : %s  (on a 32-bit MCU this can differ)\n",
-                std::atomic<std::int64_t>::is_always_lock_free ? "lock-free" : "uses a lock");
-    std::printf("std::atomic<void *>  : %s\n",
-                std::atomic<void *>::is_always_lock_free ? "lock-free" : "uses a lock");
-    std::printf("std::atomic<Big>     : %s  (24 bytes: a hidden lock in libatomic,\n",
-                std::atomic<Big>::is_always_lock_free ? "lock-free" : "uses a lock");
-    std::printf("  never safe inside an ISR)\n");
+    printf("\n--- 2. Which atomics are lock-free on this target? ---\n");
+    printf("std::atomic<int>     : %s\n",
+           atomic<int>::is_always_lock_free ? "lock-free" : "uses a lock");
+    printf("std::atomic<int64_t> : %s  (on a 32-bit MCU this can differ)\n",
+           atomic<int64_t>::is_always_lock_free ? "lock-free" : "uses a lock");
+    printf("std::atomic<void *>  : %s\n",
+           atomic<void *>::is_always_lock_free ? "lock-free" : "uses a lock");
+    printf("std::atomic<Big>     : %s  (24 bytes: a hidden lock in libatomic,\n",
+           atomic<Big>::is_always_lock_free ? "lock-free" : "uses a lock");
+    printf("  never safe inside an ISR)\n");
     return 0;
 }
 

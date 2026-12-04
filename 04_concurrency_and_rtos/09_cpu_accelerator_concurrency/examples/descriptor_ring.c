@@ -15,11 +15,9 @@
  * same protocol.
  *
  * Build and run:
- *   gcc -std=c17 -Wall -Wextra -g -pthread descriptor_ring.c -o descriptor_ring && ./descriptor_ring
+ *   gcc -std=c17 -Wall -Wextra -g descriptor_ring.c -o descriptor_ring && ./descriptor_ring
  */
-#define _POSIX_C_SOURCE 200809L
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -38,13 +36,13 @@ typedef struct {
 static desc_t s_ring[RING];
 static atomic_bool s_stop;
 
-static void *device(void *arg) {
+static int device(void *arg) {
     (void)arg;
     unsigned i = 0;
     while (!atomic_load_explicit(&s_stop, memory_order_relaxed)) {
         desc_t *d = &s_ring[i % RING];
         if (atomic_load_explicit(&d->own, memory_order_acquire) != OWN_DEV) {
-            sched_yield(); /* nothing queued: a real engine idles until the doorbell */
+            thrd_yield(); /* nothing queued: a real engine idles until the doorbell */
             continue;
         }
         uint32_t sum = 0;
@@ -55,7 +53,7 @@ static void *device(void *arg) {
         atomic_store_explicit(&d->own, OWN_CPU, memory_order_release);
         i++;
     }
-    return NULL;
+    return 0;
 }
 
 static uint32_t expected(unsigned job) {
@@ -68,9 +66,9 @@ static uint32_t expected(unsigned job) {
 
 int main(void) {
     printf("--- 1. 2000 jobs flow through an 8-entry ring ---\n");
-    pthread_t dev;
-    if (pthread_create(&dev, NULL, device, NULL) != 0) {
-        printf("pthread_create failed\n");
+    thrd_t dev;
+    if (thrd_create(&dev, device, NULL) != thrd_success) {
+        printf("thrd_create failed\n");
         return 1;
     }
     unsigned submitted = 0;
@@ -95,11 +93,11 @@ int main(void) {
             }
             reaped++;
         } else {
-            sched_yield();
+            thrd_yield();
         }
     }
     atomic_store(&s_stop, true);
-    pthread_join(dev, NULL);
+    thrd_join(dev, NULL);
     printf("reaped %u jobs, %u wrong results  (each result read after own == CPU)\n", reaped,
            wrong);
 

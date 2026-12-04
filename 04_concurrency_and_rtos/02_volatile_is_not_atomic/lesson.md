@@ -42,9 +42,10 @@ Two consequences on 32-bit MCUs:
 ## 3. Core concepts
 
 ### 3.1 The lost update, measured
-[examples/demo_ub_volatile_lost_updates.c](examples/demo_ub_volatile_lost_updates.c): two
+[examples/demo_ub_volatile_lost_updates.cpp](examples/demo_ub_volatile_lost_updates.cpp): two
 threads, a `volatile` counter, 400,000 increments. A typical run here keeps about 235,000.
-ThreadSanitizer reports `data race` every time, even on lucky runs.
+ThreadSanitizer reports `data race` every time, even on lucky runs. (The demo is C++ because
+ThreadSanitizer does not work with C11 `<threads.h>` on GCC 11 and Clang 14.)
 
 ### 3.2 The fixes, in order of preference
 
@@ -156,7 +157,7 @@ topic) express the ordering, compile to plain loads and stores on single-core Co
 |---|---|---|---|
 | 01 | warm-up | implement | [Atomic event counter with read-and-clear](exercises/01_warmup_atomic_hit_counter/exercise.c) |
 | 02 | warm-up | quiz | [What does volatile guarantee?](exercises/02_warmup_volatile_quiz/exercise.c) |
-| 03 | core | find the bug | [Publishing data with a volatile flag](exercises/03_core_find_bug_ready_flag/exercise.c) |
+| 03 | core | find the bug (C++) | [Publishing data with a volatile flag](exercises/03_core_find_bug_ready_flag/exercise.cpp) |
 | 04 | core | implement | [Read a 64-bit timer via two 32-bit registers](exercises/04_core_read_64bit_timer/exercise.c) |
 | 05 | core | implement | [Share a counter with an ISR: the critical section](exercises/05_core_isr_event_counter_critical_section/exercise.c) |
 | 06 | interview | find the bug | [An LED that switches the motor off](exercises/06_interview_find_bug_gpio_rmw_race/exercise.c) |

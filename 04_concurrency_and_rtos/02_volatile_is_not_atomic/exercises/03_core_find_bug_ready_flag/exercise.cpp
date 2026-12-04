@@ -1,58 +1,65 @@
 /*
  * Exercise 03 - core (15-20 min) - Find the bug: publishing data with a volatile flag
  *
- * A sensor thread fills a sample struct and sets a volatile bool full flag. The control thread
- * spins on the flag, copies the sample and clears the flag. It "works" on x86 at -O0. On a
- * dual-core ARM (or with a different optimiser), the consumer sometimes reads a half-written
- * sample, and TSan reports data races on both the sample and the flag.
+ * A sensor thread fills a sample struct and sets a volatile bool "full" flag. The control
+ * thread spins on the flag, copies the sample and clears the flag. On x86 it seems to work. On
+ * a dual-core ARM (or with a different optimiser), the consumer sometimes reads a half-written
+ * sample.
  *
- *     typedef struct { int32_t x, y, z; uint32_t seq; } sample_t;
+ *     struct Sample { int32_t x, y, z; uint32_t seq; };
  *     // producer: waits until the slot is empty, then fills it
- *     void mailbox_publish(const sample_t *s);
+ *     void mailbox_publish(const Sample &s);
  *     // consumer: true (and the sample) if one was waiting
- *     bool mailbox_take(sample_t *out);
+ *     bool mailbox_take(Sample &out);
  *
- * Fix exercise.c with C11 atomics. Run it with --preset tsan.
+ * x86 hides this bug: its hardware keeps stores in order, so the checks pass even with the
+ * bug. ThreadSanitizer (-fsanitize=thread) sees it on any machine: it reports a data race on
+ * the sample and on the flag. This exercise is in C++ because ThreadSanitizer does not work
+ * with C11 <threads.h> on GCC 11 and Clang 14. std::atomic works like C11 _Atomic: load and
+ * store take the same memory_order values.
+ *
+ * Fix exercise.cpp with std::atomic.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=thread exercise.cpp -o exercise && setarch -R ./exercise
  *
- *   You are done when every line says PASS. Then compare with solution.c.
- *   Stuck? Hints are at the bottom of this file.
+ *   (setarch -R turns off address randomisation for this run. Linux 6.x randomises more than
+ *   ThreadSanitizer can handle.)
+ *
+ *   You are done when every line says PASS and ThreadSanitizer prints no WARNING.
+ *   Then compare with solution.cpp. Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
+#include <atomic>
+#include <cstdint>
+#include <cstdio>
+#include <thread>
 
-#include <pthread.h>
-#include <sched.h>
-#include <stdatomic.h>
-#include <stdbool.h>
-#include <stdint.h>
-#include <stdio.h>
+using namespace std;
 
-typedef struct {
+struct Sample {
     int32_t x, y, z;
     uint32_t seq;
-} sample_t;
+};
 
 /* ===================== YOUR CODE ===================== */
 
-static sample_t s_slot;
+static Sample s_slot;
 static volatile bool s_full;
 
-void mailbox_publish(const sample_t *s) {
+void mailbox_publish(const Sample &s) {
     while (s_full) {
-        sched_yield(); /* wait for the consumer to empty the slot */
+        this_thread::yield(); // wait for the consumer to empty the slot
     }
-    s_slot = *s;
+    s_slot = s;
     s_full = true;
 }
 
-bool mailbox_take(sample_t *out) {
+bool mailbox_take(Sample &out) {
     if (!s_full) {
         return false;
     }
-    *out = s_slot;
+    out = s_slot;
     s_full = false;
     return true;
 }
@@ -76,37 +83,35 @@ static void run(const char *name, void (*test)(void)) {
     printf("%s  %s\n", failures == before ? "PASS" : "FAIL", name);
 }
 
-enum { N = 20000 };
+constexpr uint32_t N = 20000;
 
-static void *producer(void *arg) {
-    (void)arg;
+static void producer() {
     for (uint32_t i = 1; i <= N; i++) {
-        const sample_t s = {(int32_t)i, 2 * (int32_t)i, -3 * (int32_t)i, i};
-        mailbox_publish(&s);
+        const int32_t v = static_cast<int32_t>(i);
+        const Sample s = {v, 2 * v, -3 * v, i};
+        mailbox_publish(s);
     }
-    return NULL;
 }
 
 static void test_every_sample_whole_and_in_order(void) {
-    pthread_t t;
-    pthread_create(&t, NULL, producer, NULL);
+    thread t(producer);
     uint32_t expect = 1;
     int torn = 0;
     int out_of_order = 0;
     while (expect <= N) {
-        sample_t s;
-        if (mailbox_take(&s)) {
-            const int32_t q = (int32_t)s.seq;
+        Sample s;
+        if (mailbox_take(s)) {
+            const int32_t q = static_cast<int32_t>(s.seq);
             torn += (s.x != q || s.y != 2 * q || s.z != -3 * q);
             out_of_order += (s.seq != expect);
             expect++;
         } else {
-            sched_yield();
+            this_thread::yield();
         }
     }
-    pthread_join(t, NULL);
-    check_eq((uintmax_t)torn, 0, __LINE__);
-    check_eq((uintmax_t)out_of_order, 0, __LINE__);
+    t.join();
+    check_eq(static_cast<uintmax_t>(torn), 0, __LINE__);
+    check_eq(static_cast<uintmax_t>(out_of_order), 0, __LINE__);
 }
 
 int main(void) {
@@ -119,10 +124,10 @@ int main(void) {
 /*
  * HINTS (read one at a time)
  *
- * 1. volatile stops the compiler caching full, but it doesn't order the writes to the sample
+ * 1. volatile stops the compiler caching s_full, but it doesn't order the writes to the sample
  *    before the write to the flag, for the compiler or for the CPU.
  *
- * 2. Make the flag an atomic_bool. The producer stores true with memory_order_release, after
+ * 2. Make the flag an atomic<bool>. The producer stores true with memory_order_release, after
  *    writing the data. The consumer loads it with memory_order_acquire, before reading the data.
  *
  * 3. The consumer's "slot is free again" store is also a release, and the producer's
@@ -135,4 +140,6 @@ int main(void) {
  *   - On a single-core Cortex-M with an ISR as the producer, is volatile plus a compiler barrier
  *     enough? (Practically yes, since one core sees its own stores in order. Atomics express the
  *     intent portably and cost nothing extra there.)
+ *   - Write the fix in C: atomic_bool, atomic_store_explicit and atomic_load_explicit take the
+ *     same memory orders.
  */

@@ -31,7 +31,7 @@ Between two threads, release/acquire atomics implement the hand-off. Between a C
 the same protocol becomes a barrier (DMB/DSB, [03/09](../../03_memory_deep_dive/09_memory_barriers/lesson.md))
 plus cache maintenance on a non-coherent system ([03/08](../../03_memory_deep_dive/08_caches/lesson.md)).
 The examples and exercises here model the device as a thread or a step function, so the protocol
-can be tested with ThreadSanitizer on a host.
+can be tested on a host.
 
 ## 3. Core concepts
 

@@ -18,7 +18,7 @@
  *   - Builds with -fno-exceptions -fno-rtti, and must be TSan-clean.
  *
  * BUILD AND RUN
- *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.cpp -o exercise && ./exercise
+ *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined exercise.cpp -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.cpp.
  *   Stuck? Hints are at the bottom of this file.
@@ -32,6 +32,8 @@
 #include <thread>
 #include <vector>
 
+using namespace std;
+
 class Logger {
 public:
     static Logger& instance();
@@ -44,15 +46,15 @@ public:
 
 private:
     Logger();
-    mutable std::mutex mutex_;
-    std::array<int, 64> ring_{};
+    mutable mutex mutex_;
+    array<int, 64> ring_{};
     int count_ = 0;
 };
 
 /* ===================== YOUR CODE ===================== */
 
 namespace {
-std::atomic<int> g_constructions{0};
+atomic<int> g_constructions{0};
 }
 
 Logger::Logger() { ++g_constructions; }
@@ -102,7 +104,7 @@ static void run(const char *name, void (*test)(void)) {
 }
 
 static void test_one_instance_across_threads(void) {
-    std::vector<std::thread> threads;
+    vector<thread> threads;
     Logger* seen[8] = {};
     for (int t = 0; t < 8; ++t) {
         threads.emplace_back([t, &seen] {
@@ -148,5 +150,5 @@ int main(void) {
  *   - Why are singletons often discouraged? (Hidden global state, hard to test, unclear
  *     initialisation order across translation units. Prefer dependency injection, see
  *     09_system_architecture.)
- *   - The C equivalent: pthread_once / C11 call_once.
+ *   - The C equivalent: C11 call_once.
  */

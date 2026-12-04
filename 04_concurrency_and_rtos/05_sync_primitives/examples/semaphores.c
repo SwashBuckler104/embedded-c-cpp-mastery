@@ -1,8 +1,8 @@
 /*
  * semaphores.c - a semaphore is a counter of permits with a wait-and-take operation
  *
- *   sem_wait:  while (count == 0) sleep;  count--     (also called take, P, down)
- *   sem_post:  count++;  wake one waiter               (also called give, V, up)
+ *   wait:  while (count == 0) sleep;  count--     (also called take, P, down)
+ *   post:  count++;  wake one waiter               (also called give, V, up)
  *
  * The same object does two different jobs:
  *
@@ -12,87 +12,137 @@
  *   | (DMA channels)    |           the one that waits: a semaphore has no owner,
  *   +-------------------+           unlike a mutex.
  *
+ * Standard C has no semaphore type, so this program builds one from a mutex, a condition
+ * variable and a counter. That is all a semaphore is inside. (An RTOS gives you one ready
+ * made: xSemaphoreCreateCounting in FreeRTOS, topic 07.)
+ *
  * Build and run:
- *   gcc -std=c17 -Wall -Wextra -g -pthread semaphores.c -o semaphores && ./semaphores
+ *   gcc -std=c17 -Wall -Wextra -g semaphores.c -o semaphores && ./semaphores
  */
-#define _POSIX_C_SOURCE 200809L
-#include <errno.h>
-#include <pthread.h>
-#include <semaphore.h>
 #include <stdatomic.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <threads.h>
+
+/* ---- a counting semaphore made from a mutex and a condition variable ---- */
+typedef struct {
+    mtx_t lock;
+    cnd_t changed; /* signalled whenever count goes up */
+    unsigned count;
+} semaphore_t;
+
+static void semaphore_init(semaphore_t *s, unsigned initial) {
+    mtx_init(&s->lock, mtx_plain);
+    cnd_init(&s->changed);
+    s->count = initial;
+}
+
+static void semaphore_destroy(semaphore_t *s) {
+    cnd_destroy(&s->changed);
+    mtx_destroy(&s->lock);
+}
+
+static void semaphore_wait(semaphore_t *s) {
+    mtx_lock(&s->lock);
+    while (s->count == 0) {
+        cnd_wait(&s->changed, &s->lock); /* no permit: sleep until a post */
+    }
+    s->count--;
+    mtx_unlock(&s->lock);
+}
+
+static bool semaphore_trywait(semaphore_t *s) {
+    mtx_lock(&s->lock);
+    const bool got = s->count > 0;
+    if (got) {
+        s->count--;
+    }
+    mtx_unlock(&s->lock);
+    return got;
+}
+
+static void semaphore_post(semaphore_t *s) {
+    mtx_lock(&s->lock);
+    s->count++;
+    cnd_signal(&s->changed); /* wake one waiter, if any */
+    mtx_unlock(&s->lock);
+}
+
+static unsigned semaphore_value(semaphore_t *s) {
+    mtx_lock(&s->lock);
+    const unsigned v = s->count;
+    mtx_unlock(&s->lock);
+    return v;
+}
 
 /* ---- counting: 2 DMA channels shared by 6 workers ---- */
 enum { CHANNELS = 2, WORKERS = 6, JOBS = 200 };
-static sem_t s_channels;
+static semaphore_t s_channels;
 static atomic_int s_in_use;
 static atomic_int s_max_in_use;
 
-static void *worker(void *arg) {
+static int worker(void *arg) {
     (void)arg;
     for (int j = 0; j < JOBS; j++) {
-        sem_wait(&s_channels); /* take a permit: blocks while both channels are busy */
+        semaphore_wait(&s_channels); /* take a permit: blocks while both channels are busy */
         const int now = atomic_fetch_add(&s_in_use, 1) + 1;
         int seen = atomic_load(&s_max_in_use);
         while (now > seen && !atomic_compare_exchange_weak(&s_max_in_use, &seen, now)) {
         }
         atomic_fetch_sub(&s_in_use, 1);
-        sem_post(&s_channels); /* give it back */
+        semaphore_post(&s_channels); /* give it back */
     }
-    return NULL;
+    return 0;
 }
 
 /* ---- signalling: "frame ready" from one thread to another ---- */
-static sem_t s_frame_ready;
+static semaphore_t s_frame_ready;
 static int32_t s_frame[4]; /* plain data: everything before the post is visible after wait */
 
-static void *camera(void *arg) {
+static int camera(void *arg) {
     (void)arg;
     for (int32_t i = 0; i < 4; i++) {
         s_frame[i] = 100 + i;
     }
-    sem_post(&s_frame_ready);
-    return NULL;
+    semaphore_post(&s_frame_ready);
+    return 0;
 }
 
 int main(void) {
     printf("--- 1. A counting semaphore limits how many use a resource ---\n");
-    sem_init(&s_channels, 0, CHANNELS);
-    pthread_t t[WORKERS];
+    semaphore_init(&s_channels, CHANNELS);
+    thrd_t t[WORKERS];
     for (int i = 0; i < WORKERS; i++) {
-        pthread_create(&t[i], NULL, worker, NULL);
+        thrd_create(&t[i], worker, NULL);
     }
     for (int i = 0; i < WORKERS; i++) {
-        pthread_join(t[i], NULL);
+        thrd_join(t[i], NULL);
     }
     const int max_in_use = atomic_load(&s_max_in_use);
     printf("most channels in use at once: at most %d? %s\n", CHANNELS,
            max_in_use <= CHANNELS ? "yes" : "NO");
-    int value = -1;
-    sem_getvalue(&s_channels, &value);
-    printf("permits left = %d  (every worker gave its permit back)\n", value);
-    sem_destroy(&s_channels);
+    printf("permits left = %u  (every worker gave its permit back)\n",
+           semaphore_value(&s_channels));
+    semaphore_destroy(&s_channels);
 
     printf("\n--- 2. A semaphore starting at 0 signals an event ---\n");
-    sem_init(&s_frame_ready, 0, 0); /* 0: "has not happened yet" */
-    pthread_t cam;
-    pthread_create(&cam, NULL, camera, NULL);
-    sem_wait(&s_frame_ready); /* posted by ANOTHER thread: fine for a semaphore */
+    semaphore_init(&s_frame_ready, 0); /* 0: "has not happened yet" */
+    thrd_t cam;
+    thrd_create(&cam, camera, NULL);
+    semaphore_wait(&s_frame_ready); /* posted by ANOTHER thread: fine for a semaphore */
     printf("s_frame[3] = %d  (written before the post, so visible after the wait)\n",
            s_frame[3]);
-    pthread_join(cam, NULL);
+    thrd_join(cam, NULL);
 
     printf("\n--- 3. A post with nobody waiting is remembered ---\n");
-    sem_post(&s_frame_ready);
-    const int first = sem_trywait(&s_frame_ready);
-    const int second = sem_trywait(&s_frame_ready);
-    const int err = errno;
-    printf("first trywait = %d  (the earlier post was counted; a condvar would forget it)\n",
-           first);
-    printf("second trywait = %d, errno %s  (no permit left)\n", second,
-           err == EAGAIN ? "EAGAIN" : "other");
-    sem_destroy(&s_frame_ready);
+    semaphore_post(&s_frame_ready);
+    const bool first = semaphore_trywait(&s_frame_ready);
+    const bool second = semaphore_trywait(&s_frame_ready);
+    printf("first trywait: %s  (the earlier post was counted; a condvar would forget it)\n",
+           first ? "got a permit" : "nothing");
+    printf("second trywait: %s  (no permit left)\n", second ? "got a permit" : "nothing");
+    semaphore_destroy(&s_frame_ready);
     return 0;
 }
 
@@ -106,6 +156,6 @@ int main(void) {
  *   s_frame[3] = 103  (written before the post, so visible after the wait)
  *
  *   --- 3. A post with nobody waiting is remembered ---
- *   first trywait = 0  (the earlier post was counted; a condvar would forget it)
- *   second trywait = -1, errno EAGAIN  (no permit left)
+ *   first trywait: got a permit  (the earlier post was counted; a condvar would forget it)
+ *   second trywait: nothing  (no permit left)
  */

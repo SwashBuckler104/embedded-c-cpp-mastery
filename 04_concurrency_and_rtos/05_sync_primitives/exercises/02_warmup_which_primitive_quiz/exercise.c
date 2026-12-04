@@ -26,7 +26,7 @@
  *       tasks with a spinlock. What should it use instead?
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   Fill in the answers[] array below, then build and run. Each answer prints
  *   PASS or FAIL. solution.c has the answers with explanations.

@@ -7,8 +7,8 @@
  *
  *     #define BQ_CAP 8
  *     typedef struct {
- *         pthread_mutex_t m;
- *         pthread_cond_t not_empty, not_full;
+ *         mtx_t m;
+ *         cnd_t not_empty, not_full;
  *         int32_t buf[BQ_CAP];
  *         size_t head, count;
  *         bool closed;
@@ -22,21 +22,19 @@
  *     void bq_close(bqueue_t *q);                // wakes every waiter
  *
  * RULES
- *   - while (!predicate) pthread_cond_wait(...). Never use if: spurious wakeups are allowed, and
+ *   - while (!predicate) cnd_wait(...). Never use if: spurious wakeups are allowed, and
  *     another thread may consume the item first.
  *   - After close, consumers still drain the remaining items before bq_pop returns false.
- *   - TSan-clean. Run with --preset tsan.
+ *   - No data races: every shared field is read and written under the mutex.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -44,8 +42,8 @@
 
 #define BQ_CAP 8
 typedef struct {
-    pthread_mutex_t m;
-    pthread_cond_t not_empty, not_full;
+    mtx_t m;
+    cnd_t not_empty, not_full;
     int32_t buf[BQ_CAP];
     size_t head, count;
     bool closed;
@@ -57,19 +55,19 @@ int bq_init(bqueue_t *q) {
     q->head = 0;
     q->count = 0;
     q->closed = false;
-    if (pthread_mutex_init(&q->m, NULL) != 0) {
+    if (mtx_init(&q->m, mtx_plain) != 0) {
         return -1;
     }
-    if (pthread_cond_init(&q->not_empty, NULL) != 0 || pthread_cond_init(&q->not_full, NULL) != 0) {
+    if (cnd_init(&q->not_empty) != 0 || cnd_init(&q->not_full) != 0) {
         return -1;
     }
     return 0;
 }
 
 void bq_destroy(bqueue_t *q) {
-    pthread_cond_destroy(&q->not_full);
-    pthread_cond_destroy(&q->not_empty);
-    pthread_mutex_destroy(&q->m);
+    cnd_destroy(&q->not_full);
+    cnd_destroy(&q->not_empty);
+    mtx_destroy(&q->m);
 }
 
 bool bq_push(bqueue_t *q, int32_t v) {
@@ -118,44 +116,44 @@ static bqueue_t s_q;
 static int64_t s_consumed_sum[CONSUMERS];
 static int64_t s_consumed_n[CONSUMERS];
 
-static void *producer(void *arg) {
+static int producer(void *arg) {
     const int32_t base = (int32_t)(intptr_t)arg * PER_PRODUCER;
     for (int32_t i = 1; i <= PER_PRODUCER; i++) {
         if (!bq_push(&s_q, base + i)) {
             break;
         }
     }
-    return NULL;
+    return 0;
 }
 
-static void *consumer(void *arg) {
+static int consumer(void *arg) {
     const intptr_t id = (intptr_t)arg;
     int32_t v;
     while (bq_pop(&s_q, &v)) {
         s_consumed_sum[id] += v;
         s_consumed_n[id]++;
     }
-    return NULL;
+    return 0;
 }
 
 static void test_every_item_delivered_exactly_once(void) {
     if (!check(bq_init(&s_q) == 0, __LINE__)) return;
-    pthread_t p[PRODUCERS];
-    pthread_t c[CONSUMERS];
+    thrd_t p[PRODUCERS];
+    thrd_t c[CONSUMERS];
     for (intptr_t i = 0; i < CONSUMERS; i++) {
-        pthread_create(&c[i], NULL, consumer, (void *)i);
+        thrd_create(&c[i], consumer, (void *)i);
     }
     for (intptr_t i = 0; i < PRODUCERS; i++) {
-        pthread_create(&p[i], NULL, producer, (void *)i);
+        thrd_create(&p[i], producer, (void *)i);
     }
     for (int i = 0; i < PRODUCERS; i++) {
-        pthread_join(p[i], NULL);
+        thrd_join(p[i], NULL);
     }
     bq_close(&s_q); /* consumers drain what is left, then exit */
     int64_t sum = 0;
     int64_t n = 0;
     for (int i = 0; i < CONSUMERS; i++) {
-        pthread_join(c[i], NULL);
+        thrd_join(c[i], NULL);
         sum += s_consumed_sum[i];
         n += s_consumed_n[i];
     }
@@ -167,12 +165,12 @@ static void test_every_item_delivered_exactly_once(void) {
 
 static void test_close_wakes_blocked_consumer_and_rejects_push(void) {
     if (!check(bq_init(&s_q) == 0, __LINE__)) return;
-    pthread_t c;
+    thrd_t c;
     s_consumed_n[0] = 0;
-    pthread_create(&c, NULL, consumer, (void *)(intptr_t)0); /* blocks on an empty queue */
+    thrd_create(&c, consumer, (void *)(intptr_t)0); /* blocks on an empty queue */
     check(bq_push(&s_q, 5), __LINE__);
     bq_close(&s_q);
-    pthread_join(c, NULL); /* must return, not hang */
+    thrd_join(c, NULL); /* must return, not hang */
     check_eq((uintmax_t)s_consumed_n[0], 1, __LINE__);
     check(!bq_push(&s_q, 6), __LINE__);
     bq_destroy(&s_q);

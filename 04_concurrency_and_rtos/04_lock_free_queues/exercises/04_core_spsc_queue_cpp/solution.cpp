@@ -2,7 +2,7 @@
  * Solution 04 - A generic SPSC queue in C++
  *
  * BUILD AND RUN
- *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.cpp -o solution && ./solution
+ *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined solution.cpp -o solution && ./solution
  */
 
 #include <array>
@@ -15,44 +15,46 @@
 #include <type_traits>
 #include <unistd.h>
 
+using namespace std;
+
 /* ===================== SOLUTION ===================== */
 
-template <typename T, std::size_t N>
+template <typename T, size_t N>
 class SpscQueue {
     static_assert(N >= 2 && (N & (N - 1)) == 0, "N must be a power of two");
-    static_assert(std::is_copy_assignable_v<T>, "T must be copy-assignable");
+    static_assert(is_copy_assignable_v<T>, "T must be copy-assignable");
 
 public:
     bool try_push(const T& v) {
-        const std::size_t head = head_.load(std::memory_order_relaxed);
-        if (head - tail_.load(std::memory_order_acquire) == N) {
+        const size_t head = head_.load(memory_order_relaxed);
+        if (head - tail_.load(memory_order_acquire) == N) {
             return false;
         }
         buf_[head & (N - 1)] = v;
-        head_.store(head + 1, std::memory_order_release);
+        head_.store(head + 1, memory_order_release);
         return true;
     }
 
-    std::optional<T> try_pop() {
-        const std::size_t tail = tail_.load(std::memory_order_relaxed);
-        if (tail == head_.load(std::memory_order_acquire)) {
-            return std::nullopt;
+    optional<T> try_pop() {
+        const size_t tail = tail_.load(memory_order_relaxed);
+        if (tail == head_.load(memory_order_acquire)) {
+            return nullopt;
         }
-        std::optional<T> v{buf_[tail & (N - 1)]};
-        tail_.store(tail + 1, std::memory_order_release);
+        optional<T> v{buf_[tail & (N - 1)]};
+        tail_.store(tail + 1, memory_order_release);
         return v;
     }
 
-    std::size_t size_approx() const {
-        return head_.load(std::memory_order_acquire) - tail_.load(std::memory_order_acquire);
+    size_t size_approx() const {
+        return head_.load(memory_order_acquire) - tail_.load(memory_order_acquire);
     }
 
-    static constexpr std::size_t capacity() { return N; }
+    static constexpr size_t capacity() { return N; }
 
 private:
-    std::array<T, N> buf_{};
-    alignas(64) std::atomic<std::size_t> head_{0};
-    alignas(64) std::atomic<std::size_t> tail_{0};
+    array<T, N> buf_{};
+    alignas(64) atomic<size_t> head_{0};
+    alignas(64) atomic<size_t> tail_{0};
 };
 
 /* ============ CHECKS (same as exercise.cpp) ============ */
@@ -86,8 +88,8 @@ static void run(const char *name, void (*test)(void)) {
 [[maybe_unused]] static const unsigned kWatchdog = alarm(30);
 
 struct Frame {
-    std::uint32_t seq;
-    std::uint32_t crc;
+    uint32_t seq;
+    uint32_t crc;
 };
 
 static void test_capacity_and_order(void) {
@@ -107,15 +109,15 @@ static void test_capacity_and_order(void) {
 
 static void test_concurrent_frames(void) {
     static SpscQueue<Frame, 128> q;
-    constexpr std::uint32_t kN = 300000;
-    std::thread prod([] {
-        for (std::uint32_t i = 1; i <= kN; ++i) {
+    constexpr uint32_t kN = 300000;
+    thread prod([] {
+        for (uint32_t i = 1; i <= kN; ++i) {
             while (!q.try_push(Frame{i, i ^ 0xA5A5A5A5u})) {
-                std::this_thread::yield();
+                this_thread::yield();
             }
         }
     });
-    std::uint32_t expect = 1;
+    uint32_t expect = 1;
     int bad = 0;
     while (expect <= kN) {
         if (auto f = q.try_pop()) {

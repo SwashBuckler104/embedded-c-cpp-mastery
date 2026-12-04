@@ -16,16 +16,13 @@
  * Implement them in exercise.c. The threaded check starts just before the wrap.
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -150,27 +147,27 @@ static uint32_t s_in[SLOTS], s_out[SLOTS];
 static atomic_uint s_doorbell; /* last fence the CPU submitted */
 static atomic_bool s_stop;
 
-static void *device(void *arg) {
+static int device(void *arg) {
     uint32_t next = (uint32_t)(uintptr_t)arg + 1u;
     while (!atomic_load(&s_stop)) {
         const uint32_t bell = atomic_load_explicit(&s_doorbell, memory_order_acquire);
         if (((bell - next) & 0x80000000u) != 0u) { /* next not submitted yet */
-            sched_yield();
+            thrd_yield();
             continue;
         }
         s_out[next % SLOTS] = s_in[next % SLOTS] * 3u + 1u;
         tl_signal(&s_t, next);
         next++;
     }
-    return NULL;
+    return 0;
 }
 
 static void test_device_thread_through_the_wrap(void) {
     const uint32_t start = 0xFFFFFFFFu - JOBS / 2u;
     tl_init(&s_t, start);
     atomic_store(&s_doorbell, start);
-    pthread_t dev;
-    pthread_create(&dev, NULL, device, (void *)(uintptr_t)start);
+    thrd_t dev;
+    thrd_create(&dev, device, (void *)(uintptr_t)start);
     unsigned wrong = 0, timeouts = 0;
     uint32_t oldest = start + 1u;
     for (unsigned j = 0; j < JOBS && timeouts == 0; j++) {
@@ -190,7 +187,7 @@ static void test_device_thread_through_the_wrap(void) {
         atomic_store_explicit(&s_doorbell, f, memory_order_release);
     }
     atomic_store(&s_stop, true);
-    pthread_join(dev, NULL);
+    thrd_join(dev, NULL);
     check_eq((uintmax_t)timeouts, 0u, __LINE__);
     check_eq((uintmax_t)wrong, 0u, __LINE__);
     check(tl_signaled(&s_t, start + 1u + JOBS / 2u), __LINE__); /* a fence past the wrap */

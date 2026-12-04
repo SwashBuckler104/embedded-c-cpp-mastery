@@ -179,7 +179,7 @@ A data race (unsynchronised conflicting accesses) is UB. Mutexes create happens-
 unlock and the next lock. Condition variables wait for a predicate under a mutex, always in a
 `while` loop (spurious and stolen wakeups). Deadlock needs mutual exclusion, hold-and-wait, no
 preemption and circular wait. Prevent it with a global lock order or `std::scoped_lock`, and never
-call callbacks while holding a lock. Lazy initialisation: `pthread_once`, or a C++ function-local
+call callbacks while holding a lock. Lazy initialisation: C11 `call_once`, or a C++ function-local
 `static`.
 - Lesson: [04/01 Threads, mutexes, condvars](../../04_concurrency_and_rtos/01_threads_mutexes_condvars/lesson.md)
 - Exercises: [C++ blocking queue](../../04_concurrency_and_rtos/01_threads_mutexes_condvars/exercises/07_interview_cpp_blocking_queue/exercise.cpp),
@@ -206,7 +206,7 @@ distinct from empty. The producer reads `tail` with acquire, writes the slot, th
 indices go on separate cache lines on multicore. For latest-value semantics use a triple buffer.
 For DMA, expose contiguous regions.
 - Lesson: [04/04 Lock-free queues](../../04_concurrency_and_rtos/04_lock_free_queues/lesson.md)
-- Exercises: [SPSC ordering find-the-bug](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/06_interview_find_bug_spsc_ordering/exercise.c),
+- Exercises: [SPSC ordering find-the-bug](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/06_interview_find_bug_spsc_ordering/exercise.cpp),
   [triple buffer](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/07_interview_triple_buffer/exercise.c),
   [SPSC queue in C11](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/03_core_spsc_queue_c11/exercise.c)
 

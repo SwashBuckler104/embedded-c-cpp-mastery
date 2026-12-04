@@ -1,19 +1,22 @@
 /*
- * pthread_basics.c - start threads, give each one its own work, collect results with join
+ * thread_basics.c - start threads, give each one its own work, collect results with join
  *
  * A thread is a second flow of execution inside the same program: same globals, same heap,
- * its own stack. pthread_create starts it; pthread_join waits for it to finish. Join is also
- * a synchronisation point: everything the thread wrote is visible to the caller once join
- * returns, so reading its results afterwards needs no lock.
+ * its own stack. C11 gives you threads in <threads.h>: thrd_create starts one, thrd_join
+ * waits for it to finish. Join is also a synchronisation point: everything the thread wrote
+ * is visible once thrd_join returns, so reading its results afterwards needs no lock.
+ *
+ *   main:      create -> create -> ... -> join(0) join(1) ... read results
+ *   thread 0:            [sum slice 0]
+ *   thread 1:                    [sum slice 1]
  *
  * Build and run:
- *   gcc -std=c17 -Wall -Wextra -g -pthread pthread_basics.c -o pthread_basics && ./pthread_basics
+ *   gcc -std=c17 -Wall -Wextra -g thread_basics.c -o thread_basics && ./thread_basics
  */
-#define _POSIX_C_SOURCE 200809L
-#include <pthread.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <threads.h>
 
 enum { N = 100000, THREADS = 4 };
 
@@ -26,21 +29,21 @@ typedef struct {
     int64_t sum; /* written only by the thread that owns this slice */
 } slice_t;
 
-static void *sum_slice(void *arg) {
+/* A thread function takes one void * and returns an int. */
+static int sum_slice(void *arg) {
     slice_t *s = arg; /* void * converts to slice_t * without a cast in C */
     int64_t acc = 0;
     for (size_t i = s->begin; i < s->end; i++) {
         acc += s_data[i];
     }
     s->sum = acc;
-    return NULL;
+    return 0;
 }
 
-/* A thread can also hand back a pointer through pthread_join's second argument. */
-static void *square(void *arg) {
-    int *x = arg;
-    *x = *x * *x; /* write the answer into the caller's variable */
-    return x;
+/* The int a thread returns comes back through thrd_join's second argument. */
+static int square(void *arg) {
+    const int x = *(const int *)arg;
+    return x * x;
 }
 
 int main(void) {
@@ -49,12 +52,12 @@ int main(void) {
     }
 
     printf("--- 1. Split the work, one slice per thread ---\n");
-    pthread_t tid[THREADS];
+    thrd_t tid[THREADS];
     slice_t work[THREADS];
     for (size_t t = 0; t < THREADS; t++) {
         work[t] = (slice_t){t * N / THREADS, (t + 1) * N / THREADS, 0};
-        if (pthread_create(&tid[t], NULL, sum_slice, &work[t]) != 0) {
-            printf("pthread_create failed\n");
+        if (thrd_create(&tid[t], sum_slice, &work[t]) != thrd_success) {
+            printf("thrd_create failed\n");
             return 1;
         }
     }
@@ -63,25 +66,24 @@ int main(void) {
     printf("\n--- 2. Join waits for each thread, then its result is visible ---\n");
     int64_t total = 0;
     for (size_t t = 0; t < THREADS; t++) {
-        pthread_join(tid[t], NULL); /* after this line work[t].sum is safe to read */
+        thrd_join(tid[t], NULL); /* after this line work[t].sum is safe to read */
         printf("slice %zu: [%zu, %zu) sum = %lld\n", t, work[t].begin, work[t].end,
                (long long)work[t].sum);
         total += work[t].sum;
     }
     printf("total = %lld  (10000 groups of 0..9, 45 each)\n", (long long)total);
 
-    printf("\n--- 3. A thread returns a pointer through join ---\n");
+    printf("\n--- 3. A thread returns an int through join ---\n");
     int x = 12;
-    pthread_t sq;
-    if (pthread_create(&sq, NULL, square, &x) != 0) {
-        printf("pthread_create failed\n");
+    thrd_t sq;
+    if (thrd_create(&sq, square, &x) != thrd_success) {
+        printf("thrd_create failed\n");
         return 1;
     }
-    void *ret = NULL;
-    pthread_join(sq, &ret);
-    printf("x = %d, returned pointer is &x: %s  (never return a pointer to the\n", x,
-           ret == &x ? "yes" : "no");
-    printf("  thread's own local variables: its stack is gone after it ends)\n");
+    int result = 0;
+    thrd_join(sq, &result);
+    printf("square(12) returned %d  (bigger results go in a struct, as in section 1)\n",
+           result);
     return 0;
 }
 
@@ -97,7 +99,6 @@ int main(void) {
  *   slice 3: [75000, 100000) sum = 112500
  *   total = 450000  (10000 groups of 0..9, 45 each)
  *
- *   --- 3. A thread returns a pointer through join ---
- *   x = 144, returned pointer is &x: yes  (never return a pointer to the
- *     thread's own local variables: its stack is gone after it ends)
+ *   --- 3. A thread returns an int through join ---
+ *   square(12) returned 144  (bigger results go in a struct, as in section 1)
  */

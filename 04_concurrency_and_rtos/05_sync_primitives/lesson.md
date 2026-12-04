@@ -40,9 +40,10 @@ priority inheritance, because the kernel must know whose priority to raise.
 A semaphore is a counter with an atomic wait-and-decrement ([examples/semaphores.c](examples/semaphores.c)).
 Initialised to N, it limits concurrency to N (DMA channels, buffer slots). Initialised to 0, it's
 a **signal**: an ISR or another thread posts, a task waits, and a post with nobody waiting is
-remembered. It's built from a mutex, a condition variable and a count (exercise 01). Because any
-thread may post, a semaphore has no owner, so don't use a binary semaphore as a mutex on an
-RTOS: you lose priority inheritance and recursive-lock detection
+remembered. Standard C has no semaphore type, so the example builds one from a mutex, a
+condition variable and a count, and so does exercise 01. C++20 has `std::counting_semaphore`.
+Because any thread may post, a semaphore has no owner, so don't use a binary semaphore as a
+mutex on an RTOS: you lose priority inheritance and recursive-lock detection
 ([07 FreeRTOS sync](../07_freertos_sync_and_ipc/lesson.md)).
 
 ### 3.2 Condition variables have no memory
@@ -57,15 +58,16 @@ reusable: N threads meet at the end of every phase. A barrier built by hand need
 belong to the next phase (exercise 03). C++20 provides `std::latch` and `std::barrier`; the
 barrier's completion function runs once per phase, before anyone is released, which is the
 natural place to combine per-thread results ([examples/cpp20_sync.cpp](examples/cpp20_sync.cpp),
-exercise 07). POSIX has `pthread_barrier_t`, which returns `PTHREAD_BARRIER_SERIAL_THREAD` to one
-thread per phase.
+exercise 07). Standard C has no barrier, so exercise 03 builds one from a mutex and a
+condition variable.
 
 ### 3.4 Read-write locks
 Many readers at once, or one writer ([examples/rwlock_config.c](examples/rwlock_config.c)). They
 pay off when reads are long and frequent and writes rare (a configuration table, a map); for short
 sections the extra bookkeeping makes them slower than a mutex. The policy matters: reader
 preference can starve writers forever under steady read load, writer preference can starve
-readers (exercise 04). `pthread_rwlock_t` and `std::shared_mutex` leave the policy to the
+readers (exercise 04). Standard C has no read-write lock, so the example builds one from a
+mutex and a condition variable. C++ has `std::shared_mutex`, which leaves the policy to the
 implementation.
 
 ### 3.5 Spinlocks
@@ -85,13 +87,13 @@ interrupts) while holding a spinlock, so the holder is never descheduled.
 |---|---|
 | binary semaphore used as a mutex on an RTOS | no priority inheritance: unbounded priority inversion |
 | condition variable without a predicate | lost wakeups (signal before wait) and phantom events (spurious wakeups) |
-| `if` instead of `while` around `pthread_cond_wait` | acting on a state that no longer holds |
+| `if` instead of `while` around `cnd_wait` | acting on a state that no longer holds |
 | barrier that waits for `count == N` instead of a generation change | deadlock on the second phase |
 | reader-preferring rwlock under constant read load | writers starve |
 | rwlock around a two-instruction section | slower than a mutex |
 | spinlock on a single core | the spinner burns its slice, or deadlocks against a lower-priority holder |
 | sleeping or blocking while holding a spinlock | every other core spins for the whole sleep |
-| locking a mutex or calling `printf` in a POSIX signal handler | not async-signal-safe: deadlock or corruption (`sem_post` is allowed) |
+| locking a mutex or calling `printf` in a signal handler | not async-signal-safe: deadlock or corruption (set a `volatile sig_atomic_t` flag instead) |
 | destroying a semaphore, barrier or mutex while a thread still waits on it | undefined behaviour |
 
 ## 5. MISRA / CERT lens
@@ -190,6 +192,6 @@ How to build, run and check them: [exercises/README.md](exercises/README.md).
   (test-and-set, back-off and queue locks) and on monitors and blocking synchronisation.
 - Anthony Williams, *C++ Concurrency in Action*, 2nd ed. (Manning, 2019): latches, barriers and
   `std::shared_mutex` in C++.
-- POSIX (The Open Group Base Specifications, free online): `sem_init`, `pthread_barrier_wait`,
-  `pthread_rwlock_rdlock`, and `pthread_cond_timedwait` (including the note on spurious wakeups).
+- cppreference.com, C "Concurrency support library" (free online): `<threads.h>`, including
+  `cnd_wait` and `cnd_timedwait` and their spurious wakeups.
 - SEI CERT, *C Coding Standard* (free online): the CON rules referenced above.

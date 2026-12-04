@@ -12,9 +12,9 @@ and run it from this folder.
 ## Build and run
 
 ```sh
-g++ -std=c++20 -Wall -Wextra -g -pthread cas_and_lock_freedom.cpp -o cas_and_lock_freedom && ./cas_and_lock_freedom
-gcc -std=c17 -Wall -Wextra -g -pthread message_passing.c -o message_passing && ./message_passing
-g++ -std=c++20 -Wall -Wextra -g -O2 -pthread store_buffering_litmus.cpp -o store_buffering_litmus && ./store_buffering_litmus
+g++ -std=c++20 -Wall -Wextra -g cas_and_lock_freedom.cpp -o cas_and_lock_freedom && ./cas_and_lock_freedom
+gcc -std=c17 -Wall -Wextra -g message_passing.c -o message_passing && ./message_passing
+g++ -std=c++20 -Wall -Wextra -g -O2 store_buffering_litmus.cpp -o store_buffering_litmus && ./store_buffering_litmus
 ```
 
 Files that end with an "Expected output" comment show what they print on a 64-bit Linux PC.

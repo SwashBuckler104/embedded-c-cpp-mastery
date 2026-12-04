@@ -26,7 +26,7 @@ Go into the exercise folder, then:
 
 ```sh
 cd 01_warmup_hyperperiod_utilisation
-gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
 ```
 
 A few exercises need a different command. It is also at the top of each file:
@@ -50,5 +50,5 @@ line, then run and compare. `solution.c` explains every answer.
 To run the reference solution, use the same command with `solution.c`:
 
 ```sh
-gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
 ```

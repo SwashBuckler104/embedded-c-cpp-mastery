@@ -23,7 +23,7 @@
  *     yourself.
  *
  * BUILD AND RUN
- *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.cpp -o exercise && ./exercise
+ *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined exercise.cpp -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.cpp.
  *   Stuck? Hints are at the bottom of this file.
@@ -39,19 +39,21 @@
 #include <type_traits>
 #include <unistd.h>
 
+using namespace std;
+
 /* ===================== YOUR CODE ===================== */
 
 // TODO: implement the SPSC queue (see the comment at the top).
-template <typename T, std::size_t N>
+template <typename T, size_t N>
 class SpscQueue {
 public:
     bool try_push(const T& v) {
         (void)v;
         return false;
     }
-    std::optional<T> try_pop() { return std::nullopt; }
-    std::size_t size_approx() const { return 0; }
-    static constexpr std::size_t capacity() { return N; }
+    optional<T> try_pop() { return nullopt; }
+    size_t size_approx() const { return 0; }
+    static constexpr size_t capacity() { return N; }
 };
 
 /* ============ CHECKS (no need to edit below) ============ */
@@ -85,8 +87,8 @@ static void run(const char *name, void (*test)(void)) {
 [[maybe_unused]] static const unsigned kWatchdog = alarm(30);
 
 struct Frame {
-    std::uint32_t seq;
-    std::uint32_t crc;
+    uint32_t seq;
+    uint32_t crc;
 };
 
 static void test_capacity_and_order(void) {
@@ -106,15 +108,15 @@ static void test_capacity_and_order(void) {
 
 static void test_concurrent_frames(void) {
     static SpscQueue<Frame, 128> q;
-    constexpr std::uint32_t kN = 300000;
-    std::thread prod([] {
-        for (std::uint32_t i = 1; i <= kN; ++i) {
+    constexpr uint32_t kN = 300000;
+    thread prod([] {
+        for (uint32_t i = 1; i <= kN; ++i) {
             while (!q.try_push(Frame{i, i ^ 0xA5A5A5A5u})) {
-                std::this_thread::yield();
+                this_thread::yield();
             }
         }
     });
-    std::uint32_t expect = 1;
+    uint32_t expect = 1;
     int bad = 0;
     while (expect <= kN) {
         if (auto f = q.try_pop()) {

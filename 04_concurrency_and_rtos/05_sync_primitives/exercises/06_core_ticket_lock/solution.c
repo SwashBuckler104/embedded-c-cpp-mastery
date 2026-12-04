@@ -2,13 +2,10 @@
  * Solution 06 - A fair spinlock: the ticket lock
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -32,7 +29,7 @@ void ticket_lock(ticket_lock_t *l) {
     /* Taking a ticket only needs atomicity: the ordering comes from the acquire load below. */
     const unsigned my = atomic_fetch_add_explicit(&l->next, 1u, memory_order_relaxed);
     while (atomic_load_explicit(&l->serving, memory_order_acquire) != my) {
-        sched_yield(); /* on bare metal: a WFE or pause hint */
+        thrd_yield(); /* on bare metal: a WFE or pause hint */
     }
 }
 
@@ -112,25 +109,25 @@ enum { THREADS = 4, ITERS = 20000 };
 static ticket_lock_t s_l;
 static long s_counter;
 
-static void *incrementer(void *arg) {
+static int incrementer(void *arg) {
     (void)arg;
     for (int i = 0; i < ITERS; i++) {
         ticket_lock(&s_l);
         s_counter++;
         ticket_unlock(&s_l);
     }
-    return NULL;
+    return 0;
 }
 
 static void test_mutual_exclusion(void) {
     ticket_init(&s_l);
     s_counter = 0;
-    pthread_t t[THREADS];
+    thrd_t t[THREADS];
     for (int i = 0; i < THREADS; i++) {
-        pthread_create(&t[i], NULL, incrementer, NULL);
+        thrd_create(&t[i], incrementer, NULL);
     }
     for (int i = 0; i < THREADS; i++) {
-        pthread_join(t[i], NULL);
+        thrd_join(t[i], NULL);
     }
     check_eq((uintmax_t)s_counter, (uintmax_t)((long)THREADS * ITERS), __LINE__);
 }
@@ -139,14 +136,14 @@ static void test_mutual_exclusion(void) {
 static int s_order[2];
 static int s_entered;
 
-static void *waiter(void *arg) {
+static int waiter(void *arg) {
     ticket_lock(&s_l);
     if (s_entered < 2) {
         s_order[s_entered] = (int)(intptr_t)arg;
     }
     s_entered++;
     ticket_unlock(&s_l);
-    return NULL;
+    return 0;
 }
 
 static bool wait_for_next(unsigned value) {
@@ -155,7 +152,7 @@ static bool wait_for_next(unsigned value) {
         if (atomic_load(&s_l.next) == value) {
             return true;
         }
-        nanosleep(&nap, NULL);
+        thrd_sleep(&nap, NULL);
     }
     return false;
 }
@@ -164,14 +161,14 @@ static void test_fifo_order(void) {
     ticket_init(&s_l);
     s_entered = 0;
     ticket_lock(&s_l); /* main holds it: ticket 0 */
-    pthread_t a, b;
-    pthread_create(&a, NULL, waiter, (void *)(intptr_t)1);
+    thrd_t a, b;
+    thrd_create(&a, waiter, (void *)(intptr_t)1);
     const bool a_queued = wait_for_next(2); /* A took ticket 1 */
-    pthread_create(&b, NULL, waiter, (void *)(intptr_t)2);
+    thrd_create(&b, waiter, (void *)(intptr_t)2);
     const bool b_queued = wait_for_next(3); /* B took ticket 2 */
     ticket_unlock(&s_l);
-    pthread_join(a, NULL);
-    pthread_join(b, NULL);
+    thrd_join(a, NULL);
+    thrd_join(b, NULL);
     check(a_queued, __LINE__);
     check(b_queued, __LINE__);
     check_eq((uintmax_t)s_entered, 2, __LINE__);

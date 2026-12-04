@@ -2,12 +2,10 @@
  * Solution 04 - A sequence lock for a pose estimate
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -83,14 +81,14 @@ enum { UPDATES = 300000 };
 static seqlock_pose_t s_pose;
 static atomic_bool s_stop;
 
-static void *estimator(void *arg) {
+static int estimator(void *arg) {
     (void)arg;
     for (uint32_t k = 1; k <= UPDATES; k++) {
         const pose_t p = {(int32_t)k, 2 * (int32_t)k, -(int32_t)k, k};
         pose_write(&s_pose, &p);
     }
     atomic_store(&s_stop, true);
-    return NULL;
+    return 0;
 }
 
 typedef struct {
@@ -99,7 +97,7 @@ typedef struct {
     uint32_t last;
 } reader_result_t;
 
-static void *controller(void *arg) {
+static int controller(void *arg) {
     reader_result_t *r = arg;
     uint32_t last = 0;
     while (!atomic_load(&s_stop)) {
@@ -111,21 +109,21 @@ static void *controller(void *arg) {
         last = p.stamp;
     }
     r->last = last;
-    return NULL;
+    return 0;
 }
 
 static void test_snapshots_are_consistent_and_monotonic(void) {
     seqlock_init(&s_pose);
     reader_result_t res[3] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}};
-    pthread_t w;
-    pthread_t r[3];
+    thrd_t w;
+    thrd_t r[3];
     for (int i = 0; i < 3; i++) {
-        pthread_create(&r[i], NULL, controller, &res[i]);
+        thrd_create(&r[i], controller, &res[i]);
     }
-    pthread_create(&w, NULL, estimator, NULL);
-    pthread_join(w, NULL);
+    thrd_create(&w, estimator, NULL);
+    thrd_join(w, NULL);
     for (int i = 0; i < 3; i++) {
-        pthread_join(r[i], NULL);
+        thrd_join(r[i], NULL);
         check_eq((uintmax_t)res[i].torn, 0, __LINE__);
         check_eq((uintmax_t)res[i].backwards, 0, __LINE__);
     }

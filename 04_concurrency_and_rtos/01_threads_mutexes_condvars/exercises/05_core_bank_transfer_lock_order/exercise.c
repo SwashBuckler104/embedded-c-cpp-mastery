@@ -7,7 +7,7 @@
  * forever for the other's: the textbook deadlock.
  *
  *     #define NUM_ACCOUNTS 8
- *     typedef struct { pthread_mutex_t lock; int64_t balance; } account_t;
+ *     typedef struct { mtx_t lock; int64_t balance; } account_t;
  *     extern account_t g_accounts[NUM_ACCOUNTS];
  *
  *     void accounts_init(int64_t initial_each);
@@ -18,20 +18,18 @@
  *
  * RULES
  *   - No global lock: transfers between unrelated accounts must proceed in parallel.
- *   - Deadlock-free for any mix of concurrent transfers. TSan's deadlock detector must report no
- *     lock-order inversion (run with --preset tsan).
+ *   - Deadlock-free for any mix of concurrent transfers: every thread takes the two locks in
+ *     the same global order.
  *   - from == to must not lock the same mutex twice (a default mutex would self-deadlock).
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -43,7 +41,7 @@
 
 #define NUM_ACCOUNTS 8
 typedef struct {
-    pthread_mutex_t lock;
+    mtx_t lock;
     int64_t balance;
 } account_t;
 extern account_t g_accounts[NUM_ACCOUNTS];
@@ -54,7 +52,7 @@ account_t g_accounts[NUM_ACCOUNTS];
 
 void accounts_init(int64_t initial_each) {
     for (size_t i = 0; i < NUM_ACCOUNTS; i++) {
-        pthread_mutex_init(&g_accounts[i].lock, NULL);
+        mtx_init(&g_accounts[i].lock, mtx_plain);
         g_accounts[i].balance = initial_each;
     }
 }
@@ -62,29 +60,29 @@ void accounts_init(int64_t initial_each) {
 bool transfer(size_t from, size_t to, int64_t amount) {
     /* TODO: deadlocks when two threads transfer in opposite directions,
      * and self-deadlocks when from == to. */
-    pthread_mutex_lock(&g_accounts[from].lock);
-    pthread_mutex_lock(&g_accounts[to].lock);
+    mtx_lock(&g_accounts[from].lock);
+    mtx_lock(&g_accounts[to].lock);
     bool ok = false;
     if (g_accounts[from].balance >= amount) {
         g_accounts[from].balance -= amount;
         g_accounts[to].balance += amount;
         ok = true;
     }
-    pthread_mutex_unlock(&g_accounts[to].lock);
-    pthread_mutex_unlock(&g_accounts[from].lock);
+    mtx_unlock(&g_accounts[to].lock);
+    mtx_unlock(&g_accounts[from].lock);
     return ok;
 }
 
 int64_t total_balance(void) {
     int64_t sum = 0;
     for (size_t i = 0; i < NUM_ACCOUNTS; i++) {
-        pthread_mutex_lock(&g_accounts[i].lock);
+        mtx_lock(&g_accounts[i].lock);
     }
     for (size_t i = 0; i < NUM_ACCOUNTS; i++) {
         sum += g_accounts[i].balance;
     }
     for (size_t i = NUM_ACCOUNTS; i-- > 0;) {
-        pthread_mutex_unlock(&g_accounts[i].lock);
+        mtx_unlock(&g_accounts[i].lock);
     }
     return sum;
 }
@@ -123,7 +121,7 @@ __attribute__((constructor)) static void arm_watchdog(void) { alarm(30); }
 static atomic_int s_finished;
 static atomic_int s_bad_total;
 
-static void *worker(void *arg) {
+static int worker(void *arg) {
     const unsigned seed0 = (unsigned)(uintptr_t)arg;
     unsigned seed = seed0;
     for (int i = 0; i < 20000; i++) {
@@ -136,15 +134,15 @@ static void *worker(void *arg) {
         }
     }
     atomic_fetch_add(&s_finished, 1);
-    return NULL;
+    return 0;
 }
 
 static void test_concurrent_transfers_finish_and_conserve_money(void) {
     accounts_init(1000);
     enum { T = 6 };
-    pthread_t t[T];
+    thrd_t t[T];
     for (uintptr_t i = 0; i < T; i++) {
-        pthread_create(&t[i], NULL, worker, (void *)(i + 1u));
+        thrd_create(&t[i], worker, (void *)(i + 1u));
     }
     /* Watchdog: a deadlocked run would otherwise hang the checks forever. */
     const struct timespec tick = {0, 10 * 1000 * 1000};
@@ -154,10 +152,10 @@ static void test_concurrent_transfers_finish_and_conserve_money(void) {
             fflush(stdout);
             _Exit(EXIT_FAILURE);
         }
-        nanosleep(&tick, NULL);
+        thrd_sleep(&tick, NULL);
     }
     for (int i = 0; i < T; i++) {
-        pthread_join(t[i], NULL);
+        thrd_join(t[i], NULL);
     }
     check_eq((uintmax_t)total_balance(), (uintmax_t)(NUM_ACCOUNTS * 1000), __LINE__);
     check(!atomic_load(&s_bad_total), __LINE__);
@@ -195,7 +193,7 @@ int main(void) {
  *
  * FOLLOW-UP QUESTIONS
  *   - The four Coffman conditions for deadlock. Which one does lock ordering break?
- *   - pthread_mutex_trylock with back-off: how does it avoid deadlock, and what new problem
+ *   - mtx_trylock with back-off: how does it avoid deadlock, and what new problem
  *     (livelock) can it cause?
  *   - In C++, std::scoped_lock(a, b) does this for you. How?
  */

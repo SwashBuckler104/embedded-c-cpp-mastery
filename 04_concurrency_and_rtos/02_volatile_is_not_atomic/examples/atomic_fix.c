@@ -9,32 +9,31 @@
  *   Cortex-M0       no such instructions: a library call that masks interrupts
  *
  * Build and run:
- *   gcc -std=c17 -Wall -Wextra -g -pthread atomic_fix.c -o atomic_fix && ./atomic_fix
+ *   gcc -std=c17 -Wall -Wextra -g atomic_fix.c -o atomic_fix && ./atomic_fix
  */
-#define _POSIX_C_SOURCE 200809L
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdio.h>
 
 static atomic_uint s_counter;
 
-static void *bump(void *arg) {
+static int bump(void *arg) {
     (void)arg;
     for (int i = 0; i < 200000; i++) {
         /* relaxed order: a pure counter publishes no other data, so no ordering is needed */
         atomic_fetch_add_explicit(&s_counter, 1u, memory_order_relaxed);
     }
-    return NULL;
+    return 0;
 }
 
 int main(void) {
     printf("--- 1. Two threads, 200000 increments each, nothing lost ---\n");
-    pthread_t a;
-    pthread_t b;
-    pthread_create(&a, NULL, bump, NULL);
-    pthread_create(&b, NULL, bump, NULL);
-    pthread_join(a, NULL);
-    pthread_join(b, NULL);
+    thrd_t a;
+    thrd_t b;
+    thrd_create(&a, bump, NULL);
+    thrd_create(&b, bump, NULL);
+    thrd_join(a, NULL);
+    thrd_join(b, NULL);
     const unsigned total = atomic_load(&s_counter);
     printf("counter = %u  (every read-modify-write was indivisible)\n", total);
 

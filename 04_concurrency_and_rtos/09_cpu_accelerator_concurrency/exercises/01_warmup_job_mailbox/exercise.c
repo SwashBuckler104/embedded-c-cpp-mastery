@@ -16,24 +16,21 @@
  *     void dev_complete(mailbox_t *m, uint32_t result);
  *
  * Implement them in exercise.c with explicit memory orders. The checks run the device as a
- * thread; ThreadSanitizer checks that arg and result (plain fields) are properly ordered by the
- * state transitions.
+ * thread. The state transitions must order the plain fields arg and result: release when
+ * handing the mailbox over, acquire when taking it.
  *
  * Follow-up: on real hardware the device isn't a thread, and the mailbox lives in memory shared
  * over a bus. What replaces the release store in cpu_submit, and what replaces the acquire load
  * in cpu_collect?
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -144,34 +141,34 @@ enum { JOBS = 20000 };
 static mailbox_t s_m;
 static atomic_bool s_stop;
 
-static void *device(void *arg) {
+static int device(void *arg) {
     (void)arg;
     uint32_t a[4];
     while (!atomic_load(&s_stop)) {
         if (dev_take(&s_m, a)) {
             dev_complete(&s_m, a[0] + a[1] + a[2] + a[3]);
         } else {
-            sched_yield();
+            thrd_yield();
         }
     }
-    return NULL;
+    return 0;
 }
 
 static void test_many_jobs_through_one_mailbox(void) {
     mb_init(&s_m);
-    pthread_t dev;
-    pthread_create(&dev, NULL, device, NULL);
+    thrd_t dev;
+    thrd_create(&dev, device, NULL);
     unsigned wrong = 0, done = 0;
     for (uint32_t j = 0; j < JOBS; j++) {
         const uint32_t a[4] = {j, j * 2u, j * 3u, 7u};
         unsigned spins = 0;
         while (!cpu_submit(&s_m, a) && ++spins < 2000000u) {
-            sched_yield();
+            thrd_yield();
         }
         uint32_t r = 0;
         spins = 0;
         while (!cpu_collect(&s_m, &r) && ++spins < 2000000u) {
-            sched_yield();
+            thrd_yield();
         }
         if (spins >= 2000000u) {
             break; /* a broken mailbox: fail instead of hanging */
@@ -182,7 +179,7 @@ static void test_many_jobs_through_one_mailbox(void) {
         done++;
     }
     atomic_store(&s_stop, true);
-    pthread_join(dev, NULL);
+    thrd_join(dev, NULL);
     check_eq((uintmax_t)done, (uintmax_t)((unsigned)JOBS), __LINE__);
     check_eq((uintmax_t)wrong, 0u, __LINE__);
 }

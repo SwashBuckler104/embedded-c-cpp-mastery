@@ -32,7 +32,7 @@ Tools that create **happens-before**:
 ```
  mutex:   T1: lock ... write x ... unlock ----> T2: lock ... read x ... unlock
                          (unlock synchronises-with the next lock of the same mutex)
- join:    T1 writes x, exits ------------------> main: pthread_join(T1); read x
+ join:    T1 writes x, exits ------------------> main: thrd_join(T1, NULL); read x
  condvar: always used WITH a mutex; it adds "sleep until signalled" on top
  atomics: release store ----------------------> acquire load  (next topics)
 ```
@@ -44,10 +44,24 @@ circular wait with a **global lock order**.
 ## 3. Core concepts
 
 ### 3.1 Creating and joining
-[examples/pthread_basics.c](examples/pthread_basics.c): give each thread its own struct and
-combine results after `pthread_join`, which needs no lock because join synchronises. C11 has
-`<threads.h>` (`thrd_create`, `mtx_lock`) with the same model, but POSIX threads remain the
-norm on embedded Linux.
+Standard C (C11) has threads in `<threads.h>`. A thread runs a function `int f(void *arg)`:
+
+```c
+thrd_t t;
+thrd_create(&t, sum_slice, &work[0]);     /* start: f runs with arg = &work[0] */
+...
+int result;
+thrd_join(t, &result);                    /* wait for it to finish; get its return value */
+```
+
+[examples/thread_basics.c](examples/thread_basics.c): give each thread its own struct and
+combine the results after `thrd_join`. That needs no lock, because join synchronises: all the
+thread's writes are visible after join returns. C++ has the same model in `std::thread`
+([examples/std_thread_basics.cpp](examples/std_thread_basics.cpp)).
+
+The C11 mutex and condition variable types, `mtx_t` and `cnd_t`, have no static initialiser.
+Set them up with `mtx_init(&m, mtx_plain)` and `cnd_init(&cv)` before any thread uses them,
+and destroy them at the end.
 
 ### 3.2 Mutexes: critical sections
 Lock, touch shared state, unlock. Keep the section short, never block (I/O, sleep) inside it,
@@ -59,21 +73,23 @@ so every return path unlocks ([examples/std_thread_basics.cpp](examples/std_thre
 [examples/condvar_handoff.c](examples/condvar_handoff.c):
 
 ```c
-pthread_mutex_lock(&m);
-while (!ready)                     /* WHILE: spurious wakeups, stolen wakeups */
-    pthread_cond_wait(&cv, &m);    /* atomically: unlock, sleep, relock on wake */
+mtx_lock(&m);
+while (!ready) {                   /* WHILE: spurious wakeups, stolen wakeups */
+    cnd_wait(&cv, &m);             /* atomically: unlock, sleep, relock on wake */
+}
 use(shared_state);
-pthread_mutex_unlock(&m);
+mtx_unlock(&m);
 ```
 
 The *predicate* (`ready`, `count > 0`) is shared state guarded by the mutex. The condition
-variable is only the doorbell. Use `broadcast` when several waiters may need to re-check (for
-example on shutdown), and `signal` when exactly one can proceed.
+variable is only the doorbell. Use `cnd_broadcast` when several waiters may need to re-check
+(for example on shutdown), and `cnd_signal` when exactly one can proceed.
 
 ### 3.4 Deadlock and how to prevent it
-[examples/demo_ub_lock_order_inversion.c](examples/demo_ub_lock_order_inversion.c): TSan
-reports `lock-order-inversion (potential deadlock)` from a run that didn't deadlock, because it
-records the lock-order graph. Prevention:
+[examples/demo_ub_lock_order_inversion.cpp](examples/demo_ub_lock_order_inversion.cpp):
+ThreadSanitizer (TSan) reports `lock-order-inversion (potential deadlock)` from a run that
+didn't deadlock, because it records the lock-order graph. The demo is C++ because TSan does
+not work with C11 `<threads.h>` on GCC 11 and Clang 14. Prevention:
 - one global lock order (by address, index or level), as in exercise 05
 - acquire all locks at once with a deadlock-avoiding primitive (`std::scoped_lock`)
 - never call unknown code (callbacks) while holding a lock
@@ -85,27 +101,28 @@ or priority scheduling. **Priority inversion**, its real-time cousin, is in
 
 ### 3.5 Races beyond "missing lock"
 - **Check-then-act**: the check and the action must be one critical section (exercise 04).
-- **Lazy initialisation**: use `pthread_once`, `call_once` or a C++ function-local `static`
-  (exercise 06).
+- **Lazy initialisation**: use C11 `call_once`, C++ `std::call_once` or a C++ function-local
+  `static` (exercise 06).
 - **Publishing a pointer** to a half-initialised object to another thread: needs release and
   acquire ordering (`03_atomics_and_memory_model`).
 
 ### 3.6 Embedded angles
 - On an MCU without an OS there are no threads, but ISRs preempt the main loop with the same
   hazards (`02_volatile_is_not_atomic`).
-- RTOS mutexes add priority inheritance. Linux `pthread` mutexes need
-  `PTHREAD_PRIO_INHERIT` for that, which real-time robot control threads should use.
+- RTOS mutexes add priority inheritance. Standard C11 mutexes have no such option. On
+  embedded Linux it is a POSIX mutex attribute (the priority-inherit protocol), and real-time
+  robot control threads should use it.
 - Never take a mutex in an ISR. Blocking is impossible there.
 
 ## 4. Pitfalls and UB
 
 | Mistake | Consequence | Caught by |
 |---|---|---|
-| Unprotected shared read-modify-write | lost updates, torn values, UB | TSan `data race` ([demo](examples/demo_ub_data_race.c)) |
+| Unprotected shared read-modify-write | lost updates, torn values, UB | TSan `data race` ([demo](examples/demo_ub_data_race.cpp)) |
 | `if` instead of `while` around `cond_wait` | proceeds on a spurious or stolen wakeup | review, rare test failures |
 | Signal without changing the predicate under the lock | lost wakeup, so a waiter sleeps forever | review |
 | Inconsistent lock order | deadlock under load | TSan `lock-order-inversion` |
-| Re-locking a non-recursive mutex | self-deadlock | TSan, `PTHREAD_MUTEX_ERRORCHECK` |
+| Re-locking a non-recursive mutex | self-deadlock | TSan, review |
 | Holding a lock while calling a callback | deadlock or long latency | review |
 | Reading two related fields under two separate lock/unlock pairs | inconsistent snapshot | tests, review |
 
@@ -130,7 +147,7 @@ or priority scheduling. **Priority inversion**, its real-time cousin, is in
    to the same location, at least one a write. That's UB in C/C++. Every data race is a race
    condition, but not every race condition is a data race.
    </details>
-2. **[CORE]** Why must `pthread_cond_wait` be called in a loop?
+2. **[CORE]** Why must `cnd_wait` (or `std::condition_variable::wait`) be called in a loop?
    <details><summary>Answer</summary>
 
    Spurious wakeups are permitted, and another thread may consume the state between the signal
@@ -161,7 +178,7 @@ or priority scheduling. **Priority inversion**, its real-time cousin, is in
 6. **[CORE]** How do you make a lazy singleton thread-safe in C and in C++?
    <details><summary>Answer</summary>
 
-   C: `pthread_once`/`call_once`, or initialise before starting threads. C++11: a function-local
+   C: C11 `call_once`, or initialise before starting threads. C++11: a function-local
    `static` is initialised exactly once, thread-safely. Embedded builds with
    `-fno-threadsafe-statics` lose that guarantee, so initialise during single-threaded start-up.
    </details>
@@ -176,7 +193,7 @@ or priority scheduling. **Priority inversion**, its real-time cousin, is in
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Parallel maximum with pthreads](exercises/01_warmup_parallel_max/exercise.c) |
+| 01 | warm-up | implement | [Parallel maximum with threads](exercises/01_warmup_parallel_max/exercise.c) |
 | 02 | warm-up | implement | [A mutex-protected statistics counter](exercises/02_warmup_locked_counter/exercise.c) |
 | 03 | core | implement | [Bounded blocking queue with condvars](exercises/03_core_bounded_blocking_queue/exercise.c) |
 | 04 | core | find the bug | [Check-then-act](exercises/04_core_find_bug_check_then_act/exercise.c) |

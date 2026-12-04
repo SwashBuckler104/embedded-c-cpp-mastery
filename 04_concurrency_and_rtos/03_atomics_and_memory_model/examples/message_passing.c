@@ -14,11 +14,9 @@
  * On x86 this costs nothing extra (plain MOVs). On a multicore ARM it adds a DMB barrier.
  *
  * Build and run:
- *   gcc -std=c17 -Wall -Wextra -g -pthread message_passing.c -o message_passing && ./message_passing
+ *   gcc -std=c17 -Wall -Wextra -g message_passing.c -o message_passing && ./message_passing
  */
-#define _POSIX_C_SOURCE 200809L
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -28,25 +26,25 @@ static uint16_t s_block[BLOCK]; /* plain data, published by the flag */
 static atomic_int s_full;       /* 0 = empty (consumer gave it back), 1 = full */
 
 /* Stands in for a DMA-complete interrupt that fills the block over and over. */
-static void *producer(void *arg) {
+static int producer(void *arg) {
     (void)arg;
     for (int r = 1; r <= ROUNDS; r++) {
         while (atomic_load_explicit(&s_full, memory_order_acquire) != 0) {
-            sched_yield(); /* wait until the consumer hands the block back */
+            thrd_yield(); /* wait until the consumer hands the block back */
         }
         for (int i = 0; i < BLOCK; i++) {
             s_block[i] = (uint16_t)r;
         }
         atomic_store_explicit(&s_full, 1, memory_order_release); /* publish */
     }
-    return NULL;
+    return 0;
 }
 
 int main(void) {
     printf("--- 1. The consumer always sees a complete block ---\n");
-    pthread_t t;
-    if (pthread_create(&t, NULL, producer, NULL) != 0) {
-        printf("pthread_create failed\n");
+    thrd_t t;
+    if (thrd_create(&t, producer, NULL) != thrd_success) {
+        printf("thrd_create failed\n");
         return 1;
     }
     int torn = 0;
@@ -62,10 +60,10 @@ int main(void) {
             atomic_store_explicit(&s_full, 0, memory_order_release); /* hand the block back */
             r++;
         } else {
-            sched_yield();
+            thrd_yield();
         }
     }
-    pthread_join(t, NULL);
+    thrd_join(t, NULL);
     printf("%d rounds, torn blocks = %d  (acquire saw every store made before release)\n",
            ROUNDS, torn);
 

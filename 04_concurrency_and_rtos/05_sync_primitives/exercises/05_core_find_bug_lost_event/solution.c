@@ -2,13 +2,10 @@
  * Solution 05 - Find the bug: the completion event that gets lost
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <errno.h>
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -18,8 +15,8 @@
 /* An auto-reset event: event_set() wakes one waiter, or is remembered until the next wait if
  * nobody is waiting yet. Several sets before a wait collapse into one (like a binary semaphore). */
 typedef struct {
-    pthread_mutex_t m;
-    pthread_cond_t cv;
+    mtx_t m;
+    cnd_t cv;
     bool signalled;
 } event_t;
 
@@ -27,24 +24,24 @@ typedef struct {
 
 int event_init(event_t *e) {
     e->signalled = false;
-    if (pthread_mutex_init(&e->m, NULL) != 0) {
+    if (mtx_init(&e->m, mtx_plain) != 0) {
         return -1;
     }
-    if (pthread_cond_init(&e->cv, NULL) != 0) {
-        pthread_mutex_destroy(&e->m);
+    if (cnd_init(&e->cv) != 0) {
+        mtx_destroy(&e->m);
         return -1;
     }
     return 0;
 }
 
 void event_destroy(event_t *e) {
-    pthread_cond_destroy(&e->cv);
-    pthread_mutex_destroy(&e->m);
+    cnd_destroy(&e->cv);
+    mtx_destroy(&e->m);
 }
 
 static struct timespec deadline_after(uint32_t ms) {
     struct timespec t;
-    clock_gettime(CLOCK_REALTIME, &t);
+    timespec_get(&t, TIME_UTC);
     t.tv_sec += (time_t)(ms / 1000u);
     t.tv_nsec += (long)(ms % 1000u) * 1000000L;
     if (t.tv_nsec >= 1000000000L) {
@@ -57,26 +54,26 @@ static struct timespec deadline_after(uint32_t ms) {
 /* Bug 1 fixed: a condition variable has no memory. The state (signalled) is what's remembered;
  * the signal only wakes whoever is already waiting for that state to change. */
 void event_set(event_t *e) {
-    pthread_mutex_lock(&e->m);
+    mtx_lock(&e->m);
     e->signalled = true;
-    pthread_mutex_unlock(&e->m);
-    pthread_cond_signal(&e->cv);
+    mtx_unlock(&e->m);
+    cnd_signal(&e->cv);
 }
 
 /* Waits until the event is set or `timeout_ms` passes. Returns true (and clears the event) if it
  * was set, false on timeout. */
 bool event_wait_for(event_t *e, uint32_t timeout_ms) {
     const struct timespec deadline = deadline_after(timeout_ms);
-    pthread_mutex_lock(&e->m);
+    mtx_lock(&e->m);
     /* Bug 2 fixed: wait in a loop on the predicate. A wakeup without the state set (spurious,
      * or another waiter consumed it first) goes back to waiting until the deadline. */
     int rc = 0;
-    while (!e->signalled && rc != ETIMEDOUT) {
-        rc = pthread_cond_timedwait(&e->cv, &e->m, &deadline);
+    while (!e->signalled && rc != thrd_timedout) {
+        rc = cnd_timedwait(&e->cv, &e->m, &deadline);
     }
     const bool got = e->signalled;
     e->signalled = false; /* auto-reset: consume it */
-    pthread_mutex_unlock(&e->m);
+    mtx_unlock(&e->m);
     return got;
 }
 
@@ -138,7 +135,7 @@ enum { ROUNDS = 200 };
 static event_t s_req, s_ack;
 static atomic_int s_missed, s_stop;
 
-static void *responder(void *arg) {
+static int responder(void *arg) {
     (void)arg;
     for (int i = 0; i < ROUNDS && !atomic_load(&s_stop); i++) {
         if (!event_wait_for(&s_req, 500)) {
@@ -146,14 +143,14 @@ static void *responder(void *arg) {
         }
         event_set(&s_ack); /* may run before the other side waits for it */
     }
-    return NULL;
+    return 0;
 }
 
 static void test_ping_pong_never_misses(void) {
     if (!check(event_init(&s_req) == 0, __LINE__)) return;
     if (!check(event_init(&s_ack) == 0, __LINE__)) return;
-    pthread_t t;
-    pthread_create(&t, NULL, responder, NULL);
+    thrd_t t;
+    thrd_create(&t, responder, NULL);
     int missed_acks = 0;
     for (int i = 0; i < ROUNDS && missed_acks < 3; i++) {
         event_set(&s_req);
@@ -162,7 +159,7 @@ static void test_ping_pong_never_misses(void) {
         }
     }
     atomic_store(&s_stop, 1); /* a broken event: let the responder give up quickly */
-    pthread_join(t, NULL);
+    thrd_join(t, NULL);
     check_eq((uintmax_t)missed_acks, 0, __LINE__);
     check_eq((uintmax_t)atomic_load(&s_missed), 0, __LINE__);
     event_destroy(&s_req);

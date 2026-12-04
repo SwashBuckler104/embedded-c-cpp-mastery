@@ -2,13 +2,10 @@
  * Solution 02 - A test-and-set spinlock
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
-#include <sched.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -25,7 +22,7 @@ void spin_init(spinlock_t *l) { atomic_flag_clear_explicit(&l->flag, memory_orde
 void spin_lock(spinlock_t *l) {
     /* acquire: everything the previous owner wrote before unlocking is visible to us */
     while (atomic_flag_test_and_set_explicit(&l->flag, memory_order_acquire)) {
-        sched_yield();
+        thrd_yield();
     }
 }
 
@@ -68,24 +65,24 @@ static void run(const char *name, void (*test)(void)) {
 static spinlock_t s_lock;
 static uint64_t s_plain_counter; /* NOT atomic: only the spinlock protects it */
 
-static void *worker(void *arg) {
+static int worker(void *arg) {
     (void)arg;
     for (int i = 0; i < 50000; i++) {
         spin_lock(&s_lock);
         s_plain_counter++;
         spin_unlock(&s_lock);
     }
-    return NULL;
+    return 0;
 }
 
 static void test_mutual_exclusion_and_visibility(void) {
     spin_init(&s_lock);
-    pthread_t t[4];
+    thrd_t t[4];
     for (int i = 0; i < 4; i++) {
-        pthread_create(&t[i], NULL, worker, NULL);
+        thrd_create(&t[i], worker, NULL);
     }
     for (int i = 0; i < 4; i++) {
-        pthread_join(t[i], NULL);
+        thrd_join(t[i], NULL);
     }
     check_eq((uintmax_t)s_plain_counter, 200000u, __LINE__);
 }

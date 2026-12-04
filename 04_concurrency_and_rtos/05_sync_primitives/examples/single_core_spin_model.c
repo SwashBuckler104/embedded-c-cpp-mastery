@@ -29,7 +29,7 @@ typedef struct {
 
 /* Holder: owns the lock from step 0 and needs `cs` steps of work before releasing it; it has
  * `slice_left` steps left in its current slice. Spinner: needs the lock for 1 step of work.
- * `yield` makes the spinner give up the CPU after one failed attempt (sched_yield). */
+ * `yield` makes the spinner give up the CPU after one failed attempt (thrd_yield). */
 static result_t simulate(uint32_t cores, uint32_t cs, uint32_t slice_left, uint32_t slice,
                          bool yield) {
     result_t r = {0, 0};
