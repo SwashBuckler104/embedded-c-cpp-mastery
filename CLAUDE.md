@@ -13,7 +13,14 @@ no shared headers on the learner's path.
    its VM (see `tools/check_repo.sh`), so never write them, not even as a passing example.
 2. **C is C.** Embedded C lessons are `.c` files compiled as C17 with C idioms: `#define` or
    `static inline`, `<stdint.h>` types, `void *`, manual init/deinit, no C++ features. C++
-   lessons are `.cpp` (C++20, noting where C++17 differs).
+   lessons are `.cpp` (C++20, noting where C++17 differs). Threads in C are standard C11
+   `<threads.h>` (`thrd_create`, `mtx_lock`, `cnd_wait`, `call_once`): never `<pthread.h>`
+   or `<semaphore.h>`. Semaphores, barriers and rwlocks are built from `mtx_t` + `cnd_t`.
+   `mtx_t`/`cnd_t` have no static initialiser: init them in `main()` or an init function.
+   Only the FreeRTOS POSIX port (topics 06-07) uses `-pthread`.
+   Every `.cpp` file has `using namespace std;` after its includes, and code writes names
+   without the `std::` prefix (`vector<int>`, `printf`, `memory_order_release`). Comments and
+   strings may still say `std::` where it helps the reader.
 3. **Plain programs only.** No `TEST()` macros, no `CHECK_*`, no `emb_test.h`, no CMake for
    learners. Examples print what they demonstrate, with a short note on each line of output.
    Exercises check themselves with plain `printf` and `if`, printing `PASS`/`FAIL` lines (see
@@ -29,14 +36,20 @@ no shared headers on the learner's path.
    requires that warning instead of failing on it. For a warning name only Clang knows
    (`-Wunsequenced`), write `Expected warning (clang): -W<name>`.
 5. **Every claim is verified by code.** `tools/check_code.sh` builds every example, solution
-   and exercise stub with GCC and Clang, plain and with ASan+UBSan (module 04 also TSan). It
+   and exercise stub with GCC and Clang, plain and with ASan+UBSan (module 04 also TSan,
+   except for C files: TSan in GCC 11 and Clang 14 crashes with C11 `<threads.h>`). So race
+   demos, and exercises whose bug only TSan can show (memory ordering, invisible on x86), are
+   C++ `std::thread` files whose learner command is `g++ -std=c++20 -Wall -Wextra -g
+   -fsanitize=thread exercise.cpp -o exercise && setarch -R ./exercise`, and whose header
+   says "done when every line says PASS and ThreadSanitizer prints no WARNING". It
    runs examples and solutions and fails on a non-zero exit, a sanitizer report, or a line
    starting with `FAIL`. Deliberate UB or races go in `examples/demo_ub_<name>.c|cpp` with an
    `EMB-EXPECT(<sanitizer>): <regex>` marker; the checker verifies the sanitizer really
    reports it. A demo that no sanitizer catches (uninitialised read, unsequenced writes,
    strict aliasing) has no marker: its header names the tool that does, and the checker
-   only builds it. Extra flags a file needs (`-O0`, `-latomic`, ...) go in an
-   `EMB-EXTRA-FLAGS: <flags>` comment, and in the file's build command.
+   only builds it. Extra flags a file needs (`-O0`, `-lm`, `-latomic`, ...) go in an
+   `EMB-EXTRA-FLAGS: <flags>` comment, and in the file's build command. The checker adds no
+   flags of its own, so a missing `-lm` fails there just as it would for the learner.
 6. **Books are references, never sources to copy.** Write all explanations and exercises in
    your own words. Never quote MISRA/AUTOSAR rule text: describe the intent and name the rule
    area or category. Verify an edition and chapter before citing it. If you can't verify it,
