@@ -2,7 +2,7 @@
  * Solution 06 - Is this task set schedulable? Rate-monotonic analysis
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution -lm && ./solution
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution -lm && ./solution
  */
 
 #include <math.h>
@@ -10,6 +10,8 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+
+/* EMB-EXTRA-FLAGS: -lm */
 
 typedef struct {
     uint32_t period;

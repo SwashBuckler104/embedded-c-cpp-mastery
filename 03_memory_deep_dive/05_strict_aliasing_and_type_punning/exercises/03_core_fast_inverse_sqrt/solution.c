@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <string.h>
 
+/* EMB-EXTRA-FLAGS: -lm */
+
 /* ===================== SOLUTION ===================== */
 
 static uint32_t bits_of(float f) {

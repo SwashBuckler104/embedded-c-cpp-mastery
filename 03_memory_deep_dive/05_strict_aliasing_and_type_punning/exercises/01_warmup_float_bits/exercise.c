@@ -23,6 +23,8 @@
 #include <stdio.h>
 #include <string.h>
 
+/* EMB-EXTRA-FLAGS: -lm */
+
 /* ===================== YOUR CODE ===================== */
 
 uint32_t f32_to_bits(float f) {

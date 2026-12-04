@@ -34,6 +34,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+/* EMB-EXTRA-FLAGS: -lm */
+
 typedef enum { F32_ZERO, F32_SUBNORMAL, F32_NORMAL, F32_INFINITE, F32_NAN } f32_class_t;
 typedef struct {
     unsigned sign;

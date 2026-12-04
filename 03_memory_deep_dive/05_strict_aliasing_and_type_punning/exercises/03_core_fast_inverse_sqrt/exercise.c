@@ -35,6 +35,8 @@
 #include <stdio.h>
 #include <string.h>
 
+/* EMB-EXTRA-FLAGS: -lm */
+
 /* ===================== YOUR CODE ===================== */
 
 float fast_rsqrt(float x, int iterations) {

@@ -39,6 +39,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+/* EMB-EXTRA-FLAGS: -lm */
+
 /* sin(i * 90 / 64 degrees) in Q15, i = 0..64 (the last entry saturated to 32767). */
 static const int16_t kSinQuarter[65] = {
     0, 804, 1608, 2411, 3212, 4011, 4808, 5602,

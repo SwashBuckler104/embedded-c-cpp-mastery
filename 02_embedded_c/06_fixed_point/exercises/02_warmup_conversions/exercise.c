@@ -30,6 +30,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+/* EMB-EXTRA-FLAGS: -lm */
+
 /* ===================== YOUR CODE ===================== */
 
 /* TODO: these truncate and never saturate */

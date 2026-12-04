@@ -6,7 +6,8 @@
 #
 # A topic is a folder NN_module/NN_topic with a README.md. For every file:
 #   examples/*.c|cpp            strict build, GCC + Clang, plain + ASan/UBSan
-#                               (+ TSan in module 04), must run clean, exit 0,
+#                               (+ TSan in module 04, except C11 <threads.h>
+#                               programs), must run clean, exit 0,
 #                               and print no line starting with FAIL; if it
 #                               ends with an "Expected output" comment block,
 #                               stdout must match that block exactly
@@ -93,13 +94,21 @@ check_one() {
   done < <(sed -n 's/.*Expected warning (clang): \(-W[a-z0-9-]*\).*/\1/p' "$all")
   local flags
   flags="$(sed -n 's/.*EMB-EXTRA-FLAGS:[ ]*\(.*\)$/\1/p' "$all" | sed 's/[ ]*\*\/.*$//')"
-  [[ -n "$flags" ]] && read -r -a extra <<<"$flags"
-  local rtos=0
   local -a libs=()
+  if [[ -n "$flags" ]]; then
+    # Libraries (-lm, -latomic) go after the sources, as in the learner's command:
+    # the linker only pulls in what earlier files need.
+    local -a words=()
+    read -r -a words <<<"$flags"
+    for w in "${words[@]}"; do
+      if [[ $w == -l* ]]; then libs+=("$w"); else extra+=("$w"); fi
+    done
+  fi
+  local rtos=0
   if grep -q '#include "FreeRTOS.h"' "$all"; then
     rtos=1
     extra+=(-isystem "$RTOS/include")
-    libs=("$RTOS/libfreertos.a")
+    libs=("$RTOS/libfreertos.a" -pthread "${libs[@]}")   # the POSIX port runs each task on a pthread
   fi
 
   # Optional "Expected output" comment block at the end of an example: its
@@ -110,7 +119,11 @@ check_one() {
 
   local mod="${src:0:2}"
   local -a modes=(plain asan)
-  [[ "$mod" == 04 && $rtos -eq 0 ]] && modes+=(tsan)
+  # C11 <threads.h> programs never run under TSan: the TSan runtimes of GCC 11 and
+  # Clang 14 do not intercept thrd_create and crash in the new thread.
+  local c11threads=0
+  grep -q '#include <threads.h>' "$all" && c11threads=1
+  [[ "$mod" == 04 && $rtos -eq 0 && $c11threads -eq 0 ]] && modes+=(tsan)
 
   for comp in gcc clang; do
     if [[ $lang == cxx ]]; then cc=${comp/gcc/g++}; cc=${cc/clang/clang++}; else cc=$comp; fi
@@ -129,7 +142,7 @@ check_one() {
       fi
       local exe="$base.$comp.$mode" log="$base.$comp.$mode.log"
       if ! $cc "${std[@]}" "${STRICT[@]}" "${nowarn_cc[@]}" "${san[@]}" "${extra[@]}" \
-              "${srcs[@]}" "${libs[@]}" -o "$exe" -pthread -lm >"$log" 2>&1; then
+              "${srcs[@]}" "${libs[@]}" -o "$exe" >"$log" 2>&1; then
         echo "FAIL build [$comp $mode]: $src"; sed 's/^/    /' "$log" | head -20; fail=1; continue
       fi
       # Learner commands use gcc; Clang names some warnings differently.
@@ -170,7 +183,7 @@ check_one() {
       [[ $comp == clang && ${#nowarn_cc[@]} -gt 0 ]] && nowarn_cc+=(-Wno-unknown-warning-option)
       local log="$base.$comp.nosan.log"
       if ! $cc "${std[@]}" "${STRICT[@]}" "${nowarn_cc[@]}" -O0 "${extra[@]}" \
-              "${srcs[@]}" -o "$base.$comp.nosan" -pthread -lm >"$log" 2>&1; then
+              "${srcs[@]}" "${libs[@]}" -o "$base.$comp.nosan" >"$log" 2>&1; then
         echo "FAIL build [$comp]: $src"; sed 's/^/    /' "$log" | head -20; fail=1
       fi
     done
@@ -194,7 +207,7 @@ check_one() {
         # -O0, as in the learner's command: the optimiser may delete the very
         # UB a demo shows (Clang removes a malloc/free pair it can see through).
         if ! $cc "${std[@]}" "${STRICT[@]}" "${nowarn_cc[@]}" "${san[@]}" -O0 "${extra[@]}" \
-                "${srcs[@]}" -o "$exe" -pthread -lm >"$log" 2>&1; then
+                "${srcs[@]}" "${libs[@]}" -o "$exe" >"$log" 2>&1; then
           echo "FAIL build [$comp $want]: $src"; sed 's/^/    /' "$log" | head -20; fail=1; continue
         fi
         timeout 120 setarch -R "$exe" >"$exe.out" 2>&1

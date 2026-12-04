@@ -9,6 +9,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+/* EMB-EXTRA-FLAGS: -lm */
+
 /* ===================== SOLUTION ===================== */
 
 int16_t float_to_q15(float x) {

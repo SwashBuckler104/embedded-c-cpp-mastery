@@ -25,7 +25,7 @@
  *     bool rm_response_times(rt_task_t *t, size_t n, uint32_t *resp);
  *
  * BUILD AND RUN
- *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread exercise.c -o exercise -lm && ./exercise
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise -lm && ./exercise
  *
  *   You are done when every line says PASS. Then compare with solution.c.
  *   Stuck? Hints are at the bottom of this file.
@@ -36,6 +36,8 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+
+/* EMB-EXTRA-FLAGS: -lm */
 
 typedef struct {
     uint32_t period;

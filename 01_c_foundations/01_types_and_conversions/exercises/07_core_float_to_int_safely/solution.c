@@ -9,6 +9,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+/* EMB-EXTRA-FLAGS: -lm */
+
 typedef enum { CONV_OK, CONV_CLAMPED, CONV_NAN } conv_status_t;
 
 /* ===================== SOLUTION ===================== */

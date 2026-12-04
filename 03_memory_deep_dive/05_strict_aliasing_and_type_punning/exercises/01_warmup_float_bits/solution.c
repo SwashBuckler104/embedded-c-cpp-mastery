@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <string.h>
 
+/* EMB-EXTRA-FLAGS: -lm */
+
 /* ===================== SOLUTION ===================== */
 
 _Static_assert(sizeof(float) == sizeof(uint32_t), "binary32 float expected");
