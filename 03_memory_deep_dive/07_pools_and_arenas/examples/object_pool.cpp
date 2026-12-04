@@ -1,24 +1,29 @@
 /*
- * object_pool.cpp - the C++ version of a fixed-block pool: storage for N
- * objects reserved statically, objects constructed in place with placement
- * new and destroyed explicitly, and an RAII handle that returns the slot to
- * the pool automatically (like std::unique_ptr with a custom deleter).
- * No heap, O(1) create/destroy, exhaustion is a predictable nullptr.
+ * object_pool.cpp - a fixed-block object pool in C++: placement new, no heap
+ *
+ * Storage for N objects is reserved statically. create() constructs an
+ * object in a free slot with placement new; destroy() runs its destructor and
+ * puts the slot back on a free list. An RAII handle returns the slot
+ * automatically (like std::unique_ptr with a custom deleter).
+ * No heap, O(1) create and destroy, and running out is a predictable nullptr.
+ *
+ * Build and run:
+ *   g++ -std=c++20 -Wall -Wextra -g object_pool.cpp -o object_pool && ./object_pool
  */
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <new>
 #include <utility>
-
-#include "emb_test.h"
 
 template <typename T, std::size_t N>
 class ObjectPool {
 public:
     ObjectPool() {
         for (std::size_t i = 0; i < N; ++i) {
-            next_[i] = (i + 1 < N) ? static_cast<int>(i + 1) : -1; // thread the free list
+            // thread the free list through the slots: 0 -> 1 -> ... -> -1
+            next_[i] = (i + 1 < N) ? static_cast<int>(i + 1) : -1;
         }
     }
     ObjectPool(const ObjectPool&) = delete;
@@ -82,24 +87,53 @@ private:
     T* p_;
 };
 
-TEST(create_destroy_reuse) {
-    static ObjectPool<Message, 3> pool; // static: reserved in .bss at link time
-    Message* a = pool.create(std::uint8_t{1}, std::uint16_t{10});
-    Message* b = pool.create(std::uint8_t{2}, std::uint16_t{20});
-    Message* c = pool.create(std::uint8_t{3}, std::uint16_t{30});
-    CHECK(a && b && c);
-    CHECK(pool.create(std::uint8_t{4}, std::uint16_t{40}) == nullptr); // exhausted
-    CHECK_EQ(Message::live, 3);
+int main() {
+    // static: reserved in .bss at link time, no heap
+    static ObjectPool<Message, 3> pool;
+
+    std::printf("--- 1. Three slots: the fourth create fails ---\n");
+    Message *a = pool.create(std::uint8_t{1}, std::uint16_t{10});
+    Message *b = pool.create(std::uint8_t{2}, std::uint16_t{20});
+    Message *c = pool.create(std::uint8_t{3}, std::uint16_t{30});
+    Message *d = pool.create(std::uint8_t{4}, std::uint16_t{40});
+    std::printf("a, b, c created? %s\n", (a && b && c) ? "yes" : "no");
+    std::printf("fourth create returned %s  (exhausted: predictable, no crash)\n",
+                d == nullptr ? "nullptr" : "a pointer");
+    std::printf("live messages: %d\n", Message::live);
+
+    std::printf("\n--- 2. destroy() returns the slot; the next create reuses it ---\n");
     pool.destroy(b);
-    CHECK_EQ_PTR(pool.create(std::uint8_t{5}, std::uint16_t{50}), b); // LIFO slot reuse
+    Message *e = pool.create(std::uint8_t{5}, std::uint16_t{50});
+    std::printf("new message in b's old slot? %s  (the free list is LIFO)\n",
+                static_cast<void *>(e) == static_cast<void *>(b) ? "yes" : "no");
     pool.destroy(a);
-    pool.destroy(b);
+    pool.destroy(e);
     pool.destroy(c);
-    CHECK_EQ(Message::live, 0);
+    std::printf("live messages after destroying all: %d\n", Message::live);
+
+    std::printf("\n--- 3. An RAII handle gives the slot back by itself ---\n");
     {
         PoolPtr<Message, 3> m(pool, pool.create(std::uint8_t{9}, std::uint16_t{99}));
-        CHECK(m && m->len == 99);
-        CHECK_EQ(pool.in_use(), 1);
+        std::printf("inside the scope: m->len = %u, slots in use = %zu\n",
+                    static_cast<unsigned>(m->len), pool.in_use());
     }
-    CHECK_EQ(pool.in_use(), 0); // returned automatically
+    std::printf("after the scope:  slots in use = %zu  (the destructor returned it)\n",
+                pool.in_use());
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. Three slots: the fourth create fails ---
+ *   a, b, c created? yes
+ *   fourth create returned nullptr  (exhausted: predictable, no crash)
+ *   live messages: 3
+ *
+ *   --- 2. destroy() returns the slot; the next create reuses it ---
+ *   new message in b's old slot? yes  (the free list is LIFO)
+ *   live messages after destroying all: 0
+ *
+ *   --- 3. An RAII handle gives the slot back by itself ---
+ *   inside the scope: m->len = 99, slots in use = 1
+ *   after the scope:  slots in use = 0  (the destructor returned it)
+ */

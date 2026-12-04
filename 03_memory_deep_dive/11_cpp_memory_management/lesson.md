@@ -208,18 +208,15 @@ build's tests if it's ever reached.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | predict the output | [When do objects live and die?](exercises/01_warmup_predict_lifetimes/README.md) |
-| 02 | warm-up | implement | [A scope guard for cleanup without exceptions](exercises/02_warmup_scope_exit/README.md) |
-| 03 | core | implement | [A move-only buffer lease (the rule of five)](exercises/03_core_move_only_lease/README.md) |
-| 04 | core | implement | [`unique_ptr` with a custom deleter for C driver handles](exercises/04_core_unique_ptr_c_handles/README.md) |
-| 05 | core | implement | [Prove it doesn't touch the heap: a tracking `memory_resource`](exercises/05_core_pmr_tracking_resource/README.md) |
-| 06 | core | find the bug | [The deferred driver object](exercises/06_core_find_bug_deferred_init/README.md) |
-| 07 | interview | implement | [Write a `StaticVector<T, N>`](exercises/07_interview_static_vector/README.md) |
+| 01 | warm-up | predict the output | [When do objects live and die?](exercises/01_warmup_predict_lifetimes/exercise.cpp) |
+| 02 | warm-up | implement | [A scope guard for cleanup without exceptions](exercises/02_warmup_scope_exit/exercise.cpp) |
+| 03 | core | implement | [A move-only buffer lease (the rule of five)](exercises/03_core_move_only_lease/exercise.cpp) |
+| 04 | core | implement | [`unique_ptr` with a custom deleter for C driver handles](exercises/04_core_unique_ptr_c_handles/exercise.cpp) |
+| 05 | core | implement | [Prove it doesn't touch the heap: a tracking `memory_resource`](exercises/05_core_pmr_tracking_resource/exercise.cpp) |
+| 06 | core | find the bug | [The deferred driver object](exercises/06_core_find_bug_deferred_init/exercise.cpp) |
+| 07 | interview | implement | [Write a `StaticVector<T, N>`](exercises/07_interview_static_vector/exercise.cpp) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R _03_cpp_memory --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

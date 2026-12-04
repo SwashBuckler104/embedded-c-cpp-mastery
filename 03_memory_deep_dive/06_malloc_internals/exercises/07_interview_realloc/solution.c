@@ -1,8 +1,22 @@
+/*
+ * Solution 07 - `realloc` that avoids copying when it can
+ *
+ * BUILD AND RUN
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
+ */
+
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
-#include "api.h"
+void *mm_malloc(size_t size);   /* 8-byte aligned payload, NULL for 0 or no fit */
+void mm_free(void *p);          /* NULL is a no-op */
+size_t mm_largest_free(void);   /* largest payload a single mm_malloc could return now */
+void *mm_realloc(void *p, size_t size);
+
+/* ===================== SOLUTION ===================== */
 
 /*
  * Heap layout (implicit free list with boundary tags):
@@ -55,6 +69,7 @@ static size_t adjust(size_t request) {
     return (asize < MIN_BLOCK) ? MIN_BLOCK : asize;
 }
 
+/* mem: 8-byte aligned, len: multiple of 8, 32 <= len <= 4 GiB. false otherwise. */
 bool mm_init(void *mem, size_t len) {
     if (mem == NULL || ((uintptr_t)mem & 7u) != 0u || len < 32u || (len & 7u) != 0u ||
         len > UINT32_MAX) {
@@ -196,4 +211,124 @@ void *mm_realloc(void *p, size_t size) {
     memcpy(np, p, csize - DSIZE);
     mm_free(p);
     return np;
+}
+
+/* ============ CHECKS (same as exercise.c) ============ */
+
+static int failures = 0;
+
+static int check(int ok, int line) {
+    if (!ok) {
+        printf("      line %d: check failed\n", line);
+        failures++;
+    }
+    return ok;
+}
+
+static int check_eq(uintmax_t got, uintmax_t want, int line) {
+    if (got != want) {
+        printf("      line %d: got %jd, expected %jd\n", line, (intmax_t)got, (intmax_t)want);
+        failures++;
+        return 0;
+    }
+    return 1;
+}
+
+static int check_ptr(const void *got, const void *want, int line) {
+    if (got != want) {
+        printf("      line %d: pointer is %p, expected %p\n", line, got, want);
+        failures++;
+        return 0;
+    }
+    return 1;
+}
+
+static void run(const char *name, void (*test)(void)) {
+    const int before = failures;
+    test();
+    printf("%s  %s\n", failures == before ? "PASS" : "FAIL", name);
+}
+
+static _Alignas(8) uint8_t s_heap[2048];
+
+static void fill(uint8_t *p, size_t n, uint8_t seed) {
+    for (size_t i = 0; i < n; i++) {
+        p[i] = (uint8_t)(seed + i);
+    }
+}
+static int same(const uint8_t *p, size_t n, uint8_t seed) {
+    for (size_t i = 0; i < n; i++) {
+        if (p[i] != (uint8_t)(seed + i)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static void test_null_and_zero(void) {
+    if (!check(mm_init(s_heap, sizeof s_heap), __LINE__)) return;
+    uint8_t *p = mm_realloc(NULL, 32); /* acts like malloc */
+    if (!check(p != NULL, __LINE__)) return;
+    check(mm_realloc(p, 0) == NULL, __LINE__);   /* acts like free */
+    check_eq((uintmax_t)mm_largest_free(), (uintmax_t)(sizeof s_heap - 24), __LINE__);
+}
+
+static void test_grow_in_place_into_free_successor(void) {
+    if (!check(mm_init(s_heap, sizeof s_heap), __LINE__)) return;
+    uint8_t *p = mm_malloc(40);
+    if (!check(p != NULL, __LINE__)) return;
+    fill(p, 40, 3);
+    uint8_t *q = mm_realloc(p, 400); /* the rest of the heap follows p */
+    if (!check(q != NULL, __LINE__)) return;
+    check_ptr(q, p, __LINE__);
+    check(same(q, 40, 3), __LINE__);
+}
+
+static void test_shrink_in_place_returns_tail(void) {
+    if (!check(mm_init(s_heap, sizeof s_heap), __LINE__)) return;
+    uint8_t *p = mm_malloc(400);
+    uint8_t *guard = mm_malloc(8);
+    if (!check(p && guard, __LINE__)) return;
+    fill(p, 400, 9);
+    const size_t before = mm_largest_free();
+    uint8_t *q = mm_realloc(p, 100);
+    if (!check(q != NULL, __LINE__)) return;
+    check_ptr(q, p, __LINE__);
+    check(same(q, 100, 9), __LINE__);
+    check(mm_largest_free() >= before, __LINE__);  /* the freed tail is usable */
+    check(mm_malloc(250) != NULL, __LINE__);       /* fits in the returned tail */
+}
+
+static void test_move_when_blocked(void) {
+    if (!check(mm_init(s_heap, sizeof s_heap), __LINE__)) return;
+    uint8_t *p = mm_malloc(40);
+    uint8_t *blocker = mm_malloc(40);
+    if (!check(p && blocker, __LINE__)) return;
+    fill(p, 40, 77);
+    uint8_t *q = mm_realloc(p, 300);
+    if (!check(q != NULL, __LINE__)) return;
+    check(q != p, __LINE__);
+    check(same(q, 40, 77), __LINE__);
+    check_ptr(mm_malloc(40), p, __LINE__); /* old block was freed */
+}
+
+static void test_failure_keeps_original(void) {
+    if (!check(mm_init(s_heap, sizeof s_heap), __LINE__)) return;
+    uint8_t *p = mm_malloc(40);
+    uint8_t *blocker = mm_malloc(40);
+    if (!check(p && blocker, __LINE__)) return;
+    fill(p, 40, 5);
+    check(mm_realloc(p, 100000) == NULL, __LINE__);
+    check(same(p, 40, 5), __LINE__); /* still valid and intact */
+}
+
+int main(void) {
+    run("null and zero", test_null_and_zero);
+    run("grow in place into free successor", test_grow_in_place_into_free_successor);
+    run("shrink in place returns tail", test_shrink_in_place_returns_tail);
+    run("move when blocked", test_move_when_blocked);
+    run("failure keeps original", test_failure_keeps_original);
+
+    printf("\n%s\n", failures ? "Not there yet - keep going." : "All checks passed!");
+    return failures ? 1 : 0;
 }

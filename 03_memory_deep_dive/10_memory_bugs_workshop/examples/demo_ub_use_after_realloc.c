@@ -1,7 +1,8 @@
 /*
- * demo_ub_use_after_realloc.c - DELIBERATE use after free: a pointer into a
- * buffer kept across realloc. When realloc moves the block, the old pointer
- * points into freed memory.
+ * demo_ub_use_after_realloc.c - DELIBERATE undefined behaviour: a pointer kept across realloc
+ *
+ * A pointer into a buffer kept across realloc: a use after free. When
+ * realloc moves the block, the old pointer points into freed memory.
  *
  * ASan reports:
  *   ERROR: AddressSanitizer: heap-use-after-free ... WRITE of size 1
@@ -11,8 +12,11 @@
  *
  * Fix: keep offsets (indices) into a growable buffer, never pointers.
  *
- * EMB-COMPILE-OPTIONS: -O0
+ * EMB-EXTRA-FLAGS: -O0
  * EMB-EXPECT(asan-ubsan): heap-use-after-free
+ *
+ * Build and run (with the sanitizer that catches it):
+ *   gcc -std=c17 -Wall -Wextra -g -O0 -fsanitize=address,undefined demo_ub_use_after_realloc.c -o demo_ub_use_after_realloc && ./demo_ub_use_after_realloc
  */
 #include <stdio.h>
 #include <stdlib.h>

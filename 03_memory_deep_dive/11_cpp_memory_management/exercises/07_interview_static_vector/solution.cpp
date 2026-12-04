@@ -1,0 +1,243 @@
+/*
+ * Solution 07 - Write a `StaticVector<T, N>`
+ *
+ * BUILD AND RUN
+ *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined solution.cpp -o solution && ./solution
+ */
+
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <memory>
+#include <new>
+#include <utility>
+
+/* ===================== SOLUTION ===================== */
+
+// A vector with a fixed capacity N and its storage inline: no heap, and no T constructed until
+// it's added.
+//
+//   storage_: [ T0 | T1 | T2 | ....raw bytes.... ]     alignas(T), N * sizeof(T)
+//              <-- size_ live objects -->
+//
+// Invariant: exactly the first size_ slots hold objects whose lifetime has begun.
+template <typename T, std::size_t N>
+class StaticVector {
+    static_assert(N > 0, "capacity must be positive");
+
+public:
+    StaticVector() noexcept = default;
+    ~StaticVector() { clear(); }
+    StaticVector(const StaticVector&) = delete;
+    StaticVector& operator=(const StaticVector&) = delete;
+
+    template <typename... Args>
+    T* emplace_back(Args&&... args) {
+        if (full()) {
+            return nullptr;
+        }
+        T* const p = std::construct_at(raw(size_), std::forward<Args>(args)...);
+        ++size_;  // only after construction succeeded
+        return p;
+    }
+    bool push_back(const T& v) { return emplace_back(v) != nullptr; }
+
+    void pop_back() noexcept {
+        --size_;
+        std::destroy_at(slot(size_));
+    }
+    // Destroy in reverse order of construction, as arrays and std::vector do.
+    void clear() noexcept {
+        while (size_ > 0) {
+            pop_back();
+        }
+    }
+
+    std::size_t size() const noexcept { return size_; }
+    static constexpr std::size_t capacity() noexcept { return N; }
+    bool empty() const noexcept { return size_ == 0; }
+    bool full() const noexcept { return size_ == N; }
+
+    T& operator[](std::size_t i) noexcept { return *slot(i); }
+    const T& operator[](std::size_t i) const noexcept { return *slot(i); }
+    T* begin() noexcept { return slot(0); }
+    T* end() noexcept { return slot(0) + size_; }
+
+private:
+    // Address of slot i before an object lives there (for construction).
+    T* raw(std::size_t i) noexcept { return reinterpret_cast<T*>(storage_ + i * sizeof(T)); }
+    // Pointer to the live object in slot i: launder, because the object was created in the
+    // storage and the pointer is derived from the storage, not from construct_at's result.
+    T* slot(std::size_t i) noexcept { return std::launder(raw(i)); }
+    const T* slot(std::size_t i) const noexcept {
+        return std::launder(reinterpret_cast<const T*>(storage_ + i * sizeof(T)));
+    }
+
+    alignas(T) std::byte storage_[N * sizeof(T)];
+    std::size_t size_ = 0;
+};
+
+/* ============ CHECKS (same as exercise.cpp) ============ */
+
+static int failures = 0;
+
+static int check(int ok, int line) {
+    if (!ok) {
+        printf("      line %d: check failed\n", line);
+        failures++;
+    }
+    return ok;
+}
+
+static int check_eq(uintmax_t got, uintmax_t want, int line) {
+    if (got != want) {
+        printf("      line %d: got %jd, expected %jd\n", line, (intmax_t)got, (intmax_t)want);
+        failures++;
+        return 0;
+    }
+    return 1;
+}
+
+static int check_near(double got, double want, double tol, int line) {
+    const double diff = got > want ? got - want : want - got;
+    if (!(diff <= tol)) {
+        printf("      line %d: got %g, expected %g (+/- %g)\n", line, got, want, tol);
+        failures++;
+        return 0;
+    }
+    return 1;
+}
+
+static void run(const char *name, void (*test)(void)) {
+    const int before = failures;
+    test();
+    printf("%s  %s\n", failures == before ? "PASS" : "FAIL", name);
+}
+
+static int g_live, g_ctors;
+static char g_dtor_order[8];
+static int g_dtors;
+
+// No default constructor, 8-byte alignment, observable lifetime.
+struct Sample {
+    double value;
+    char tag;
+    Sample(double v, char t) : value(v), tag(t) {
+        ++g_live;
+        ++g_ctors;
+    }
+    Sample(const Sample& o) : value(o.value), tag(o.tag) {
+        ++g_live;
+        ++g_ctors;
+    }
+    Sample& operator=(const Sample&) = delete;
+    ~Sample() {
+        --g_live;
+        if (g_dtors < 8) {
+            g_dtor_order[g_dtors] = tag;
+        }
+        ++g_dtors;
+    }
+};
+static void reset_counts() { g_live = g_ctors = g_dtors = 0; }
+
+static void test_empty_vector_constructs_nothing(void) {
+    reset_counts();
+    {
+        StaticVector<Sample, 4> v;
+        check(v.empty(), __LINE__);
+        check_eq((uintmax_t)v.capacity(), 4u, __LINE__);
+    }
+    check_eq((uintmax_t)g_ctors, 0, __LINE__);
+    check_eq((uintmax_t)g_dtors, 0, __LINE__);
+}
+
+static void test_emplace_until_full(void) {
+    reset_counts();
+    StaticVector<Sample, 3> v;
+    for (int i = 0; i < 3; ++i) {
+        Sample* p = v.emplace_back(i * 1.5, static_cast<char>('a' + i));
+        if (!check(p != nullptr, __LINE__)) return;
+        check_eq((uintmax_t)(reinterpret_cast<std::uintptr_t>(p) % alignof(Sample)), 0u, __LINE__);
+    }
+    check(v.full(), __LINE__);
+    check(v.emplace_back(9.0, 'z') == nullptr, __LINE__);
+    check_eq((uintmax_t)g_ctors, 3, __LINE__);  // the failed emplace constructed nothing
+    if (!check_eq((uintmax_t)v.size(), 3u, __LINE__)) return;
+    check_near(v[2].value, 3.0, 1e-12, __LINE__);
+    check_eq((uintmax_t)v[1].tag, 'b', __LINE__);
+}
+
+static void test_push_back_copies(void) {
+    reset_counts();
+    StaticVector<Sample, 2> v;
+    const Sample s(2.5, 's');
+    check(v.push_back(s), __LINE__);
+    check(v.push_back(s), __LINE__);
+    check(!v.push_back(s), __LINE__);
+    check_eq((uintmax_t)g_live, 3, __LINE__);
+    if (!check_eq((uintmax_t)v.size(), 2u, __LINE__)) return;
+    check_near(v[0].value, 2.5, 1e-12, __LINE__);
+}
+
+static void test_pop_back_and_clear_destroy(void) {
+    reset_counts();
+    StaticVector<Sample, 4> v;
+    v.emplace_back(1.0, 'a');
+    v.emplace_back(2.0, 'b');
+    v.emplace_back(3.0, 'c');
+    if (!check_eq((uintmax_t)v.size(), 3u, __LINE__)) return;
+    v.pop_back();
+    check_eq((uintmax_t)g_live, 2, __LINE__);
+    check_eq((uintmax_t)g_dtor_order[0], 'c', __LINE__);
+    v.clear();
+    check(v.empty(), __LINE__);
+    check_eq((uintmax_t)g_live, 0, __LINE__);
+    check_eq((uintmax_t)g_dtor_order[1], 'b', __LINE__);  // reverse order of construction
+    check_eq((uintmax_t)g_dtor_order[2], 'a', __LINE__);
+    if (!check(v.emplace_back(4.0, 'd') != nullptr, __LINE__)) return;  // the slots are reusable
+    check_eq((uintmax_t)v[0].tag, 'd', __LINE__);
+}
+
+static void test_destructor_destroys_the_live_elements(void) {
+    reset_counts();
+    {
+        StaticVector<Sample, 4> v;
+        v.emplace_back(1.0, 'x');
+        v.emplace_back(2.0, 'y');
+    }
+    check_eq((uintmax_t)g_live, 0, __LINE__);
+    check_eq((uintmax_t)g_dtors, 2, __LINE__);
+}
+
+static void test_iteration(void) {
+    reset_counts();
+    StaticVector<Sample, 8> v;
+    for (int i = 1; i <= 5; ++i) {
+        v.emplace_back(static_cast<double>(i), 'i');
+    }
+    double sum = 0.0;
+    for (const Sample& s : v) {
+        sum += s.value;
+    }
+    check_near(sum, 15.0, 1e-12, __LINE__);
+}
+
+static void test_inline_storage_no_heap(void) {
+    // Capacity is part of the object: sizeof covers N elements plus the count.
+    check(sizeof(StaticVector<Sample, 4>) >= 4 * sizeof(Sample) + sizeof(std::size_t), __LINE__);
+    check_eq((uintmax_t)(alignof(StaticVector<Sample, 4>) % alignof(Sample)), 0u, __LINE__);
+}
+
+int main(void) {
+    run("empty vector constructs nothing", test_empty_vector_constructs_nothing);
+    run("emplace until full", test_emplace_until_full);
+    run("push back copies", test_push_back_copies);
+    run("pop back and clear destroy", test_pop_back_and_clear_destroy);
+    run("destructor destroys the live elements", test_destructor_destroys_the_live_elements);
+    run("iteration", test_iteration);
+    run("inline storage no heap", test_inline_storage_no_heap);
+
+    printf("\n%s\n", failures ? "Not there yet - keep going." : "All checks passed!");
+    return failures ? 1 : 0;
+}

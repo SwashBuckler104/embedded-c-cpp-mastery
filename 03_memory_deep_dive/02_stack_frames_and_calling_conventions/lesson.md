@@ -159,18 +159,15 @@ overwrites of a frame's return address when the function returns.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | quiz | [Calling conventions in numbers](exercises/01_warmup_abi_quiz/README.md) |
-| 02 | warm-up | implement | [Variadic functions: `va_list`, promotions and `va_copy`](exercises/02_warmup_variadic_functions/README.md) |
-| 03 | core | implement | [Worst-case stack depth from `-fstack-usage` and a call graph](exercises/03_core_worst_case_stack/README.md) |
-| 04 | core | implement | [An MPU guard region below a stack](exercises/04_core_mpu_stack_guard/README.md) |
-| 05 | core | implement | [Decode a Cortex-M fault: the stacked frame and the CFSR](exercises/05_core_fault_frame_decode/README.md) |
-| 06 | core | find the bug | [The flood fill that eats the stack](exercises/06_core_find_bug_recursive_flood_fill/README.md) |
-| 07 | interview | implement | [A minimal `snprintf` for a small target](exercises/07_interview_mini_printf/README.md) |
+| 01 | warm-up | quiz | [Calling conventions in numbers](exercises/01_warmup_abi_quiz/exercise.c) |
+| 02 | warm-up | implement | [Variadic functions: `va_list`, promotions and `va_copy`](exercises/02_warmup_variadic_functions/exercise.c) |
+| 03 | core | implement | [Worst-case stack depth from `-fstack-usage` and a call graph](exercises/03_core_worst_case_stack/exercise.c) |
+| 04 | core | implement | [An MPU guard region below a stack](exercises/04_core_mpu_stack_guard/exercise.c) |
+| 05 | core | implement | [Decode a Cortex-M fault: the stacked frame and the CFSR](exercises/05_core_fault_frame_decode/exercise.c) |
+| 06 | core | find the bug | [The flood fill that eats the stack](exercises/06_core_find_bug_recursive_flood_fill/exercise.c) |
+| 07 | interview | implement | [A minimal `snprintf` for a small target](exercises/07_interview_mini_printf/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R _03_stack_frames --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

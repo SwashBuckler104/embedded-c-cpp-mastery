@@ -1,8 +1,22 @@
+/*
+ * Solution 06 - A heap consistency checker
+ *
+ * BUILD AND RUN
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
+ */
+
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
-#include "api.h"
+void *mm_malloc(size_t size);   /* 8-byte aligned payload, NULL for 0 or no fit */
+void mm_free(void *p);          /* NULL is a no-op */
+size_t mm_largest_free(void);   /* largest payload a single mm_malloc could return now */
+bool mm_check(void);
+
+/* ===================== SOLUTION ===================== */
 
 /*
  * Heap layout (implicit free list with boundary tags):
@@ -55,6 +69,7 @@ static size_t adjust(size_t request) {
     return (asize < MIN_BLOCK) ? MIN_BLOCK : asize;
 }
 
+/* mem: 8-byte aligned, len: multiple of 8, 32 <= len <= 4 GiB. false otherwise. */
 bool mm_init(void *mem, size_t len) {
     if (mem == NULL || ((uintptr_t)mem & 7u) != 0u || len < 32u || (len & 7u) != 0u ||
         len > UINT32_MAX) {
@@ -189,4 +204,97 @@ bool mm_check(void) {
         prev_free = is_free;
         bp += sz;
     }
+}
+
+/* ============ CHECKS (same as exercise.c) ============ */
+
+static int failures = 0;
+
+static int check(int ok, int line) {
+    if (!ok) {
+        printf("      line %d: check failed\n", line);
+        failures++;
+    }
+    return ok;
+}
+
+static void run(const char *name, void (*test)(void)) {
+    const int before = failures;
+    test();
+    printf("%s  %s\n", failures == before ? "PASS" : "FAIL", name);
+}
+
+static _Alignas(8) uint8_t s_heap[2048];
+
+static uint32_t rd(const uint8_t *p) {
+    uint32_t v;
+    memcpy(&v, p, 4);
+    return v;
+}
+static void wr(uint8_t *p, uint32_t v) { memcpy(p, &v, 4); }
+
+static uint8_t *a, *b, *c;
+
+static void setup(void) {
+    if (!check(mm_init(s_heap, sizeof s_heap), __LINE__)) return;
+    a = mm_malloc(40);   /* 48-byte block */
+    b = mm_malloc(40);
+    c = mm_malloc(40);
+    if (!check(a && b && c, __LINE__)) return;
+}
+
+static void test_healthy_heaps_pass(void) {
+    setup();
+    check(mm_check(), __LINE__);
+    mm_free(b);
+    check(mm_check(), __LINE__);
+    mm_free(a);
+    mm_free(c);
+    check(mm_check(), __LINE__);
+}
+
+static void test_footer_mismatch_detected(void) {
+    setup();
+    wr(b + 48 - 8, rd(b - 4) ^ 0x10u); /* corrupt b's footer */
+    check(!mm_check(), __LINE__);
+}
+
+static void test_stray_flag_bits_detected(void) {
+    setup();
+    wr(b - 4, rd(b - 4) | 0x2u);
+    wr(b + 48 - 8, rd(b + 48 - 8) | 0x2u); /* consistent, but bit 1 must be 0 */
+    check(!mm_check(), __LINE__);
+}
+
+static void test_adjacent_free_blocks_detected(void) {
+    setup();
+    mm_free(a);                                 /* a is free (b allocated next to it) */
+    wr(b - 4, rd(b - 4) & ~1u);                 /* mark b free without coalescing */
+    wr(b + 48 - 8, rd(b + 48 - 8) & ~1u);
+    check(!mm_check(), __LINE__);
+}
+
+static void test_block_running_off_the_heap_detected(void) {
+    setup();
+    const uint32_t huge = (uint32_t)(sizeof s_heap) | 1u;
+    wr(c - 4, huge); /* c claims to extend past the end */
+    check(!mm_check(), __LINE__);
+}
+
+static void test_clobbered_prologue_detected(void) {
+    setup();
+    wr(s_heap + 4, 0u);
+    check(!mm_check(), __LINE__);
+}
+
+int main(void) {
+    run("healthy heaps pass", test_healthy_heaps_pass);
+    run("footer mismatch detected", test_footer_mismatch_detected);
+    run("stray flag bits detected", test_stray_flag_bits_detected);
+    run("adjacent free blocks detected", test_adjacent_free_blocks_detected);
+    run("block running off the heap detected", test_block_running_off_the_heap_detected);
+    run("clobbered prologue detected", test_clobbered_prologue_detected);
+
+    printf("\n%s\n", failures ? "Not there yet - keep going." : "All checks passed!");
+    return failures ? 1 : 0;
 }

@@ -64,8 +64,8 @@ review rule). Keep it to two minutes and quantify it ("one reset per ~3 hours").
 > it faster? What changes if `dst` and `src` have different alignment?"
 
 Write it, then check it with
-[`03_memory_deep_dive/04_memcpy_memmove/exercises/03_core_memmove`](../../03_memory_deep_dive/04_memcpy_memmove/exercises/03_core_memmove/README.md),
-and the stretch with [`07_interview_word_memmove`](../../03_memory_deep_dive/04_memcpy_memmove/exercises/07_interview_word_memmove/README.md).
+[`03_memory_deep_dive/04_memcpy_memmove/exercises/03_core_memmove`](../../03_memory_deep_dive/04_memcpy_memmove/exercises/03_core_memmove/exercise.c),
+and the stretch with [`07_interview_word_memmove`](../../03_memory_deep_dive/04_memcpy_memmove/exercises/07_interview_word_memmove/exercise.c).
 
 <details><summary>Model answer and follow-ups</summary>
 
@@ -111,7 +111,7 @@ void *my_memmove(void *dst, const void *src, size_t n) {
    from ISRs. MISRA bans it. Instead: static allocation, fixed pools, arenas, slabs.
 3. A static array of equal blocks with a free list threaded through the free blocks (the next
    pointer stored inside). Alloc pops, free pushes: O(1), with no external fragmentation. Use a
-   critical section if it's shared with ISRs. ([exercise](../../03_memory_deep_dive/07_pools_and_arenas/exercises/03_core_fixed_block_pool/README.md))
+   critical section if it's shared with ISRs. ([exercise](../../03_memory_deep_dive/07_pools_and_arenas/exercises/03_core_fixed_block_pool/exercise.c))
 4. Paint the stack and check the high-water mark, use a canary at the limit checked at context
    switches, an MPU no-access region, or ARMv8-M `PSPLIM`/`MSPLIM`. Avoid recursion and large
    locals.

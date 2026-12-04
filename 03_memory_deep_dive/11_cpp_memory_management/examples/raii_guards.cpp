@@ -1,24 +1,30 @@
 /*
- * RAII: a resource is acquired in a constructor and released in the
- * destructor, so every way out of a scope (return, break, early error exit)
- * releases it. No exceptions needed: this is about control flow, not errors.
+ * raii_guards.cpp - RAII guards: release a resource on every way out of a scope
  *
- *   {                                  irq_mask_depth: 0
- *       IrqMaskGuard g;    ──acquire──►                1   (save state, mask)
- *       if (bad) return;   ──release──►                0   (destructor runs)
+ * A resource is acquired in a constructor and released in the destructor,
+ * so every way out of a scope (return, break, early error exit) releases it.
+ * No exceptions needed: this is about control flow, not errors.
+ *
+ *   {                                     interrupts
+ *       IrqMaskGuard g;    --acquire-->   masked     (save state, mask)
+ *       if (bad) return;   --release-->   restored   (destructor runs)
  *       ...
- *   }                      ──release──►                0
+ *   }                      --release-->   restored
  *
- * The guards here act on a simulated interrupt mask and peripheral clock so
- * the test can observe them.
+ * The guards here act on a simulated interrupt mask and peripheral clock, so
+ * the program can print what they did.
+ *
+ * Build and run:
+ *   g++ -std=c++20 -Wall -Wextra -g raii_guards.cpp -o raii_guards && ./raii_guards
  */
 #include <cstdint>
-
-#include "emb_test.h"
+#include <cstdio>
 
 namespace hw {
-bool irq_masked = false;          // stands in for PRIMASK
-unsigned spi_clock_users = 0;     // stands in for an RCC enable bit with a use count
+// stands in for PRIMASK
+bool irq_masked = false;
+// stands in for an RCC enable bit with a use count
+unsigned spi_clock_users = 0;
 }  // namespace hw
 
 // Nesting-safe: restores the previous state instead of unconditionally unmasking.
@@ -26,7 +32,8 @@ class IrqMaskGuard {
 public:
     IrqMaskGuard() : was_masked_(hw::irq_masked) { hw::irq_masked = true; }
     ~IrqMaskGuard() { hw::irq_masked = was_masked_; }
-    IrqMaskGuard(const IrqMaskGuard&) = delete;  // copying a guard would release twice
+    // copying a guard would release twice
+    IrqMaskGuard(const IrqMaskGuard&) = delete;
     IrqMaskGuard& operator=(const IrqMaskGuard&) = delete;
 
 private:
@@ -44,35 +51,58 @@ public:
 static int g_shared_counter = 0;
 
 static int transfer(bool fail_early) {
-    SpiClock clock;  // clock on for the whole function
+    // clock on for the whole function
+    SpiClock clock;
     {
         IrqMaskGuard guard;
         ++g_shared_counter;
         if (fail_early) {
-            return -1;  // both guards release here
+            // both guards release here
+            return -1;
         }
-    }  // interrupts restored here, clock still on
+        // interrupts restored at this brace, clock still on
+    }
     return hw::irq_masked ? -2 : 0;
 }
 
-TEST(released_on_every_path) {
-    CHECK_EQ(transfer(false), 0);
-    CHECK(!hw::irq_masked);
-    CHECK_EQ(hw::spi_clock_users, 0u);
-    CHECK_EQ(transfer(true), -1);
-    CHECK(!hw::irq_masked);
-    CHECK_EQ(hw::spi_clock_users, 0u);
-    CHECK_EQ(g_shared_counter, 2);
+static const char *masked(void) {
+    return hw::irq_masked ? "masked" : "enabled";
 }
 
-TEST(nesting_restores_the_outer_state) {
+int main() {
+    std::printf("--- 1. Released on every path out of the function ---\n");
+    const int ok = transfer(false);
+    std::printf("transfer(false) = %d   -> interrupts %s, SPI clock users %u\n", ok, masked(),
+                hw::spi_clock_users);
+    const int early = transfer(true);
+    std::printf("transfer(true)  = %d  -> interrupts %s, SPI clock users %u  (early "
+                "return)\n",
+                early, masked(), hw::spi_clock_users);
+    std::printf("shared counter = %d  (both calls ran the critical section)\n",
+                g_shared_counter);
+
+    std::printf("\n--- 2. Nested guards restore the outer state ---\n");
     {
         IrqMaskGuard outer;
         {
             IrqMaskGuard inner;
-            CHECK(hw::irq_masked);
+            std::printf("inside inner:       interrupts %s\n", masked());
         }
-        CHECK(hw::irq_masked);  // still inside outer: must stay masked
+        std::printf("after inner's end:  interrupts %s  (outer still holds them)\n", masked());
     }
-    CHECK(!hw::irq_masked);
+    std::printf("after outer's end:  interrupts %s\n", masked());
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. Released on every path out of the function ---
+ *   transfer(false) = 0   -> interrupts enabled, SPI clock users 0
+ *   transfer(true)  = -1  -> interrupts enabled, SPI clock users 0  (early return)
+ *   shared counter = 2  (both calls ran the critical section)
+ *
+ *   --- 2. Nested guards restore the outer state ---
+ *   inside inner:       interrupts masked
+ *   after inner's end:  interrupts masked  (outer still holds them)
+ *   after outer's end:  interrupts enabled
+ */

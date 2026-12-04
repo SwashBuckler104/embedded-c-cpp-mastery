@@ -157,14 +157,14 @@ requests.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Pack and unpack block tags](exercises/01_warmup_block_tags/README.md) |
-| 02 | warm-up | implement | [From request to block size](exercises/02_warmup_block_size/README.md) |
-| 03 | core | implement | [Implicit free list, first fit (part 1)](exercises/03_core_implicit_list_first_fit/README.md) |
-| 04 | core | implement | [Immediate coalescing (part 2)](exercises/04_core_coalescing/README.md) |
-| 05 | core | implement | [First fit vs best fit (part 3)](exercises/05_core_best_fit/README.md) |
-| 06 | core | implement | [A heap consistency checker (part 4)](exercises/06_core_heap_checker/README.md) |
-| 07 | interview | implement | [realloc that avoids copying (part 5)](exercises/07_interview_realloc/README.md) |
-| 08 | interview | implement | [An explicit free list (part 6)](exercises/08_interview_explicit_free_list/README.md) |
+| 01 | warm-up | implement | [Pack and unpack block tags](exercises/01_warmup_block_tags/exercise.c) |
+| 02 | warm-up | implement | [From request to block size](exercises/02_warmup_block_size/exercise.c) |
+| 03 | core | implement | [Implicit free list, first fit (part 1)](exercises/03_core_implicit_list_first_fit/exercise.c) |
+| 04 | core | implement | [Immediate coalescing (part 2)](exercises/04_core_coalescing/exercise.c) |
+| 05 | core | implement | [First fit vs best fit (part 3)](exercises/05_core_best_fit/exercise.c) |
+| 06 | core | implement | [A heap consistency checker (part 4)](exercises/06_core_heap_checker/exercise.c) |
+| 07 | interview | implement | [realloc that avoids copying (part 5)](exercises/07_interview_realloc/exercise.c) |
+| 08 | interview | implement | [An explicit free list (part 6)](exercises/08_interview_explicit_free_list/exercise.c) |
 
 ## 8. Further reading
 

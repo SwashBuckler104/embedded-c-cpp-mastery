@@ -43,7 +43,7 @@ Speed comes from moving whole words, and doing so needs alignment:
 ### 3.1 Byte loops through `unsigned char *`
 `void *` can't be dereferenced or used in arithmetic in standard C. Convert to
 `unsigned char *`. Character types are also the types allowed to access any object's bytes
-(the strict-aliasing exception). See [exercise 01](exercises/01_warmup_byte_memcpy/README.md).
+(the strict-aliasing exception). See [exercise 01](exercises/01_warmup_byte_memcpy/exercise.c).
 
 ### 3.2 `restrict`
 `void *memcpy(void *restrict dst, const void *restrict src, size_t n)` promises that, for the
@@ -170,18 +170,16 @@ misalignments need shift-and-merge, or unaligned loads on CPUs that support them
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [memcpy, one byte at a time](exercises/01_warmup_byte_memcpy/README.md) |
-| 02 | warm-up | implement | [memset](exercises/02_warmup_memset/README.md) |
-| 03 | core | implement | [memmove: overlap-safe](exercises/03_core_memmove/README.md) |
-| 04 | core | implement | [A word-at-a-time memcpy](exercises/04_core_word_memcpy/README.md) |
-| 05 | core | implement | [strlen, strcpy, strlcpy](exercises/05_core_string_functions/README.md) |
-| 06 | core | find the bug | [memcmp that sorts 0x80 before 0x01](exercises/06_core_find_bug_memcmp_sign/README.md) |
-| 07 | interview | implement | [A word-at-a-time memmove](exercises/07_interview_word_memmove/README.md) |
-| 08 | interview | find the bug | [strncpy is not a safe strcpy](exercises/08_interview_find_bug_strncpy/README.md) |
+| 01 | warm-up | implement | [memcpy, one byte at a time](exercises/01_warmup_byte_memcpy/exercise.c) |
+| 02 | warm-up | implement | [memset](exercises/02_warmup_memset/exercise.c) |
+| 03 | core | implement | [memmove: overlap-safe](exercises/03_core_memmove/exercise.c) |
+| 04 | core | implement | [A word-at-a-time memcpy](exercises/04_core_word_memcpy/exercise.c) |
+| 05 | core | implement | [strlen, strcpy, strlcpy](exercises/05_core_string_functions/exercise.c) |
+| 06 | core | find the bug | [memcmp that sorts 0x80 before 0x01](exercises/06_core_find_bug_memcmp_sign/exercise.c) |
+| 07 | interview | implement | [A word-at-a-time memmove](exercises/07_interview_word_memmove/exercise.c) |
+| 08 | interview | find the bug | [strncpy is not a safe strcpy](exercises/08_interview_find_bug_strncpy/exercise.c) |
 
-```sh
-ctest --preset asan-ubsan -L exercise -R memcpy --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

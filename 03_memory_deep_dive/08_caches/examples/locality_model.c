@@ -1,7 +1,9 @@
 /*
- * Locality, counted. Instead of timing (noisy on a shared machine), this
- * runs access patterns through a model of a small data cache and counts
- * misses, the quantity that timing would only hint at.
+ * locality_model.c - locality, counted: access patterns run through a cache model
+ *
+ * Instead of timing (noisy on a shared machine), this runs access patterns
+ * through a model of a small data cache and counts misses, the quantity that
+ * timing would only hint at.
  *
  *   address = | tag | set index | offset in line |
  *   a 4 KiB direct-mapped cache with 32-byte lines has 128 sets: addresses
@@ -10,11 +12,13 @@
  * The model is deliberately simple (one level, LRU, every access a read),
  * but the counts it gives match what profilers show on real cores for these
  * classic patterns.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g locality_model.c -o locality_model && ./locality_model
  */
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
-
-#include "emb_test.h"
 
 /* ---- a small set-associative cache model with LRU replacement ---- */
 #define SIM_MAX_LINES 1024u
@@ -63,14 +67,16 @@ static void sim_access(cache_sim_t *c, uint64_t addr) {
 }
 /* ---- end of cache model ---- */
 
-#define N 64 /* a 64 x 64 matrix of int32: 16 KiB, four times the cache */
+/* a 64 x 64 matrix of int32: 16 KiB, four times the cache */
+#define N 64
 
 static uint64_t matrix_walk(cache_cfg_t cfg, int row_major) {
     static cache_sim_t c;
     sim_init(&c, cfg);
     for (uint64_t a = 0; a < N; a++) {
         for (uint64_t b = 0; b < N; b++) {
-            const uint64_t r = row_major ? a : b, col = row_major ? b : a;
+            const uint64_t r = row_major ? a : b;
+            const uint64_t col = row_major ? b : a;
             sim_access(&c, (r * N + col) * sizeof(int32_t));
         }
     }
@@ -91,18 +97,33 @@ static uint64_t two_arrays(cache_cfg_t cfg, uint64_t gap) {
 static const cache_cfg_t kDirect4K = {4096, 32, 1};
 static const cache_cfg_t kTwoWay4K = {4096, 32, 2};
 
-TEST(row_major_uses_every_byte_of_each_line) {
-    CHECK_EQ(matrix_walk(kDirect4K, 1), 16384u / 32u); /* one miss per line: 512 */
+int main(void) {
+    printf("--- 1. Walking a 64 x 64 int32 matrix (16 KiB) in a 4 KiB cache ---\n");
+    printf("row by row:       %4u misses  (one per 32-byte line: 16384 / 32)\n",
+           (unsigned)matrix_walk(kDirect4K, 1));
+    printf("column by column: %4u misses  (every access: a stride of 256 bytes touches a\n"
+           "                                new line, evicted before the next column)\n",
+           (unsigned)matrix_walk(kDirect4K, 0));
+
+    printf("\n--- 2. Two arrays exactly one cache size apart ---\n");
+    printf("y 4096 bytes after x, direct-mapped: %4u misses  (x[i] and y[i] evict each other)\n",
+           (unsigned)two_arrays(kDirect4K, 4096));
+    printf("y 4096 + 32 bytes after x:           %4u misses  (one line of padding: 128 + 128)\n",
+           (unsigned)two_arrays(kDirect4K, 4096 + 32));
+    printf("y 4096 bytes after x, 2-way:         %4u misses  (two ways hold both lines)\n",
+           (unsigned)two_arrays(kTwoWay4K, 4096));
+    return 0;
 }
 
-TEST(column_major_misses_on_every_access) {
-    /* stride 256 bytes: the 64 rows of a column share 16 sets, so each line is evicted
-     * before the next column could reuse it */
-    CHECK_EQ(matrix_walk(kDirect4K, 0), (uint64_t)N * N);
-}
-
-TEST(arrays_one_cache_size_apart_thrash) {
-    CHECK_EQ(two_arrays(kDirect4K, 4096), 2048u);      /* x[i] and y[i] evict each other */
-    CHECK_EQ(two_arrays(kDirect4K, 4096 + 32), 256u);  /* one line of padding: 128 + 128 */
-    CHECK_EQ(two_arrays(kTwoWay4K, 4096), 256u);       /* or two ways per set */
-}
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. Walking a 64 x 64 int32 matrix (16 KiB) in a 4 KiB cache ---
+ *   row by row:        512 misses  (one per 32-byte line: 16384 / 32)
+ *   column by column: 4096 misses  (every access: a stride of 256 bytes touches a
+ *                                   new line, evicted before the next column)
+ *
+ *   --- 2. Two arrays exactly one cache size apart ---
+ *   y 4096 bytes after x, direct-mapped: 2048 misses  (x[i] and y[i] evict each other)
+ *   y 4096 + 32 bytes after x:            256 misses  (one line of padding: 128 + 128)
+ *   y 4096 bytes after x, 2-way:          256 misses  (two ways hold both lines)
+ */

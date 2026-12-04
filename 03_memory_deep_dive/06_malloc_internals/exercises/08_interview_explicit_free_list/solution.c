@@ -1,8 +1,22 @@
+/*
+ * Solution 08 - An explicit free list
+ *
+ * BUILD AND RUN
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
+ */
+
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
-#include "api.h"
+void *mm_malloc(size_t size);   /* 8-byte aligned payload, NULL for 0 or no fit */
+void mm_free(void *p);          /* NULL is a no-op */
+size_t mm_largest_free(void);   /* largest payload a single mm_malloc could return now */
+size_t mm_free_list_length(void);
+
+/* ===================== SOLUTION ===================== */
 
 /*
  * Heap layout (implicit free list with boundary tags):
@@ -91,6 +105,7 @@ static void list_remove(uint8_t *bp) {
     }
 }
 
+/* mem: 8-byte aligned, len: multiple of 8, 32 <= len <= 4 GiB. false otherwise. */
 bool mm_init(void *mem, size_t len) {
     if (mem == NULL || ((uintptr_t)mem & 7u) != 0u || len < 40u || (len & 7u) != 0u ||
         len > UINT32_MAX) {
@@ -202,4 +217,101 @@ size_t mm_free_block_count(void) {
         n += alloc_of(hdrp(bp)) ? 0u : 1u;
     }
     return n;
+}
+
+/* ============ CHECKS (same as exercise.c) ============ */
+
+static int failures = 0;
+
+static int check(int ok, int line) {
+    if (!ok) {
+        printf("      line %d: check failed\n", line);
+        failures++;
+    }
+    return ok;
+}
+
+static int check_eq(uintmax_t got, uintmax_t want, int line) {
+    if (got != want) {
+        printf("      line %d: got %jd, expected %jd\n", line, (intmax_t)got, (intmax_t)want);
+        failures++;
+        return 0;
+    }
+    return 1;
+}
+
+static int check_ptr(const void *got, const void *want, int line) {
+    if (got != want) {
+        printf("      line %d: pointer is %p, expected %p\n", line, got, want);
+        failures++;
+        return 0;
+    }
+    return 1;
+}
+
+static void run(const char *name, void (*test)(void)) {
+    const int before = failures;
+    test();
+    printf("%s  %s\n", failures == before ? "PASS" : "FAIL", name);
+}
+
+static _Alignas(8) uint8_t s_heap[8192];
+
+static void test_list_tracks_every_free_block(void) {
+    if (!check(mm_init(s_heap, sizeof s_heap), __LINE__)) return;
+    check_eq((uintmax_t)mm_free_list_length(), 1, __LINE__);
+    void *live[48] = {0};
+    unsigned seed = 11u;
+    for (int step = 0; step < 6000; step++) {
+        seed = seed * 1103515245u + 12345u;
+        const size_t slot = (seed >> 16) % 48u;
+        if (live[slot] != NULL) {
+            mm_free(live[slot]);
+            live[slot] = NULL;
+        } else {
+            live[slot] = mm_malloc(1u + (seed >> 8) % 150u);
+            if (live[slot] != NULL) {
+                memset(live[slot], (int)slot, 1);
+            }
+        }
+        if (mm_free_list_length() != mm_free_block_count()) {
+            check_eq((uintmax_t)mm_free_list_length(), (uintmax_t)mm_free_block_count(), __LINE__);
+            return;
+        }
+    }
+    for (size_t s = 0; s < 48; s++) {
+        mm_free(live[s]);
+    }
+    check_eq((uintmax_t)mm_free_list_length(), 1, __LINE__);
+    check_eq((uintmax_t)mm_largest_free(), (uintmax_t)(sizeof s_heap - 24), __LINE__);
+}
+
+static void test_lifo_reuse_of_most_recently_freed(void) {
+    if (!check(mm_init(s_heap, sizeof s_heap), __LINE__)) return;
+    uint8_t *a = mm_malloc(64);
+    uint8_t *g1 = mm_malloc(8);
+    uint8_t *b = mm_malloc(64);
+    uint8_t *g2 = mm_malloc(8);
+    if (!check(a && g1 && b && g2, __LINE__)) return;
+    mm_free(a);
+    mm_free(b);                     /* b is now at the front of the list */
+    check_ptr(mm_malloc(64), b, __LINE__); /* an address-ordered heap walk would return a */
+    check_ptr(mm_malloc(64), a, __LINE__);
+}
+
+static void test_minimum_block_holds_two_pointers(void) {
+    if (!check(mm_init(s_heap, sizeof s_heap), __LINE__)) return;
+    uint8_t *a = mm_malloc(1);
+    uint8_t *b = mm_malloc(1);
+    if (!check(a && b, __LINE__)) return;
+    check_eq((uintmax_t)(b - a), 24, __LINE__); /* 4 + 16 (two pointers) + 4 */
+}
+
+int main(void) {
+    run("list tracks every free block", test_list_tracks_every_free_block);
+    run("lifo reuse of most recently freed", test_lifo_reuse_of_most_recently_freed);
+    run("minimum block holds two pointers", test_minimum_block_holds_two_pointers);
+
+    printf("\n%s\n", failures ? "Not there yet - keep going." : "All checks passed!");
+    return failures ? 1 : 0;
 }

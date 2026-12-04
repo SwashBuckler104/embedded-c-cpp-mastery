@@ -50,11 +50,11 @@ Most barrier requirements arise at the boundary: Normal-memory data that a Devic
 - **DSB + ISB** after enabling the MPU, enabling the FPU through CPACR, relocating code into RAM
   before running it, and enabling caches. **ISB** after `MSR CONTROL`.
 
-The code for all of these is in [arm/barrier_sequences.c](arm/barrier_sequences.c), built by the
-`arm-cross` preset, and exercise 03 writes them against a mock that checks the order. Arm's
-application note AN321 points out that the simple pipelines of the Cortex-M3 and M4 don't need some
-of these in practice; they're still architecturally required, and needed on the Cortex-M7 and
-multicore parts, so write them.
+The code for all of these is in [arm/barrier_sequences.c](arm/barrier_sequences.c) (its
+[README](arm/README.md) has the build command), and exercise 03 writes them against a mock that
+checks the order. Arm's application note AN321 points out that the simple pipelines of the
+Cortex-M3 and M4 don't need some of these in practice; they're still architecturally required,
+and needed on the Cortex-M7 and multicore parts, so write them.
 
 ### 3.4 C11 atomics compile to barriers
 Release/acquire atomics and fences make the compiler emit what the target needs
@@ -154,22 +154,14 @@ has no exclusives: disable interrupts instead.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | quiz | [Which barrier?](exercises/01_warmup_which_barrier_quiz/README.md) |
-| 02 | warm-up | implement | [Memory types: the MPU attribute bits](exercises/02_warmup_mpu_memory_types/README.md) |
-| 03 | core | implement | [Write the barrier sequences](exercises/03_core_barrier_sequences/README.md) |
-| 04 | core | implement | [A spinlock from LDREX/STREX, with its barriers](exercises/04_core_exclusive_spinlock/README.md) |
-| 05 | core | find the bug | [The 1 kHz tick that counts 2 kHz](exercises/05_core_find_bug_isr_reentry/README.md) |
-| 06 | interview | quiz | [What does the compiler emit for C11 atomics?](exercises/06_interview_what_the_compiler_emits/README.md) |
+| 01 | warm-up | quiz | [Which barrier?](exercises/01_warmup_which_barrier_quiz/exercise.c) |
+| 02 | warm-up | implement | [Memory types: the MPU attribute bits](exercises/02_warmup_mpu_memory_types/exercise.c) |
+| 03 | core | implement | [Write the barrier sequences](exercises/03_core_barrier_sequences/exercise.c) |
+| 04 | core | implement | [A spinlock from LDREX/STREX, with its barriers](exercises/04_core_exclusive_spinlock/exercise.c) |
+| 05 | core | find the bug | [The 1 kHz tick that counts 2 kHz](exercises/05_core_find_bug_isr_reentry/exercise.c) |
+| 06 | interview | quiz | [What does the compiler emit for C11 atomics?](exercises/06_interview_what_the_compiler_emits/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R _03_memory_barriers --output-on-failure
-
-# see the barriers for yourself
-echo '#include <stdatomic.h>
-atomic_int x; int f(void){return atomic_load_explicit(&x, memory_order_acquire);}' > /tmp/a.c
-arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -O2 -S -o - /tmp/a.c | grep -E 'ldr|dmb'
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

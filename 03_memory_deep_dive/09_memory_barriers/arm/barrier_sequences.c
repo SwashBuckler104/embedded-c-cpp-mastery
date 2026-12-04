@@ -1,8 +1,15 @@
 /*
- * The barrier sequences a Cortex-M4 firmware needs, as they appear in real
- * code (CMSIS spells the barriers __DMB(), __DSB(), __ISB()). Built by the
- * arm-cross preset only; disassemble with
- *   arm-none-eabi-objdump -d build/arm-cross/.../barrier_demo_cm4.elf
+ * barrier_sequences.c - the DMB, DSB and ISB sequences real Cortex-M4 firmware needs
+ *
+ * CMSIS spells the barriers __DMB(), __DSB() and __ISB(); here they are
+ * written as inline assembly so every instruction is visible. It runs on a
+ * microcontroller, not on your PC. Build it with the Arm cross-compiler
+ * (sudo apt install gcc-arm-none-eabi), from this folder; it uses the startup
+ * file and linker script of 03_memory_deep_dive/01_storage_layout/arm:
+ *
+ *   L=../../01_storage_layout/arm
+ *   arm-none-eabi-gcc -std=c17 -Wall -Wextra -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -Os -g -nostartfiles -T $L/cortex_m4.ld barrier_sequences.c $L/startup_cm4.c -o barrier_sequences.elf
+ *   arm-none-eabi-objdump -d barrier_sequences.elf | less
  */
 #include <stdint.h>
 

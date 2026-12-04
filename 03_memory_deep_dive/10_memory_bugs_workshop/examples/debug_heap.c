@@ -1,11 +1,13 @@
 /*
- * A debug heap: what firmware uses to catch memory bugs on targets with no
- * AddressSanitizer. Every block gets a header and a trailing canary, and
- * memory is filled with recognisable patterns:
+ * debug_heap.c - catching memory bugs without ASan: headers, canaries and fill patterns
  *
- *   ┌────────────┬──────────────────────────┬────────────┐
- *   │ magic|size │ user bytes (0xCD on alloc)│ canary x 8 │
- *   └────────────┴──────────────────────────┴────────────┘
+ * What firmware uses on targets with no AddressSanitizer. Every block gets a
+ * header and a trailing canary, and memory is filled with recognisable
+ * patterns:
+ *
+ *   +------------+----------------------------+------------+
+ *   | magic|size | user bytes (0xCD on alloc) | canary x 8 |
+ *   +------------+----------------------------+------------+
  *     on free: magic := FREED, user bytes := 0xDD, block kept in quarantine
  *
  *  - an overflow past the end destroys the canary: caught at free or check time
@@ -15,14 +17,16 @@
  *
  * Freed blocks are quarantined (never reused here), so stale pointers keep
  * pointing at the fill pattern instead of at someone else's live data.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g debug_heap.c -o debug_heap && ./debug_heap
  */
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include "emb_test.h"
 
 #define MAGIC_LIVE 0xA110C8EDu
 #define MAGIC_FREED 0xDEADF4EEu
@@ -32,14 +36,18 @@
 typedef struct {
     uint32_t magic;
     uint32_t size;
-    max_align_t align_; /* keep the user area suitably aligned */
+    /* keeps the user area suitably aligned for any type */
+    max_align_t align_;
 } header_t;
 
-static header_t *s_blocks[16]; /* every block ever handed out (live or quarantined) */
+/* every block ever handed out (live or quarantined) */
+static header_t *s_blocks[16];
 static size_t s_nblocks;
 static unsigned s_errors;
 
-static header_t *header_of(void *p) { return (header_t *)((uint8_t *)p - sizeof(header_t)); }
+static header_t *header_of(void *p) {
+    return (header_t *)((uint8_t *)p - sizeof(header_t));
+}
 
 static void *dbg_malloc(size_t n) {
     if (s_nblocks == sizeof s_blocks / sizeof s_blocks[0]) {
@@ -74,14 +82,17 @@ static void dbg_free(void *p) {
     }
     header_t *h = header_of(p);
     if (h->magic == MAGIC_FREED) {
-        s_errors++; /* double free */
+        /* double free */
+        s_errors++;
         return;
     }
     if (h->magic != MAGIC_LIVE || !canary_ok(h)) {
-        s_errors++; /* not ours, or overrun */
+        /* not ours, or overrun */
+        s_errors++;
     }
     h->magic = MAGIC_FREED;
-    memset(p, 0xDD, h->size); /* quarantined, not returned to malloc */
+    /* quarantined: not given back to malloc */
+    memset(p, 0xDD, h->size);
 }
 
 /* Walk every block: an overrun of a block nobody freed yet is found here. */
@@ -103,27 +114,51 @@ static void dbg_release_all(void) {
     s_errors = 0;
 }
 
-TEST(fill_patterns_make_bugs_visible) {
+int main(void) {
+    printf("--- 1. Fill patterns make bugs visible ---\n");
     uint32_t *p = dbg_malloc(4 * sizeof *p);
-    REQUIRE(p != NULL);
-    CHECK_EQ(p[2], 0xCDCDCDCDu); /* "uninitialised" */
+    if (p == NULL) {
+        return 1;
+    }
+    printf("p[2] before any write: 0x%08X  (uninitialised: the alloc pattern)\n",
+           (unsigned)p[2]);
     p[2] = 42;
     dbg_free(p);
-    CHECK_EQ(p[2], 0xDDDDDDDDu); /* "freed": in quarantine, so reading it is safe here */
-    CHECK_EQ(s_errors, 0u);
+    /* p is in quarantine, so this read is safe here; in real code it is the bug */
+    printf("p[2] after free:       0x%08X  (stale pointer: the free pattern)\n",
+           (unsigned)p[2]);
+    printf("errors so far: %u\n", s_errors);
     dbg_release_all();
-}
 
-TEST(overrun_and_double_free_are_caught) {
+    printf("\n--- 2. Overruns and double frees are caught ---\n");
     uint8_t *a = dbg_malloc(10);
     uint8_t *b = dbg_malloc(10);
-    REQUIRE(a != NULL && b != NULL);
-    memset(a, 0, 11); /* one byte too many, into the canary */
-    CHECK_EQ(dbg_check_all(), 1u);
+    if (a == NULL || b == NULL) {
+        return 1;
+    }
+    /* one byte too many, into a's canary */
+    memset(a, 0, 11);
+    printf("dbg_check_all() finds %u damaged block  (before anyone frees it)\n",
+           dbg_check_all());
     dbg_free(a);
-    CHECK_EQ(s_errors, 1u);
+    printf("errors after free(a):        %u  (the canary is damaged)\n", s_errors);
     dbg_free(b);
-    dbg_free(b); /* double free */
-    CHECK_EQ(s_errors, 2u);
+    dbg_free(b);
+    printf("errors after free(b) twice:  %u  (the second free saw the FREED magic)\n",
+           s_errors);
     dbg_release_all();
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. Fill patterns make bugs visible ---
+ *   p[2] before any write: 0xCDCDCDCD  (uninitialised: the alloc pattern)
+ *   p[2] after free:       0xDDDDDDDD  (stale pointer: the free pattern)
+ *   errors so far: 0
+ *
+ *   --- 2. Overruns and double frees are caught ---
+ *   dbg_check_all() finds 1 damaged block  (before anyone frees it)
+ *   errors after free(a):        1  (the canary is damaged)
+ *   errors after free(b) twice:  2  (the second free saw the FREED magic)
+ */

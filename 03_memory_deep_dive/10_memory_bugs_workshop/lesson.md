@@ -143,19 +143,16 @@ pools: an in-use flag per slot turns a double release into a counted error (exer
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | find the bug | [The half-cleared configuration](exercises/01_warmup_half_cleared_config/README.md) |
-| 02 | warm-up | quiz | [Name the bug from its symptom](exercises/02_warmup_symptom_quiz/README.md) |
-| 03 | core | find the bug | [The log that loses its lines](exercises/03_core_find_bug_stale_pointer_after_realloc/README.md) |
-| 04 | core | find the bug | [The IMU log that tramples the heap](exercises/04_core_find_bug_truncated_size/README.md) |
-| 05 | core | find the bug | [The command that changes while you read it](exercises/05_core_find_bug_slot_released_early/README.md) |
-| 06 | core | find the bug | [One byte too far](exercises/06_core_find_bug_hex_off_by_one/README.md) |
-| 07 | core | find the bug | [Who frees the packet?](exercises/07_core_find_bug_ownership/README.md) |
-| 08 | interview | quiz | [Code review: find every memory bug](exercises/08_interview_code_review/README.md) |
+| 01 | warm-up | find the bug | [The half-cleared configuration](exercises/01_warmup_half_cleared_config/exercise.c) |
+| 02 | warm-up | quiz | [Name the bug from its symptom](exercises/02_warmup_symptom_quiz/exercise.c) |
+| 03 | core | find the bug | [The log that loses its lines](exercises/03_core_find_bug_stale_pointer_after_realloc/exercise.c) |
+| 04 | core | find the bug | [The IMU log that tramples the heap](exercises/04_core_find_bug_truncated_size/exercise.c) |
+| 05 | core | find the bug | [The command that changes while you read it](exercises/05_core_find_bug_slot_released_early/exercise.c) |
+| 06 | core | find the bug | [One byte too far](exercises/06_core_find_bug_hex_off_by_one/exercise.c) |
+| 07 | core | find the bug | [Who frees the packet?](exercises/07_core_find_bug_ownership/exercise.c) |
+| 08 | interview | quiz | [Code review: find every memory bug](exercises/08_interview_code_review/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R _03_memory_bugs --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

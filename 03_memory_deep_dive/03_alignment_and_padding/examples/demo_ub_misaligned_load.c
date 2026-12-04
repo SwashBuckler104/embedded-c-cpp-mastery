@@ -1,6 +1,7 @@
 /*
- * demo_ub_misaligned_load.c - DELIBERATE undefined behaviour: dereferencing a
- * uint32_t* that is not 4-byte aligned.
+ * demo_ub_misaligned_load.c - DELIBERATE undefined behaviour: a misaligned uint32_t load
+ *
+ * Dereferencing a uint32_t * that is not 4-byte aligned.
  *
  * UBSan reports:
  *   runtime error: load of misaligned address 0x... for type 'uint32_t',
@@ -11,6 +12,9 @@
  * word or halfword access. Fix: memcpy (see unaligned_access.c).
  *
  * EMB-EXPECT(asan-ubsan): misaligned address
+ *
+ * Build and run (with the sanitizer that catches it):
+ *   gcc -std=c17 -Wall -Wextra -g -O0 -fsanitize=address,undefined demo_ub_misaligned_load.c -o demo_ub_misaligned_load && ./demo_ub_misaligned_load
  */
 #include <stdint.h>
 #include <stdio.h>

@@ -1,6 +1,7 @@
 /*
- * demo_ub_memcpy_overlap.c - DELIBERATE undefined behaviour: memcpy with
- * overlapping source and destination.
+ * demo_ub_memcpy_overlap.c - DELIBERATE undefined behaviour: memcpy on overlapping buffers
+ *
+ * memcpy with a source and destination that overlap.
  *
  * ASan intercepts memcpy and reports:
  *   ERROR: AddressSanitizer: memcpy-param-overlap: memory ranges [...) and [...) overlap
@@ -13,6 +14,9 @@
  * the interceptor, so the length here is a run-time value.
  *
  * EMB-EXPECT(asan-ubsan): memcpy-param-overlap
+ *
+ * Build and run (with the sanitizer that catches it):
+ *   gcc -std=c17 -Wall -Wextra -g -O0 -fsanitize=address,undefined demo_ub_memcpy_overlap.c -o demo_ub_memcpy_overlap && ./demo_ub_memcpy_overlap
  */
 #include <stdio.h>
 #include <string.h>

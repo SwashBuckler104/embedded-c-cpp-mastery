@@ -157,13 +157,13 @@ the foundation of intrusive lists in Linux, FreeRTOS and Zephyr (exercise 03).
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | predict | [Struct sizes](exercises/01_warmup_predict_struct_sizes/README.md) |
-| 02 | warm-up | refactor | [Reorder a struct to remove padding](exercises/02_warmup_reorder_struct/README.md) |
-| 03 | core | implement | [container_of](exercises/03_core_container_of/README.md) |
-| 04 | core | find the bug | [The DMA engine that rejects our buffers](exercises/04_core_find_bug_dma_alignment/README.md) |
-| 05 | core | implement | [Compute a struct's layout like the compiler](exercises/05_core_struct_layout_calculator/README.md) |
-| 06 | interview | implement | [aligned_malloc / aligned_free](exercises/06_interview_aligned_malloc/README.md) |
-| 07 | interview | predict | [Unions, flexible arrays, _Alignas](exercises/07_interview_predict_layout_hard/README.md) |
+| 01 | warm-up | predict | [Struct sizes](exercises/01_warmup_predict_struct_sizes/exercise.c) |
+| 02 | warm-up | refactor | [Reorder a struct to remove padding](exercises/02_warmup_reorder_struct/exercise.c) |
+| 03 | core | implement | [container_of](exercises/03_core_container_of/exercise.c) |
+| 04 | core | find the bug | [The DMA engine that rejects our buffers](exercises/04_core_find_bug_dma_alignment/exercise.c) |
+| 05 | core | implement | [Compute a struct's layout like the compiler](exercises/05_core_struct_layout_calculator/exercise.c) |
+| 06 | interview | implement | [aligned_malloc / aligned_free](exercises/06_interview_aligned_malloc/exercise.c) |
+| 07 | interview | predict | [Unions, flexible arrays, _Alignas](exercises/07_interview_predict_layout_hard/exercise.c) |
 
 ## 8. Further reading
 

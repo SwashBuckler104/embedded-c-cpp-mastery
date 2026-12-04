@@ -98,9 +98,9 @@ software copies `.data`, zeroes `.bss`, sets up clocks and the FPU, runs constru
 - Lesson: [03/01 Storage layout](../../03_memory_deep_dive/01_storage_layout/lesson.md) (annotated
   [linker script](../../03_memory_deep_dive/01_storage_layout/arm/cortex_m4.ld) and
   [startup code](../../03_memory_deep_dive/01_storage_layout/arm/startup_cm4.c))
-- Exercises: [crash record that survives reset](../../03_memory_deep_dive/01_storage_layout/exercises/06_interview_noinit_crash_record/README.md),
-  [reset handler init](../../03_memory_deep_dive/01_storage_layout/exercises/02_core_reset_handler_init/README.md),
-  [section quiz](../../03_memory_deep_dive/01_storage_layout/exercises/01_warmup_section_quiz/README.md)
+- Exercises: [crash record that survives reset](../../03_memory_deep_dive/01_storage_layout/exercises/06_interview_noinit_crash_record/exercise.c),
+  [reset handler init](../../03_memory_deep_dive/01_storage_layout/exercises/02_core_reset_handler_init/exercise.c),
+  [section quiz](../../03_memory_deep_dive/01_storage_layout/exercises/01_warmup_section_quiz/exercise.c)
 
 ### 8. Alignment and padding
 Each type must sit at a multiple of its alignment. Structs insert padding so members, and array
@@ -110,9 +110,9 @@ and costs extra cycles elsewhere. Read unaligned data with `memcpy` or byte shif
 structs remove padding, but member access gets slower and `&member` can be a misaligned pointer.
 DMA and cache buffers need `_Alignas(line)` and line-sized lengths.
 - Lesson: [03/03 Alignment and padding](../../03_memory_deep_dive/03_alignment_and_padding/lesson.md)
-- Exercises: [aligned_malloc/aligned_free](../../03_memory_deep_dive/03_alignment_and_padding/exercises/06_interview_aligned_malloc/README.md),
-  [layout predictions](../../03_memory_deep_dive/03_alignment_and_padding/exercises/07_interview_predict_layout_hard/README.md),
-  [DMA alignment find-the-bug](../../03_memory_deep_dive/03_alignment_and_padding/exercises/04_core_find_bug_dma_alignment/README.md)
+- Exercises: [aligned_malloc/aligned_free](../../03_memory_deep_dive/03_alignment_and_padding/exercises/06_interview_aligned_malloc/exercise.c),
+  [layout predictions](../../03_memory_deep_dive/03_alignment_and_padding/exercises/07_interview_predict_layout_hard/exercise.c),
+  [DMA alignment find-the-bug](../../03_memory_deep_dive/03_alignment_and_padding/exercises/04_core_find_bug_dma_alignment/exercise.c)
 
 ### 9. `malloc`/`free` internals
 Each block carries a header (size plus an allocated bit, stored in the low bits because sizes are
@@ -123,8 +123,8 @@ using boundary tags (footers) to look backwards in O(1). Internal fragmentation 
 blocks. External fragmentation is free memory in pieces too small to use.
 - Lesson: [03/06 malloc internals](../../03_memory_deep_dive/06_malloc_internals/lesson.md)
 - Exercises: the allocator series, ending with
-  [realloc](../../03_memory_deep_dive/06_malloc_internals/exercises/07_interview_realloc/README.md) and an
-  [explicit free list](../../03_memory_deep_dive/06_malloc_internals/exercises/08_interview_explicit_free_list/README.md)
+  [realloc](../../03_memory_deep_dive/06_malloc_internals/exercises/07_interview_realloc/exercise.c) and an
+  [explicit free list](../../03_memory_deep_dive/06_malloc_internals/exercises/08_interview_explicit_free_list/exercise.c)
 
 ### 10. Why embedded avoids the heap; memory pools
 A general heap has non-deterministic timing, fragmentation that grows over uptime, failure modes
@@ -134,9 +134,9 @@ allocators (LIFO markers), fixed-block pools (a free list threaded through free 
 no external fragmentation), and slabs (one pool per size class). Pools shared with ISRs need a
 short critical section that saves and restores the interrupt mask.
 - Lesson: [03/07 Pools and arenas](../../03_memory_deep_dive/07_pools_and_arenas/lesson.md)
-- Exercises: [ISR-safe pool](../../03_memory_deep_dive/07_pools_and_arenas/exercises/07_interview_isr_safe_pool/README.md),
-  [C++ object pool](../../03_memory_deep_dive/07_pools_and_arenas/exercises/06_interview_cpp_object_pool/README.md),
-  [fixed-block pool](../../03_memory_deep_dive/07_pools_and_arenas/exercises/03_core_fixed_block_pool/README.md)
+- Exercises: [ISR-safe pool](../../03_memory_deep_dive/07_pools_and_arenas/exercises/07_interview_isr_safe_pool/exercise.c),
+  [C++ object pool](../../03_memory_deep_dive/07_pools_and_arenas/exercises/06_interview_cpp_object_pool/exercise.cpp),
+  [fixed-block pool](../../03_memory_deep_dive/07_pools_and_arenas/exercises/03_core_fixed_block_pool/exercise.c)
 
 ### 11. `memcpy` vs `memmove`
 `memcpy` requires non-overlapping regions (its parameters are `restrict`), so it can copy in any
@@ -146,9 +146,9 @@ words, then a byte tail. That only works when both pointers share the same misal
 `may_alias` type to stay within the aliasing rules, and must never touch bytes outside the
 ranges. `strncpy` doesn't guarantee a terminator. Use `snprintf` or `strlcpy`.
 - Lesson: [03/04 memcpy and memmove](../../03_memory_deep_dive/04_memcpy_memmove/lesson.md)
-- Exercises: [word-at-a-time memmove](../../03_memory_deep_dive/04_memcpy_memmove/exercises/07_interview_word_memmove/README.md),
-  [strncpy find-the-bug](../../03_memory_deep_dive/04_memcpy_memmove/exercises/08_interview_find_bug_strncpy/README.md),
-  [memmove](../../03_memory_deep_dive/04_memcpy_memmove/exercises/03_core_memmove/README.md)
+- Exercises: [word-at-a-time memmove](../../03_memory_deep_dive/04_memcpy_memmove/exercises/07_interview_word_memmove/exercise.c),
+  [strncpy find-the-bug](../../03_memory_deep_dive/04_memcpy_memmove/exercises/08_interview_find_bug_strncpy/exercise.c),
+  [memmove](../../03_memory_deep_dive/04_memcpy_memmove/exercises/03_core_memmove/exercise.c)
 
 ### 12. Strict aliasing and type punning
 An object may only be accessed through its own type (qualified, or the signed/unsigned variant),
@@ -157,8 +157,8 @@ pointers don't alias, and can return stale values at `-O2`. Pun with `memcpy` (C
 (C only, UB in C++), or `std::bit_cast` (C++20). `char *` may read anything, but a `uint8_t[]`
 buffer may not be read as `uint32_t`. `-fno-strict-aliasing` is a compiler-specific escape hatch.
 - Lesson: [03/05 Strict aliasing](../../03_memory_deep_dive/05_strict_aliasing_and_type_punning/lesson.md)
-- Exercises: [implement bit_cast (C++)](../../03_memory_deep_dive/05_strict_aliasing_and_type_punning/exercises/06_interview_cpp_bit_cast/README.md),
-  [Internet checksum find-the-bug](../../03_memory_deep_dive/05_strict_aliasing_and_type_punning/exercises/04_core_find_bug_internet_checksum/README.md)
+- Exercises: [implement bit_cast (C++)](../../03_memory_deep_dive/05_strict_aliasing_and_type_punning/exercises/06_interview_cpp_bit_cast/exercise.cpp),
+  [Internet checksum find-the-bug](../../03_memory_deep_dive/05_strict_aliasing_and_type_punning/exercises/04_core_find_bug_internet_checksum/exercise.c)
 
 ## Concurrency and RTOS
 

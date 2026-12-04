@@ -164,12 +164,12 @@ is implementation-defined, and MISRA asks for a documented deviation.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Float bits without UB](exercises/01_warmup_float_bits/README.md) |
-| 02 | warm-up | quiz | [Defined or undefined?](exercises/02_warmup_aliasing_quiz/README.md) |
-| 03 | core | implement | [Inverse square root without UB](exercises/03_core_fast_inverse_sqrt/README.md) |
-| 04 | core | find the bug | [The Internet checksum that casts its buffer](exercises/04_core_find_bug_internet_checksum/README.md) |
-| 05 | core | implement | [Classify an IEEE-754 float with a union](exercises/05_core_classify_float_union/README.md) |
-| 06 | interview | implement (C++) | [Implement bit_cast](exercises/06_interview_cpp_bit_cast/README.md) |
+| 01 | warm-up | implement | [Float bits without UB](exercises/01_warmup_float_bits/exercise.c) |
+| 02 | warm-up | quiz | [Defined or undefined?](exercises/02_warmup_aliasing_quiz/exercise.c) |
+| 03 | core | implement | [Inverse square root without UB](exercises/03_core_fast_inverse_sqrt/exercise.c) |
+| 04 | core | find the bug | [The Internet checksum that casts its buffer](exercises/04_core_find_bug_internet_checksum/exercise.c) |
+| 05 | core | implement | [Classify an IEEE-754 float with a union](exercises/05_core_classify_float_union/exercise.c) |
+| 06 | interview | implement (C++) | [Implement bit_cast](exercises/06_interview_cpp_bit_cast/exercise.cpp) |
 
 ## 8. Further reading
 

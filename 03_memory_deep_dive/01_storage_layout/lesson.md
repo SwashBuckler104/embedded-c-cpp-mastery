@@ -73,14 +73,12 @@ and `bss`.
 - A reserved `_min_stack_size` region makes the **link fail** when static data grows into the
   stack's space. That's a cheap compile-time guard.
 
-Build it with `cmake --preset arm-cross && cmake --build --preset arm-cross`. The link prints:
+Build it with the command in [arm/README.md](arm/README.md). `arm-none-eabi-size` then
+prints:
 
 ```
-Memory region         Used Size  Region Size  %age Used
-           FLASH:         280 B       512 KB      0.05%
-             RAM:        4624 B       128 KB      3.53%
    text    data     bss     dec     hex filename
-    276       4    4620    4900    1324 storage_layout_cm4.elf
+    700       4    4620    5324    14cc storage_layout.elf
 ```
 
 (`bss` includes the 4 KB stack reservation and the `.noinit` word, because `size` counts every
@@ -205,12 +203,12 @@ a *software* or watchdog reset (not across power loss). That's where crash recor
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | quiz | [Which section?](exercises/01_warmup_section_quiz/README.md) |
-| 02 | core | implement | [The reset handler's memory initialisation](exercises/02_core_reset_handler_init/README.md) |
-| 03 | core | implement | [Measure stack usage by painting](exercises/03_core_stack_painting/README.md) |
-| 04 | core | implement | [Will it fit? A flash and RAM budget](exercises/04_core_memory_budget/README.md) |
-| 05 | core | find the bug | [The receive buffer that lived on the stack](exercises/05_core_find_bug_dangling_rx_buffer/README.md) |
-| 06 | interview | implement | [A crash record that survives reset](exercises/06_interview_noinit_crash_record/README.md) |
+| 01 | warm-up | quiz | [Which section?](exercises/01_warmup_section_quiz/exercise.c) |
+| 02 | core | implement | [The reset handler's memory initialisation](exercises/02_core_reset_handler_init/exercise.c) |
+| 03 | core | implement | [Measure stack usage by painting](exercises/03_core_stack_painting/exercise.c) |
+| 04 | core | implement | [Will it fit? A flash and RAM budget](exercises/04_core_memory_budget/exercise.c) |
+| 05 | core | find the bug | [The receive buffer that lived on the stack](exercises/05_core_find_bug_dangling_rx_buffer/exercise.c) |
+| 06 | interview | implement | [A crash record that survives reset](exercises/06_interview_noinit_crash_record/exercise.c) |
 
 ## 8. Further reading
 

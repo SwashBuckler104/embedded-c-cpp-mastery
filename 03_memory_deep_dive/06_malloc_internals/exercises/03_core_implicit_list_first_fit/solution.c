@@ -1,8 +1,21 @@
+/*
+ * Solution 03 - An implicit-free-list allocator (first fit)
+ *
+ * BUILD AND RUN
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined solution.c -o solution && ./solution
+ */
+
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
-#include "api.h"
+void *mm_malloc(size_t size);   /* 8-byte aligned payload, NULL for 0 or no fit */
+void mm_free(void *p);          /* NULL is a no-op */
+size_t mm_largest_free(void);   /* largest payload a single mm_malloc could return now */
+
+/* ===================== SOLUTION ===================== */
 
 /*
  * Heap layout (implicit free list with boundary tags):
@@ -55,6 +68,7 @@ static size_t adjust(size_t request) {
     return (asize < MIN_BLOCK) ? MIN_BLOCK : asize;
 }
 
+/* mem: 8-byte aligned, len: multiple of 8, 32 <= len <= 4 GiB. false otherwise. */
 bool mm_init(void *mem, size_t len) {
     if (mem == NULL || ((uintptr_t)mem & 7u) != 0u || len < 32u || (len & 7u) != 0u ||
         len > UINT32_MAX) {
@@ -129,4 +143,134 @@ size_t mm_largest_free(void) {
         }
     }
     return best;
+}
+
+/* ============ CHECKS (same as exercise.c) ============ */
+
+static int failures = 0;
+
+static int check(int ok, int line) {
+    if (!ok) {
+        printf("      line %d: check failed\n", line);
+        failures++;
+    }
+    return ok;
+}
+
+static int check_eq(uintmax_t got, uintmax_t want, int line) {
+    if (got != want) {
+        printf("      line %d: got %jd, expected %jd\n", line, (intmax_t)got, (intmax_t)want);
+        failures++;
+        return 0;
+    }
+    return 1;
+}
+
+static int check_ptr(const void *got, const void *want, int line) {
+    if (got != want) {
+        printf("      line %d: pointer is %p, expected %p\n", line, got, want);
+        failures++;
+        return 0;
+    }
+    return 1;
+}
+
+static void run(const char *name, void (*test)(void)) {
+    const int before = failures;
+    test();
+    printf("%s  %s\n", failures == before ? "PASS" : "FAIL", name);
+}
+
+static _Alignas(8) uint8_t s_heap[4096];
+
+/* Random alloc/free with content checks: catches overlapping blocks. */
+static void stress(uint8_t *heap, size_t len, unsigned seed_init) {
+    if (!check(mm_init(heap, len), __LINE__)) return;
+    void *live[32] = {0};
+    size_t sizes[32] = {0};
+    unsigned seed = seed_init;
+    for (int step = 0; step < 4000; step++) {
+        seed = seed * 1103515245u + 12345u;
+        const size_t slot = (seed >> 16) % 32u;
+        if (live[slot] != NULL) {
+            const uint8_t tag = (uint8_t)slot;
+            for (size_t i = 0; i < sizes[slot]; i++) {
+                if (((uint8_t *)live[slot])[i] != tag) {
+                    check(0 && "block contents were overwritten by another block", __LINE__);
+                    return;
+                }
+            }
+            mm_free(live[slot]);
+            live[slot] = NULL;
+        } else {
+            const size_t want = 1u + (seed >> 8) % 200u;
+            uint8_t *p = mm_malloc(want);
+            if (p != NULL) {
+                check_eq((uintmax_t)((uintptr_t)p % 8u), 0u, __LINE__);
+                check(p >= heap && p + want <= heap + len, __LINE__);
+                memset(p, (int)slot, want);
+                live[slot] = p;
+                sizes[slot] = want;
+            }
+        }
+    }
+    for (size_t s = 0; s < 32; s++) {
+        mm_free(live[s]);
+    }
+}
+
+static void test_init_validation(void) {
+    check(!mm_init(s_heap + 4, 1024), __LINE__); /* misaligned */
+    check(!mm_init(s_heap, 1020), __LINE__);     /* not a multiple of 8 */
+    check(!mm_init(s_heap, 16), __LINE__);       /* too small */
+    check(mm_init(s_heap, 1024), __LINE__);
+    /* pad + prologue + epilogue + hdr/ftr */
+    check_eq((uintmax_t)mm_largest_free(), (uintmax_t)(1024 - 24), __LINE__);
+}
+
+static void test_alignment_and_no_overlap(void) {
+    if (!check(mm_init(s_heap, sizeof s_heap), __LINE__)) return;
+    uint8_t *a = mm_malloc(1);
+    uint8_t *b = mm_malloc(13);
+    uint8_t *c = mm_malloc(100);
+    if (!check(a != NULL && b != NULL && c != NULL, __LINE__)) return;
+    check_eq((uintmax_t)((uintptr_t)a % 8u), 0u, __LINE__);
+    check_eq((uintmax_t)((uintptr_t)b % 8u), 0u, __LINE__);
+    check_eq((uintmax_t)((uintptr_t)c % 8u), 0u, __LINE__);
+    check(a + 1 <= b && b + 13 <= c, __LINE__); /* first fit from the start: increasing addresses */
+    /* 1-byte request -> minimum 16-byte block */
+    check_eq((uintmax_t)(b - a), 16, __LINE__);
+}
+
+static void test_free_then_reuse_first_fit(void) {
+    if (!check(mm_init(s_heap, sizeof s_heap), __LINE__)) return;
+    uint8_t *a = mm_malloc(40);
+    uint8_t *b = mm_malloc(40);
+    if (!check(a != NULL && b != NULL, __LINE__)) return;
+    mm_free(a);
+    check_ptr(mm_malloc(40), a, __LINE__);
+    check(mm_malloc(0) == NULL, __LINE__);
+    mm_free(NULL);
+}
+
+static void test_exhaustion(void) {
+    if (!check(mm_init(s_heap, 1024), __LINE__)) return;
+    uint8_t *all = mm_malloc(1000);
+    if (!check(all != NULL, __LINE__)) return;
+    memset(all, 0xAB, 1000);
+    check(mm_malloc(1) == NULL, __LINE__);
+    check(mm_malloc(SIZE_MAX) == NULL, __LINE__);
+}
+
+static void test_random_stress(void) { stress(s_heap, sizeof s_heap, 1u); }
+
+int main(void) {
+    run("init validation", test_init_validation);
+    run("alignment and no overlap", test_alignment_and_no_overlap);
+    run("free then reuse first fit", test_free_then_reuse_first_fit);
+    run("exhaustion", test_exhaustion);
+    run("random stress", test_random_stress);
+
+    printf("\n%s\n", failures ? "Not there yet - keep going." : "All checks passed!");
+    return failures ? 1 : 0;
 }

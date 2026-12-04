@@ -143,17 +143,14 @@ moves from an M4 to an M7 with DMA needs a cache audit.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Where does an address go in the cache?](exercises/01_warmup_address_split/README.md) |
-| 02 | warm-up | predict the output | [Count the cache misses](exercises/02_warmup_predict_misses/README.md) |
-| 03 | core | implement | [A cache-friendly matrix transpose](exercises/03_core_tiled_transpose/README.md) |
-| 04 | core | implement | [Cache maintenance around DMA](exercises/04_core_dma_cache_maintenance/README.md) |
-| 05 | core | find the bug | [Two cores, one cache line](exercises/05_core_find_bug_false_sharing/README.md) |
-| 06 | interview | quiz | [Caches](exercises/06_interview_cache_quiz/README.md) |
+| 01 | warm-up | implement | [Where does an address go in the cache?](exercises/01_warmup_address_split/exercise.c) |
+| 02 | warm-up | predict the output | [Count the cache misses](exercises/02_warmup_predict_misses/exercise.c) |
+| 03 | core | implement | [A cache-friendly matrix transpose](exercises/03_core_tiled_transpose/exercise.c) |
+| 04 | core | implement | [Cache maintenance around DMA](exercises/04_core_dma_cache_maintenance/exercise.c) |
+| 05 | core | find the bug | [Two cores, one cache line](exercises/05_core_find_bug_false_sharing/exercise.c) |
+| 06 | interview | quiz | [Caches](exercises/06_interview_cache_quiz/exercise.c) |
 
-```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R _03_caches --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

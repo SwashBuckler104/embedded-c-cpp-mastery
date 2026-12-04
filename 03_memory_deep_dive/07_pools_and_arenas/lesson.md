@@ -156,13 +156,13 @@ pool runs into the ABA problem (`04_concurrency_and_rtos/03_atomics`).
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [A bump arena](exercises/01_warmup_bump_arena/README.md) |
-| 02 | warm-up | implement | [A stack allocator with markers](exercises/02_warmup_stack_allocator/README.md) |
-| 03 | core | implement | [Fixed-block pool, in-place free list](exercises/03_core_fixed_block_pool/README.md) |
-| 04 | core | implement | [A pool that catches double frees](exercises/04_core_hardened_pool/README.md) |
-| 05 | core | implement | [A slab allocator with size classes](exercises/05_core_slab_size_classes/README.md) |
-| 06 | interview | implement (C++) | [A typed object pool](exercises/06_interview_cpp_object_pool/README.md) |
-| 07 | interview | implement | [A pool shared by an ISR and a task](exercises/07_interview_isr_safe_pool/README.md) |
+| 01 | warm-up | implement | [A bump arena](exercises/01_warmup_bump_arena/exercise.c) |
+| 02 | warm-up | implement | [A stack allocator with markers](exercises/02_warmup_stack_allocator/exercise.c) |
+| 03 | core | implement | [Fixed-block pool, in-place free list](exercises/03_core_fixed_block_pool/exercise.c) |
+| 04 | core | implement | [A pool that catches double frees](exercises/04_core_hardened_pool/exercise.c) |
+| 05 | core | implement | [A slab allocator with size classes](exercises/05_core_slab_size_classes/exercise.c) |
+| 06 | interview | implement (C++) | [A typed object pool](exercises/06_interview_cpp_object_pool/exercise.cpp) |
+| 07 | interview | implement | [A pool shared by an ISR and a task](exercises/07_interview_isr_safe_pool/exercise.c) |
 
 ## 8. Further reading
 

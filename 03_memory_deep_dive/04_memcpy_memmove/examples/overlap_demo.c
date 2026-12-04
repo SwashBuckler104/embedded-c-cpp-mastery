@@ -1,43 +1,58 @@
 /*
- * overlap_demo.c - memcpy requires the source and destination NOT to overlap
- * (its parameters are restrict-qualified). memmove must work for any overlap,
- * which it does by choosing the copy direction.
+ * overlap_demo.c - memcpy needs separate buffers; memmove handles any overlap
+ *
+ * memcpy's parameters are restrict-qualified: source and destination must
+ * not overlap. memmove works for any overlap by choosing the copy direction.
  *
  *   shift right by 2 (dst > src, overlapping): copy BACKWARDS
  *     src:  [A B C D E F . .]       copying forwards would read C after it was
  *     dst:      [A B C D E F]       overwritten with A: result A B A B A B
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g overlap_demo.c -o overlap_demo && ./overlap_demo
  */
+#include <stdio.h>
 #include <string.h>
 
-#include "emb_test.h"
-
 /* A naive forward byte copy, to show what goes wrong on overlap. */
-static void forward_copy(unsigned char *dst, const unsigned char *src, size_t n) {
+static void forward_copy(char *dst, const char *src, size_t n) {
     for (size_t i = 0; i < n; i++) {
         dst[i] = src[i];
     }
 }
 
-TEST(forward_copy_smears_on_right_shift) {
-    unsigned char buf[9] = "ABCDEF..";
-    forward_copy(buf + 2, buf, 6);
-    CHECK_MEM(buf, "ABABABAB", 8); /* every byte read after being overwritten */
-}
+int main(void) {
+    printf("--- 1. A forward copy smears when shifting right ---\n");
+    char smeared[9] = "ABCDEF..";
+    forward_copy(smeared + 2, smeared, 6);
+    printf("\"ABCDEF..\" -> \"%s\"  (each byte read after it was overwritten)\n", smeared);
 
-TEST(memmove_handles_both_directions) {
+    printf("\n--- 2. memmove picks the right direction ---\n");
     char right[9] = "ABCDEF..";
     memmove(right + 2, right, 6);
-    CHECK_MEM(right, "ABABCDEF", 8);
-
+    printf("shift right: \"ABCDEF..\" -> \"%s\"  (copied backwards)\n", right);
     char left[9] = "..ABCDEF";
     memmove(left, left + 2, 6);
-    CHECK_MEM(left, "ABCDEFEF", 8);
+    printf("shift left:  \"..ABCDEF\" -> \"%s\"  (copied forwards; the old tail stays)\n", left);
+
+    printf("\n--- 3. The everyday use: delete an element from an array ---\n");
+    int q[5] = {10, 20, 30, 40, 50};
+    /* delete index 1 by shifting the 3 elements after it one place left */
+    memmove(&q[1], &q[2], 3 * sizeof q[0]);
+    printf("{10, 20, 30, 40, 50} -> {%d, %d, %d, %d}  (and 4 elements are now valid)\n", q[0],
+           q[1], q[2], q[3]);
+    return 0;
 }
 
-TEST(removing_an_element_from_an_array) {
-    /* The everyday use: delete index 1 by shifting the tail left. */
-    int q[5] = {10, 20, 30, 40, 50};
-    memmove(&q[1], &q[2], 3 * sizeof q[0]);
-    const int want[4] = {10, 30, 40, 50};
-    CHECK_MEM(q, want, sizeof want);
-}
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. A forward copy smears when shifting right ---
+ *   "ABCDEF.." -> "ABABABAB"  (each byte read after it was overwritten)
+ *
+ *   --- 2. memmove picks the right direction ---
+ *   shift right: "ABCDEF.." -> "ABABCDEF"  (copied backwards)
+ *   shift left:  "..ABCDEF" -> "ABCDEFEF"  (copied forwards; the old tail stays)
+ *
+ *   --- 3. The everyday use: delete an element from an array ---
+ *   {10, 20, 30, 40, 50} -> {10, 30, 40, 50}  (and 4 elements are now valid)
+ */

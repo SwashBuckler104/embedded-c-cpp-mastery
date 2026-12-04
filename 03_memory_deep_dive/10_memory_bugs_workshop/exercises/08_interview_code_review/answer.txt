@@ -1,6 +1,0 @@
-# One line number per line, in increasing order. Lines starting with # are ignored.
-?
-?
-?
-?
-?
