@@ -26,27 +26,29 @@
 #include <memory_resource>
 #include <vector>
 
+using namespace std;
+
 // Counts what passes through to another resource: the standard way to prove a
 // code path allocates nothing from the heap, or exactly what you expect.
-class CountingResource final : public std::pmr::memory_resource {
+class CountingResource final : public pmr::memory_resource {
 public:
-    explicit CountingResource(std::pmr::memory_resource* upstream) : upstream_(upstream) {}
-    std::size_t allocations = 0;
-    std::size_t bytes = 0;
+    explicit CountingResource(pmr::memory_resource* upstream) : upstream_(upstream) {}
+    size_t allocations = 0;
+    size_t bytes = 0;
 
 private:
-    void* do_allocate(std::size_t n, std::size_t align) override {
+    void* do_allocate(size_t n, size_t align) override {
         ++allocations;
         bytes += n;
         return upstream_->allocate(n, align);
     }
-    void do_deallocate(void* p, std::size_t n, std::size_t align) override {
+    void do_deallocate(void* p, size_t n, size_t align) override {
         upstream_->deallocate(p, n, align);
     }
-    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
+    bool do_is_equal(const pmr::memory_resource& other) const noexcept override {
         return this == &other;
     }
-    std::pmr::memory_resource* upstream_;
+    pmr::memory_resource* upstream_;
 };
 
 struct Waypoint {
@@ -54,45 +56,45 @@ struct Waypoint {
     float north_m, east_m, down_m;
 };
 
-alignas(std::max_align_t) static std::byte g_mission_buf[4096];
+alignas(max_align_t) static byte g_mission_buf[4096];
 
 static bool inside_buffer(const void *p) {
-    const auto *b = static_cast<const std::byte *>(p);
+    const auto *b = static_cast<const byte *>(p);
     return b >= g_mission_buf && b < g_mission_buf + sizeof g_mission_buf;
 }
 
 int main() {
-    std::printf("--- 1. A vector that lives in a static buffer ---\n");
-    std::pmr::monotonic_buffer_resource arena(g_mission_buf, sizeof g_mission_buf,
-                                              std::pmr::null_memory_resource());
+    printf("--- 1. A vector that lives in a static buffer ---\n");
+    pmr::monotonic_buffer_resource arena(g_mission_buf, sizeof g_mission_buf,
+                                         pmr::null_memory_resource());
     // Anything that uses the default resource (the heap) is counted.
-    CountingResource heap_watch(std::pmr::new_delete_resource());
-    std::pmr::memory_resource *const old_default = std::pmr::set_default_resource(&heap_watch);
+    CountingResource heap_watch(pmr::new_delete_resource());
+    pmr::memory_resource *const old_default = pmr::set_default_resource(&heap_watch);
     {
-        std::pmr::vector<Waypoint> route(&arena);
+        pmr::vector<Waypoint> route(&arena);
         // one allocation, sized for the worst case
         route.reserve(100);
         for (int i = 0; i < 100; ++i) {
             route.push_back({static_cast<float>(i), 0.0f, -10.0f});
         }
-        std::printf("route has %zu waypoints; its data is inside g_mission_buf? %s\n",
-                    route.size(), inside_buffer(route.data()) ? "yes" : "no");
-        std::printf("heap allocations: %zu  (nothing reached the default resource)\n",
-                    heap_watch.allocations);
+        printf("route has %zu waypoints; its data is inside g_mission_buf? %s\n",
+               route.size(), inside_buffer(route.data()) ? "yes" : "no");
+        printf("heap allocations: %zu  (nothing reached the default resource)\n",
+               heap_watch.allocations);
     }
-    std::pmr::set_default_resource(old_default);
+    pmr::set_default_resource(old_default);
 
-    std::printf("\n--- 2. Counting what a growing vector asks for ---\n");
+    printf("\n--- 2. Counting what a growing vector asks for ---\n");
     // release() rewinds the arena to the start of the buffer
     arena.release();
     CountingResource counter(&arena);
-    std::pmr::vector<std::uint32_t> v(&counter);
-    for (std::uint32_t i = 0; i < 9; ++i) {
+    pmr::vector<uint32_t> v(&counter);
+    for (uint32_t i = 0; i < 9; ++i) {
         v.push_back(i);
     }
-    std::printf("9 push_backs without reserve(): %zu allocations, %zu bytes  (capacity "
-                "1, 2, 4, 8, 16)\n",
-                counter.allocations, counter.bytes);
+    printf("9 push_backs without reserve(): %zu allocations, %zu bytes  (capacity "
+           "1, 2, 4, 8, 16)\n",
+           counter.allocations, counter.bytes);
     return 0;
 }
 

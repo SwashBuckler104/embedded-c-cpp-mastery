@@ -36,10 +36,12 @@
 #include <new>
 #include <utility>
 
+using namespace std;
+
 /* ===================== YOUR CODE ===================== */
 
 // TODO: implement storage, the free list, create (placement new) and destroy.
-template <typename T, std::size_t N>
+template <typename T, size_t N>
 class ObjectPool {
 public:
     ObjectPool() = default;
@@ -54,8 +56,8 @@ public:
 
     void destroy(T* obj) { (void)obj; }
 
-    std::size_t in_use() const { return 0; }
-    static constexpr std::size_t capacity() { return N; }
+    size_t in_use() const { return 0; }
+    static constexpr size_t capacity() { return N; }
 };
 
 /* ============ CHECKS (no need to edit below) ============ */
@@ -144,7 +146,7 @@ static void test_over_aligned_type(void) {
     for (int i = 0; i < 5; ++i) {
         Aligned* a = pool.create();
         if (!check(a != nullptr, __LINE__)) return;
-        check_eq((uintmax_t)(reinterpret_cast<std::uintptr_t>(a) % 32u), 0u, __LINE__);
+        check_eq((uintmax_t)(reinterpret_cast<uintptr_t>(a) % 32u), 0u, __LINE__);
     }
 }
 

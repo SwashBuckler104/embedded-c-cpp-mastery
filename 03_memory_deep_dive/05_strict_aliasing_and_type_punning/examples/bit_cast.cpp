@@ -15,23 +15,25 @@
 #include <cstdio>
 #include <cstring>
 
+using namespace std;
+
 // Evaluated at compile time: the build fails if it is false.
-static_assert(std::bit_cast<std::uint32_t>(1.0f) == 0x3F800000u);
+static_assert(bit_cast<uint32_t>(1.0f) == 0x3F800000u);
 
 int main() {
-    std::printf("--- 1. bit_cast there and back ---\n");
+    printf("--- 1. bit_cast there and back ---\n");
     const double d = -2.5;
-    const auto bits = std::bit_cast<std::uint64_t>(d);
-    std::printf("bits of -2.5      = 0x%016llX\n", static_cast<unsigned long long>(bits));
-    std::printf("sign bit (bit 63) = %u\n", static_cast<unsigned>(bits >> 63));
-    std::printf("back to double    = %g  (the same value: no information lost)\n",
-                std::bit_cast<double>(bits));
+    const auto bits = bit_cast<uint64_t>(d);
+    printf("bits of -2.5      = 0x%016llX\n", static_cast<unsigned long long>(bits));
+    printf("sign bit (bit 63) = %u\n", static_cast<unsigned>(bits >> 63));
+    printf("back to double    = %g  (the same value: no information lost)\n",
+           bit_cast<double>(bits));
 
-    std::printf("\n--- 2. The C++17 way: std::memcpy ---\n");
+    printf("\n--- 2. The C++17 way: std::memcpy ---\n");
     const float f = 3.0f;
-    std::uint32_t u = 0;
-    std::memcpy(&u, &f, sizeof u);
-    std::printf("bits of 3.0f = 0x%08X\n", static_cast<unsigned>(u));
+    uint32_t u = 0;
+    memcpy(&u, &f, sizeof u);
+    printf("bits of 3.0f = 0x%08X\n", static_cast<unsigned>(u));
     return 0;
 }
 

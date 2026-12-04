@@ -22,14 +22,16 @@
 #include <cstdio>
 #include <utility>
 
+using namespace std;
+
 struct Noisy {
     char name;
-    explicit Noisy(char n) : name(n) { std::printf("+%c\n", name); }
+    explicit Noisy(char n) : name(n) { printf("+%c\n", name); }
     Noisy(Noisy &&o) noexcept : name(o.name) {
         o.name = 'x';
-        std::printf("m%c\n", name);
+        printf("m%c\n", name);
     }
-    ~Noisy() { std::printf("-%c\n", name); }
+    ~Noisy() { printf("-%c\n", name); }
 };
 
 static Noisy make(char c) { return Noisy(c); }
@@ -42,7 +44,7 @@ static void run() {
     }
     Noisy('t');
     Noisy d = make('d');
-    Noisy e = std::move(a);
+    Noisy e = move(a);
 }
 
 int main() {

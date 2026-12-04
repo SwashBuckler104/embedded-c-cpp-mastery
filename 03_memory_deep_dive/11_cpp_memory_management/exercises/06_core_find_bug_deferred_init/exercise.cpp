@@ -39,6 +39,8 @@
 #include <new>
 #include <utility>
 
+using namespace std;
+
 /* ===================== YOUR CODE ===================== */
 
 // Storage for one T that is constructed later than its owner: a driver object
@@ -54,7 +56,7 @@ public:
 
     template <typename... Args>
     T &emplace(Args &&...args) {
-        T *const p = ::new (static_cast<void *>(storage_)) T(std::forward<Args>(args)...);
+        T *const p = ::new (static_cast<void *>(storage_)) T(forward<Args>(args)...);
         engaged_ = true;
         return *p;
     }
@@ -62,7 +64,7 @@ public:
     void reset() noexcept { engaged_ = false; }
 
     bool has_value() const noexcept { return engaged_; }
-    T *get() noexcept { return std::launder(reinterpret_cast<T *>(storage_)); }
+    T *get() noexcept { return launder(reinterpret_cast<T *>(storage_)); }
     T &operator*() noexcept { return *get(); }
     T *operator->() noexcept { return get(); }
 
@@ -77,7 +79,7 @@ static int failures = 0;
 
 static bool check(bool ok, int line) {
     if (!ok) {
-        std::printf("      line %d: check failed\n", line);
+        printf("      line %d: check failed\n", line);
         failures++;
     }
     return ok;
@@ -85,7 +87,7 @@ static bool check(bool ok, int line) {
 
 static bool check_eq(long long got, long long want, int line) {
     if (got != want) {
-        std::printf("      line %d: got %lld, expected %lld\n", line, got, want);
+        printf("      line %d: got %lld, expected %lld\n", line, got, want);
         failures++;
         return false;
     }
@@ -95,13 +97,13 @@ static bool check_eq(long long got, long long want, int line) {
 static void run(const char *name, void (*test)()) {
     const int before = failures;
     test();
-    std::printf("%s  %s\n", failures == before ? "PASS" : "FAIL", name);
+    printf("%s  %s\n", failures == before ? "PASS" : "FAIL", name);
 }
 
 // A driver object with a 16-byte alignment requirement (a DMA descriptor block).
 struct alignas(16) DmaChannel {
-    std::uint32_t desc[4];
-    explicit DmaChannel(std::uint32_t base) : desc{base, base + 4, base + 8, base + 12} {}
+    uint32_t desc[4];
+    explicit DmaChannel(uint32_t base) : desc{base, base + 4, base + 8, base + 12} {}
 };
 
 // Counts lifetimes. Alignment 1, so the lifetime checks are meaningful even
@@ -138,7 +140,7 @@ static void test_storage_is_aligned_for_t() {
     Board b{};
     b.rev = 'C';
     DmaChannel &ch = b.dma.emplace(0x2000'0000u);
-    check_eq(static_cast<long long>(reinterpret_cast<std::uintptr_t>(&ch) % alignof(DmaChannel)),
+    check_eq(static_cast<long long>(reinterpret_cast<uintptr_t>(&ch) % alignof(DmaChannel)),
              0, __LINE__);
     check_eq(ch.desc[3], 0x2000'000C, __LINE__);
     check(b.dma.has_value(), __LINE__);

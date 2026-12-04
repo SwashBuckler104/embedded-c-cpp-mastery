@@ -10,6 +10,8 @@
 #include <memory>
 #include <utility>
 
+using namespace std;
+
 // ---- a C driver API (provided in the CHECKS section) ----
 struct sensor;                              // opaque
 sensor* sensor_open(int bus, int addr);     // nullptr on failure
@@ -19,7 +21,7 @@ void sensor_close(sensor* s);               // must be called exactly once per o
 struct SensorCloser {
     void operator()(sensor* s) const noexcept;
 };
-using SensorPtr = std::unique_ptr<sensor, SensorCloser>;
+using SensorPtr = unique_ptr<sensor, SensorCloser>;
 
 SensorPtr open_sensor(int bus, int addr);   // empty on failure
 
@@ -56,9 +58,9 @@ bool rig_open(ImuRig& rig, int bus) {
     }
     // Commit only when everything succeeded (the strong guarantee). Move assignment closes the
     // rig's previous sensors.
-    rig.accel = std::move(accel);
-    rig.gyro = std::move(gyro);
-    rig.mag = std::move(mag);
+    rig.accel = move(accel);
+    rig.gyro = move(gyro);
+    rig.mag = move(mag);
     return true;
 }
 

@@ -20,6 +20,8 @@
 #include <cstdint>
 #include <cstdio>
 
+using namespace std;
+
 namespace hw {
 // stands in for PRIMASK
 bool irq_masked = false;
@@ -70,27 +72,27 @@ static const char *masked(void) {
 }
 
 int main() {
-    std::printf("--- 1. Released on every path out of the function ---\n");
+    printf("--- 1. Released on every path out of the function ---\n");
     const int ok = transfer(false);
-    std::printf("transfer(false) = %d   -> interrupts %s, SPI clock users %u\n", ok, masked(),
-                hw::spi_clock_users);
+    printf("transfer(false) = %d   -> interrupts %s, SPI clock users %u\n", ok, masked(),
+           hw::spi_clock_users);
     const int early = transfer(true);
-    std::printf("transfer(true)  = %d  -> interrupts %s, SPI clock users %u  (early "
-                "return)\n",
-                early, masked(), hw::spi_clock_users);
-    std::printf("shared counter = %d  (both calls ran the critical section)\n",
-                g_shared_counter);
+    printf("transfer(true)  = %d  -> interrupts %s, SPI clock users %u  (early "
+           "return)\n",
+           early, masked(), hw::spi_clock_users);
+    printf("shared counter = %d  (both calls ran the critical section)\n",
+           g_shared_counter);
 
-    std::printf("\n--- 2. Nested guards restore the outer state ---\n");
+    printf("\n--- 2. Nested guards restore the outer state ---\n");
     {
         IrqMaskGuard outer;
         {
             IrqMaskGuard inner;
-            std::printf("inside inner:       interrupts %s\n", masked());
+            printf("inside inner:       interrupts %s\n", masked());
         }
-        std::printf("after inner's end:  interrupts %s  (outer still holds them)\n", masked());
+        printf("after inner's end:  interrupts %s  (outer still holds them)\n", masked());
     }
-    std::printf("after outer's end:  interrupts %s\n", masked());
+    printf("after outer's end:  interrupts %s\n", masked());
     return 0;
 }
 

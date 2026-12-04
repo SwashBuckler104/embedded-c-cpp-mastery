@@ -21,6 +21,8 @@
 #include <new>
 #include <utility>
 
+using namespace std;
+
 struct Msg {
     int id;
     explicit Msg(int i) : id(i) {}
@@ -28,29 +30,29 @@ struct Msg {
 
 namespace pool {
 struct alignas(Msg) Slot {
-    std::byte bytes[sizeof(Msg)];
+    byte bytes[sizeof(Msg)];
 };
-std::array<Slot, 4> slots;
-std::array<bool, 4> used{};
+array<Slot, 4> slots;
+array<bool, 4> used{};
 
 Msg* create(int id) {
-    for (std::size_t i = 0; i < slots.size(); ++i) {
+    for (size_t i = 0; i < slots.size(); ++i) {
         if (!used[i]) {
             used[i] = true;
-            return std::construct_at(reinterpret_cast<Msg*>(slots[i].bytes), id);
+            return construct_at(reinterpret_cast<Msg*>(slots[i].bytes), id);
         }
     }
     return nullptr;
 }
 
 void destroy(Msg* m) {
-    const auto i = static_cast<std::size_t>(reinterpret_cast<Slot*>(m) - slots.data());
-    std::destroy_at(m);
+    const auto i = static_cast<size_t>(reinterpret_cast<Slot*>(m) - slots.data());
+    destroy_at(m);
     used[i] = false;
 }
 
-std::size_t in_use() {
-    std::size_t n = 0;
+size_t in_use() {
+    size_t n = 0;
     for (bool u : used) {
         n += u ? 1u : 0u;
     }
@@ -61,42 +63,42 @@ std::size_t in_use() {
 struct PoolDeleter {
     void operator()(Msg* m) const noexcept { pool::destroy(m); }
 };
-using MsgPtr = std::unique_ptr<Msg, PoolDeleter>;
+using MsgPtr = unique_ptr<Msg, PoolDeleter>;
 
 static MsgPtr make_msg(int id) { return MsgPtr(pool::create(id)); }
 
 // Takes ownership: the slot goes back to the pool when m dies at the closing brace.
 static void consume(MsgPtr m) {
-    std::printf("consume() got message %d\n", m->id);
+    printf("consume() got message %d\n", m->id);
 }
 
 static_assert(sizeof(MsgPtr) == sizeof(Msg*), "a stateless deleter costs nothing");
-static_assert(sizeof(std::unique_ptr<Msg, void (*)(Msg*)>) == 2 * sizeof(void*),
+static_assert(sizeof(unique_ptr<Msg, void (*)(Msg*)>) == 2 * sizeof(void*),
               "a function-pointer deleter is stored in every unique_ptr");
 
 int main() {
-    std::printf("--- 1. A stateless deleter costs nothing ---\n");
-    std::printf("sizeof(Msg *) = %zu, sizeof(MsgPtr) = %zu, with a function-pointer "
-                "deleter: %zu\n",
-                sizeof(Msg *), sizeof(MsgPtr), sizeof(std::unique_ptr<Msg, void (*)(Msg *)>));
+    printf("--- 1. A stateless deleter costs nothing ---\n");
+    printf("sizeof(Msg *) = %zu, sizeof(MsgPtr) = %zu, with a function-pointer "
+           "deleter: %zu\n",
+           sizeof(Msg *), sizeof(MsgPtr), sizeof(unique_ptr<Msg, void (*)(Msg *)>));
 
-    std::printf("\n--- 2. The slot returns when ownership ends ---\n");
+    printf("\n--- 2. The slot returns when ownership ends ---\n");
     {
         MsgPtr a = make_msg(1);
         MsgPtr b = make_msg(2);
-        std::printf("slots in use: %zu\n", pool::in_use());
+        printf("slots in use: %zu\n", pool::in_use());
         // ownership moves into consume(), and ends there
-        consume(std::move(a));
-        std::printf("a is %s, slots in use: %zu\n", a ? "set" : "empty", pool::in_use());
+        consume(move(a));
+        printf("a is %s, slots in use: %zu\n", a ? "set" : "empty", pool::in_use());
     }
-    std::printf("after the scope, slots in use: %zu  (b was released too)\n", pool::in_use());
+    printf("after the scope, slots in use: %zu  (b was released too)\n", pool::in_use());
 
-    std::printf("\n--- 3. Running out is an empty pointer ---\n");
+    printf("\n--- 3. Running out is an empty pointer ---\n");
     MsgPtr m[5];
     for (int i = 0; i < 5; ++i) {
         m[i] = make_msg(i);
     }
-    std::printf("the 5th message from a 4-slot pool is %s\n", m[4] ? "set" : "empty");
+    printf("the 5th message from a 4-slot pool is %s\n", m[4] ? "set" : "empty");
     return 0;
 }
 

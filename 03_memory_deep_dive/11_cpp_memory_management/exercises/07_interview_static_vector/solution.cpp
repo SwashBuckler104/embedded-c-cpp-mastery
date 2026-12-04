@@ -12,6 +12,8 @@
 #include <new>
 #include <utility>
 
+using namespace std;
+
 /* ===================== SOLUTION ===================== */
 
 // A vector with a fixed capacity N and its storage inline: no heap, and no T constructed until
@@ -21,7 +23,7 @@
 //              <-- size_ live objects -->
 //
 // Invariant: exactly the first size_ slots hold objects whose lifetime has begun.
-template <typename T, std::size_t N>
+template <typename T, size_t N>
 class StaticVector {
     static_assert(N > 0, "capacity must be positive");
 
@@ -36,7 +38,7 @@ public:
         if (full()) {
             return nullptr;
         }
-        T* const p = std::construct_at(raw(size_), std::forward<Args>(args)...);
+        T* const p = construct_at(raw(size_), forward<Args>(args)...);
         ++size_;  // only after construction succeeded
         return p;
     }
@@ -44,7 +46,7 @@ public:
 
     void pop_back() noexcept {
         --size_;
-        std::destroy_at(slot(size_));
+        destroy_at(slot(size_));
     }
     // Destroy in reverse order of construction, as arrays and std::vector do.
     void clear() noexcept {
@@ -53,28 +55,28 @@ public:
         }
     }
 
-    std::size_t size() const noexcept { return size_; }
-    static constexpr std::size_t capacity() noexcept { return N; }
+    size_t size() const noexcept { return size_; }
+    static constexpr size_t capacity() noexcept { return N; }
     bool empty() const noexcept { return size_ == 0; }
     bool full() const noexcept { return size_ == N; }
 
-    T& operator[](std::size_t i) noexcept { return *slot(i); }
-    const T& operator[](std::size_t i) const noexcept { return *slot(i); }
+    T& operator[](size_t i) noexcept { return *slot(i); }
+    const T& operator[](size_t i) const noexcept { return *slot(i); }
     T* begin() noexcept { return slot(0); }
     T* end() noexcept { return slot(0) + size_; }
 
 private:
     // Address of slot i before an object lives there (for construction).
-    T* raw(std::size_t i) noexcept { return reinterpret_cast<T*>(storage_ + i * sizeof(T)); }
+    T* raw(size_t i) noexcept { return reinterpret_cast<T*>(storage_ + i * sizeof(T)); }
     // Pointer to the live object in slot i: launder, because the object was created in the
     // storage and the pointer is derived from the storage, not from construct_at's result.
-    T* slot(std::size_t i) noexcept { return std::launder(raw(i)); }
-    const T* slot(std::size_t i) const noexcept {
-        return std::launder(reinterpret_cast<const T*>(storage_ + i * sizeof(T)));
+    T* slot(size_t i) noexcept { return launder(raw(i)); }
+    const T* slot(size_t i) const noexcept {
+        return launder(reinterpret_cast<const T*>(storage_ + i * sizeof(T)));
     }
 
-    alignas(T) std::byte storage_[N * sizeof(T)];
-    std::size_t size_ = 0;
+    alignas(T) byte storage_[N * sizeof(T)];
+    size_t size_ = 0;
 };
 
 /* ============ CHECKS (same as exercise.cpp) ============ */
@@ -158,7 +160,7 @@ static void test_emplace_until_full(void) {
     for (int i = 0; i < 3; ++i) {
         Sample* p = v.emplace_back(i * 1.5, static_cast<char>('a' + i));
         if (!check(p != nullptr, __LINE__)) return;
-        check_eq((uintmax_t)(reinterpret_cast<std::uintptr_t>(p) % alignof(Sample)), 0u, __LINE__);
+        check_eq((uintmax_t)(reinterpret_cast<uintptr_t>(p) % alignof(Sample)), 0u, __LINE__);
     }
     check(v.full(), __LINE__);
     check(v.emplace_back(9.0, 'z') == nullptr, __LINE__);
@@ -225,7 +227,7 @@ static void test_iteration(void) {
 
 static void test_inline_storage_no_heap(void) {
     // Capacity is part of the object: sizeof covers N elements plus the count.
-    check(sizeof(StaticVector<Sample, 4>) >= 4 * sizeof(Sample) + sizeof(std::size_t), __LINE__);
+    check(sizeof(StaticVector<Sample, 4>) >= 4 * sizeof(Sample) + sizeof(size_t), __LINE__);
     check_eq((uintmax_t)(alignof(StaticVector<Sample, 4>) % alignof(Sample)), 0u, __LINE__);
 }
 

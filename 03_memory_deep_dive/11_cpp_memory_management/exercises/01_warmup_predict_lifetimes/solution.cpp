@@ -21,14 +21,16 @@
 #include <cstdio>
 #include <utility>
 
+using namespace std;
+
 struct Noisy {
     char name;
-    explicit Noisy(char n) : name(n) { std::printf("+%c\n", name); }
+    explicit Noisy(char n) : name(n) { printf("+%c\n", name); }
     Noisy(Noisy &&o) noexcept : name(o.name) {
         o.name = 'x';
-        std::printf("m%c\n", name);
+        printf("m%c\n", name);
     }
-    ~Noisy() { std::printf("-%c\n", name); }
+    ~Noisy() { printf("-%c\n", name); }
 };
 
 // Returns a prvalue: since C++17 no move happens at the call site.
@@ -44,7 +46,7 @@ static void run() {
     Noisy('t');
     Noisy d = make('d');
     // std::move only casts; the move constructor does the work.
-    Noisy e = std::move(a);
+    Noisy e = move(a);
 }
 
 int main() {

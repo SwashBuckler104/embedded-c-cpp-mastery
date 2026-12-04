@@ -40,16 +40,18 @@
 #include <cstdio>
 #include <utility>
 
+using namespace std;
+
 /* ===================== YOUR CODE ===================== */
 
 template <typename F>
 class ScopeExit {
 public:
-    explicit ScopeExit(F f) : f_(std::move(f)) {}
+    explicit ScopeExit(F f) : f_(move(f)) {}
     ~ScopeExit() {
         // TODO: call f_ unless dismissed
     }
-    ScopeExit(ScopeExit&& other) : f_(std::move(other.f_)) {
+    ScopeExit(ScopeExit&& other) : f_(move(other.f_)) {
         // TODO
     }
     ScopeExit(const ScopeExit&) = delete;
@@ -66,7 +68,7 @@ private:
 
 template <typename F>
 ScopeExit<F> make_scope_exit(F f) {
-    return ScopeExit<F>(std::move(f));
+    return ScopeExit<F>(move(f));
 }
 
 /* ============ CHECKS (no need to edit below) ============ */
@@ -139,8 +141,8 @@ static void test_moving_transfers_the_duty_once(void) {
     g_steps_undone = 0;
     {
         auto g = make_scope_exit([] { ++g_steps_undone; });
-        auto h = std::move(g);
-        auto k = pass_through(std::move(h));
+        auto h = move(g);
+        auto k = pass_through(move(h));
         check_eq((uintmax_t)g_steps_undone, 0, __LINE__);
     }
     check_eq((uintmax_t)g_steps_undone, 1, __LINE__);

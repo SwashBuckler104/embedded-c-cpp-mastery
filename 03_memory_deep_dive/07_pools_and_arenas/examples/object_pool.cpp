@@ -17,11 +17,13 @@
 #include <new>
 #include <utility>
 
-template <typename T, std::size_t N>
+using namespace std;
+
+template <typename T, size_t N>
 class ObjectPool {
 public:
     ObjectPool() {
-        for (std::size_t i = 0; i < N; ++i) {
+        for (size_t i = 0; i < N; ++i) {
             // thread the free list through the slots: 0 -> 1 -> ... -> -1
             next_[i] = (i + 1 < N) ? static_cast<int>(i + 1) : -1;
         }
@@ -34,10 +36,10 @@ public:
         if (free_head_ < 0) {
             return nullptr;
         }
-        const auto i = static_cast<std::size_t>(free_head_);
+        const auto i = static_cast<size_t>(free_head_);
         free_head_ = next_[i];
         ++in_use_;
-        return ::new (static_cast<void*>(storage_[i].bytes)) T(std::forward<Args>(args)...);
+        return ::new (static_cast<void*>(storage_[i].bytes)) T(forward<Args>(args)...);
     }
 
     void destroy(T* obj) {
@@ -45,34 +47,34 @@ public:
             return;
         }
         obj->~T();
-        const auto i = static_cast<std::size_t>(reinterpret_cast<Slot*>(obj) - storage_.data());
+        const auto i = static_cast<size_t>(reinterpret_cast<Slot*>(obj) - storage_.data());
         next_[i] = free_head_;
         free_head_ = static_cast<int>(i);
         --in_use_;
     }
 
-    std::size_t in_use() const { return in_use_; }
+    size_t in_use() const { return in_use_; }
 
 private:
     struct alignas(T) Slot {
-        std::byte bytes[sizeof(T)];
+        byte bytes[sizeof(T)];
     };
-    std::array<Slot, N> storage_{};
-    std::array<int, N> next_{};
+    array<Slot, N> storage_{};
+    array<int, N> next_{};
     int free_head_ = 0;
-    std::size_t in_use_ = 0;
+    size_t in_use_ = 0;
 };
 
 struct Message {
     static inline int live = 0;
-    std::uint8_t type;
-    std::uint16_t len;
-    Message(std::uint8_t t, std::uint16_t l) : type(t), len(l) { ++live; }
+    uint8_t type;
+    uint16_t len;
+    Message(uint8_t t, uint16_t l) : type(t), len(l) { ++live; }
     ~Message() { --live; }
 };
 
 // RAII handle: the slot goes back to the pool when the handle leaves scope.
-template <typename T, std::size_t N>
+template <typename T, size_t N>
 class PoolPtr {
 public:
     PoolPtr(ObjectPool<T, N>& pool, T* p) : pool_(pool), p_(p) {}
@@ -91,34 +93,34 @@ int main() {
     // static: reserved in .bss at link time, no heap
     static ObjectPool<Message, 3> pool;
 
-    std::printf("--- 1. Three slots: the fourth create fails ---\n");
-    Message *a = pool.create(std::uint8_t{1}, std::uint16_t{10});
-    Message *b = pool.create(std::uint8_t{2}, std::uint16_t{20});
-    Message *c = pool.create(std::uint8_t{3}, std::uint16_t{30});
-    Message *d = pool.create(std::uint8_t{4}, std::uint16_t{40});
-    std::printf("a, b, c created? %s\n", (a && b && c) ? "yes" : "no");
-    std::printf("fourth create returned %s  (exhausted: predictable, no crash)\n",
-                d == nullptr ? "nullptr" : "a pointer");
-    std::printf("live messages: %d\n", Message::live);
+    printf("--- 1. Three slots: the fourth create fails ---\n");
+    Message *a = pool.create(uint8_t{1}, uint16_t{10});
+    Message *b = pool.create(uint8_t{2}, uint16_t{20});
+    Message *c = pool.create(uint8_t{3}, uint16_t{30});
+    Message *d = pool.create(uint8_t{4}, uint16_t{40});
+    printf("a, b, c created? %s\n", (a && b && c) ? "yes" : "no");
+    printf("fourth create returned %s  (exhausted: predictable, no crash)\n",
+           d == nullptr ? "nullptr" : "a pointer");
+    printf("live messages: %d\n", Message::live);
 
-    std::printf("\n--- 2. destroy() returns the slot; the next create reuses it ---\n");
+    printf("\n--- 2. destroy() returns the slot; the next create reuses it ---\n");
     pool.destroy(b);
-    Message *e = pool.create(std::uint8_t{5}, std::uint16_t{50});
-    std::printf("new message in b's old slot? %s  (the free list is LIFO)\n",
-                static_cast<void *>(e) == static_cast<void *>(b) ? "yes" : "no");
+    Message *e = pool.create(uint8_t{5}, uint16_t{50});
+    printf("new message in b's old slot? %s  (the free list is LIFO)\n",
+           static_cast<void *>(e) == static_cast<void *>(b) ? "yes" : "no");
     pool.destroy(a);
     pool.destroy(e);
     pool.destroy(c);
-    std::printf("live messages after destroying all: %d\n", Message::live);
+    printf("live messages after destroying all: %d\n", Message::live);
 
-    std::printf("\n--- 3. An RAII handle gives the slot back by itself ---\n");
+    printf("\n--- 3. An RAII handle gives the slot back by itself ---\n");
     {
-        PoolPtr<Message, 3> m(pool, pool.create(std::uint8_t{9}, std::uint16_t{99}));
-        std::printf("inside the scope: m->len = %u, slots in use = %zu\n",
-                    static_cast<unsigned>(m->len), pool.in_use());
+        PoolPtr<Message, 3> m(pool, pool.create(uint8_t{9}, uint16_t{99}));
+        printf("inside the scope: m->len = %u, slots in use = %zu\n",
+               static_cast<unsigned>(m->len), pool.in_use());
     }
-    std::printf("after the scope:  slots in use = %zu  (the destructor returned it)\n",
-                pool.in_use());
+    printf("after the scope:  slots in use = %zu  (the destructor returned it)\n",
+           pool.in_use());
     return 0;
 }
 

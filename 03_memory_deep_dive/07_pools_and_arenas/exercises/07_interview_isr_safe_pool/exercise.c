@@ -29,7 +29,7 @@
  *
  *   The checks test the pairing and nesting with a fake, then hammer the pool from two real
  *   threads. In the thread check, enter/exit are a mutex, standing in for "interrupts
- *   disabled". Try it with -fsanitize=thread instead of address,undefined too.
+ *   disabled".
  *
  * BUILD AND RUN
  *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
@@ -38,9 +38,7 @@
  *   Stuck? Hints are at the bottom of this file.
  */
 
-#define _POSIX_C_SOURCE 200809L
-
-#include <pthread.h>
+#include <threads.h>
 #include <stdalign.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -193,19 +191,19 @@ static void test_empty_pool_path_also_exits(void) {
 }
 
 /* ---- two real threads; the mutex stands in for "interrupts disabled" ---- */
-static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
+static mtx_t s_lock; /* set up with mtx_init in the test below */
 static uint32_t mutex_enter(void) {
-    pthread_mutex_lock(&s_lock);
+    mtx_lock(&s_lock);
     return 0u;
 }
 static void mutex_exit(uint32_t prev) {
     (void)prev;
-    pthread_mutex_unlock(&s_lock);
+    mtx_unlock(&s_lock);
 }
 static const crit_ops_t kMutex = {mutex_enter, mutex_exit};
 static ipool_t s_shared;
 
-static void *hammer(void *arg) {
+static int hammer(void *arg) {
     const uint8_t tag = (uint8_t)(uintptr_t)arg;
     for (int i = 0; i < 20000; i++) {
         uint8_t *blk = ipool_alloc(&s_shared);
@@ -215,26 +213,28 @@ static void *hammer(void *arg) {
         memset(blk, tag, 32);
         for (int k = 0; k < 32; k++) {
             if (blk[k] != tag) {
-                return (void *)1; /* another thread holds the same block */
+                return 1; /* another thread holds the same block */
             }
         }
         ipool_free(&s_shared, blk);
     }
-    return NULL;
+    return 0;
 }
 
 static void test_two_contexts_never_share_a_block(void) {
     if (!check(ipool_init(&s_shared, s_mem, sizeof s_mem, 32, &kMutex), __LINE__)) return;
-    pthread_t t1;
-    pthread_t t2;
-    pthread_create(&t1, NULL, hammer, (void *)(uintptr_t)0xA1);
-    pthread_create(&t2, NULL, hammer, (void *)(uintptr_t)0xB2);
-    void *r1 = NULL;
-    void *r2 = NULL;
-    pthread_join(t1, &r1);
-    pthread_join(t2, &r2);
-    check(r1 == NULL && r2 == NULL, __LINE__);
+    mtx_init(&s_lock, mtx_plain);
+    thrd_t t1;
+    thrd_t t2;
+    thrd_create(&t1, hammer, (void *)(uintptr_t)0xA1);
+    thrd_create(&t2, hammer, (void *)(uintptr_t)0xB2);
+    int r1 = 0;
+    int r2 = 0;
+    thrd_join(t1, &r1);
+    thrd_join(t2, &r2);
+    check(r1 == 0 && r2 == 0, __LINE__);
     check_eq((uintmax_t)ipool_free_count(&s_shared), (uintmax_t)(sizeof s_mem / 32), __LINE__);
+    mtx_destroy(&s_lock);
 }
 
 int main(void) {

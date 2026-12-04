@@ -24,13 +24,10 @@
  *   payload[0..3] = ...            while (!acquire-load(ready)) {}
  *   release-store(ready, true) --> payload[0..3] is all visible here
  *
- * EMB-EXTRA-FLAGS: -pthread
- *
  * Build and run:
- *   gcc -std=c17 -Wall -Wextra -g -pthread fences_message_passing.c -o fences_message_passing && ./fences_message_passing
+ *   gcc -std=c17 -Wall -Wextra -g fences_message_passing.c -o fences_message_passing && ./fences_message_passing
  */
-#define _POSIX_C_SOURCE 200809L
-#include <pthread.h>
+#include <threads.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -42,14 +39,14 @@
 static uint32_t s_payload[4];
 static atomic_bool s_ready;
 
-static void *writer(void *arg) {
+static int writer(void *arg) {
     (void)arg;
     for (uint32_t i = 0; i < 4; i++) {
         s_payload[i] = 0xC0DE0000u + i;
     }
     /* on Armv7: dmb ish; str */
     atomic_store_explicit(&s_ready, true, memory_order_release);
-    return NULL;
+    return 0;
 }
 
 /* One round: start the writer, wait for the flag, check the payload. */
@@ -58,8 +55,8 @@ static bool one_round(void) {
     for (int i = 0; i < 4; i++) {
         s_payload[i] = 0;
     }
-    pthread_t t;
-    if (pthread_create(&t, NULL, writer, NULL) != 0) {
+    thrd_t t;
+    if (thrd_create(&t, writer, NULL) != thrd_success) {
         return false;
     }
     /* on Armv7: ldr; dmb ish */
@@ -69,7 +66,7 @@ static bool one_round(void) {
     for (uint32_t i = 0; i < 4; i++) {
         ok = ok && s_payload[i] == 0xC0DE0000u + i;
     }
-    pthread_join(t, NULL);
+    thrd_join(t, NULL);
     return ok;
 }
 
