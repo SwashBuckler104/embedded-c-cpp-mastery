@@ -214,6 +214,6 @@ int main(void) {
  *    overruns++; uint32_t behind = now_after - next_due; next_due += (behind / period + 1) *
  *    period; }.
  *
- * 3. The checks's tasks advance the fake clock to simulate execution time, so a long task really
+ * 3. The checks' tasks advance the fake clock to simulate execution time, so a long task really
  *    does make the following tasks late.
  */

@@ -1,7 +1,7 @@
 /*
  * Exercise 02 - warm-up (15 min) - Write a register map from a datasheet table
  *
- * Turn this (fictional but typical) ADC register table into a C struct in exercise/adc_regs.h.
+ * Turn this (fictional but typical) ADC register table into a C struct below.
  * The checks test every offset with offsetof, and the total size.
  *
  *   Offset     Name    Width   Access  Notes

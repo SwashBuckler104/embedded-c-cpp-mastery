@@ -22,7 +22,7 @@
  *   - Read DR once, and only if SR shows RXNE or any error, so the error flags clear. Never read
  *     DR when nothing is pending (on real hardware that can be harmless, or it can pop a stale
  *     byte).
- *   - Use only mmio_read/mmio_write. The checks models the hardware and counts accesses.
+ *   - Use only mmio_read/mmio_write. The checks model the hardware and counts accesses.
  *
  * BUILD AND RUN
  *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise

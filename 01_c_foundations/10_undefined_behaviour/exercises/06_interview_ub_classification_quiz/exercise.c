@@ -1,6 +1,5 @@
 /*
- * Exercise 06 - interview (10 min) - Quiz: defined, implementation-defined, unspecified or
- * undefined?
+ * Exercise 06 - interview (10 min) - Quiz: defined, implementation-defined, unspecified or UB?
  *
  * For each item, choose defined, implementation-defined, unspecified or undefined under C17,
  * assuming 32-bit int.

@@ -15,7 +15,7 @@
  *     void put_bits(uint8_t *buf, size_t bit_off, unsigned nbits, uint32_t value);
  *
  * RULES
- *   - Touch only the bytes that contain the field (the checks puts guard bytes around the buffer
+ *   - Touch only the bytes that contain the field (the checks put guard bytes around the buffer
  *     and runs under ASan).
  *   - nbits == 0 returns 0 and writes nothing. nbits == 32 works.
  *   - O(nbits) is fine. O(bytes touched) is better.

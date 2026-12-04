@@ -18,7 +18,7 @@
  *   least 128 bytes                                                             APP_BAD_ALIGN
  *
  * The checks run in that order and the first failure is returned. Then the jump hands the CPU
- * over in a state close to reset, through these hooks (the checks provides them and records the
+ * over in a state close to reset, through these hooks (the checks provide them and records the
  * order):
  *
  *     void hw_disable_irq(void);         // PRIMASK = 1

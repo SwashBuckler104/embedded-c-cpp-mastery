@@ -10,7 +10,7 @@
  *     void sensor_start(spi_driver_t *spi, sensor_t *s);   // registers the callback
  *
  * The first transfer after start-up works on the bench. In the full system, the converted
- * readings are garbage, and they change when unrelated code is added. Under ASan the checks fails
+ * readings are garbage, and they change when unrelated code is added. Under ASan the checks fail
  * with stack-use-after-return. Find the bug in exercise.c and fix it.
  *
  * BUILD AND RUN

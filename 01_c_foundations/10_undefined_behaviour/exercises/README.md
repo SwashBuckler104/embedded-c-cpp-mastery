@@ -16,7 +16,7 @@ exercises are whiteboard-style problems with follow-up questions.
 | 03 | core | find the bug | [Averaging two readings](03_core_find_bug_average/exercise.c) |
 | 04 | core | find the bug | [The moving-average filter that eats its own index](04_core_find_bug_moving_average/exercise.c) |
 | 05 | core | find the bug | [Freeing a linked list](05_core_find_bug_list_free/exercise.c) |
-| 06 | interview | quiz | [defined, implementation-defined, unspecified or](06_interview_ub_classification_quiz/exercise.c) |
+| 06 | interview | quiz | [defined, implementation-defined, unspecified or UB?](06_interview_ub_classification_quiz/exercise.c) |
 | 07 | interview | write code | [A robust `atoi`: parse an int32 without overflow](07_interview_parse_i32/exercise.c) |
 
 ## Build and run

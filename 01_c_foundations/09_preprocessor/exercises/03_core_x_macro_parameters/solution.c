@@ -118,7 +118,7 @@ static void run(const char *name, void (*test)(void)) {
     printf("%s  %s\n", failures == before ? "PASS" : "FAIL", name);
 }
 
-/* The checks's own expansion of the list: what every table must agree with. */
+/* The checks' own expansion of the list: what every table must agree with. */
 static const struct {
     const char *name;
     int32_t def, lo, hi;
