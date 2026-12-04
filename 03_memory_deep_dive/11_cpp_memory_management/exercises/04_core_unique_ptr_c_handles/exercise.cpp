@@ -2,11 +2,11 @@
  * Exercise 04 - core (25 min) - `unique_ptr` with a custom deleter for C driver handles
  *
  * Vendor SDKs and drivers are usually C: sensor_open returns a handle, and sensor_close must be
- * called exactly once for it on every path. std::unique_ptr with a custom deleter turns that
+ * called exactly once for it on every path. unique_ptr with a custom deleter turns that
  * rule into something the compiler enforces, at no cost in size when the deleter is stateless:
  *
  *     struct SensorCloser { void operator()(sensor* s) const noexcept; };
- *     using SensorPtr = std::unique_ptr<sensor, SensorCloser>;
+ *     using SensorPtr = unique_ptr<sensor, SensorCloser>;
  *
  *     SensorPtr open_sensor(int bus, int addr);       // empty on failure
  *
@@ -21,7 +21,7 @@
  * the checks provide a fake driver that counts open handles and bad closes.
  *
  * Follow-up: why is sizeof(SensorPtr) == sizeof(sensor*)? What changes if the deleter is a
- * function pointer (std::unique_ptr<sensor, void (*)(sensor*)>)?
+ * function pointer (unique_ptr<sensor, void (*)(sensor*)>)?
  *
  * BUILD AND RUN
  *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined exercise.cpp -o exercise && ./exercise

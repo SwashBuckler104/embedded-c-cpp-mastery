@@ -11,12 +11,12 @@
  *   2. reset() only clears the flag; the destructor never runs. emplace()
  *      on an engaged Deferred builds a new object over the old one without
  *      ending its lifetime (the leaked interrupt registration). Fix:
- *      reset() calls std::destroy_at, and emplace() calls reset() first.
+ *      reset() calls destroy_at, and emplace() calls reset() first.
  *   3. The defaulted destructor ignores the T inside. Fix: ~Deferred()
  *      calls reset().
  *
- *   std::construct_at and std::destroy_at (C++20, <memory>) are the named
- *   forms of placement new and an explicit destructor call. std::launder is
+ *   construct_at and destroy_at (C++20, <memory>) are the named
+ *   forms of placement new and an explicit destructor call. launder is
  *   needed to reach an object created in storage through a pointer to the
  *   storage.
  */

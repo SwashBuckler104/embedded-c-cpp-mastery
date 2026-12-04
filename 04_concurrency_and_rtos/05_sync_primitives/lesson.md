@@ -179,7 +179,7 @@ interrupts) while holding a spinlock, so the holder is never descheduled.
 | 04 | core | implement | [Writers first: a read-write lock that doesn't starve writers](exercises/04_core_writer_preferring_rwlock/exercise.c) |
 | 05 | core | find the bug | [The completion event that gets lost](exercises/05_core_find_bug_lost_event/exercise.c) |
 | 06 | core | implement | [A fair spinlock: the ticket lock](exercises/06_core_ticket_lock/exercise.c) |
-| 07 | interview | implement | [Parallel per-frame processing with `std::barrier`](exercises/07_interview_cpp_parallel_frames/exercise.cpp) |
+| 07 | interview | implement | [Parallel per-frame processing with `barrier`](exercises/07_interview_cpp_parallel_frames/exercise.cpp) |
 
 How to build, run and check them: [exercises/README.md](exercises/README.md).
 

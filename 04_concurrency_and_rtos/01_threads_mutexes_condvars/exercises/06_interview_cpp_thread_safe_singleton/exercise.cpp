@@ -140,7 +140,7 @@ int main(void) {
  *
  * 2. static Logger& instance() { static Logger s; return s; }. That's the "Meyers singleton".
  *
- * 3. log() mutates shared state, so protect it with a std::mutex member (mutable if count() locks
+ * 3. log() mutates shared state, so protect it with a mutex member (mutable if count() locks
  *    it too).
  *
  * FOLLOW-UP QUESTIONS

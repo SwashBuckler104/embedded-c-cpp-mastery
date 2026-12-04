@@ -5,7 +5,7 @@
  *   Some objects can't be constructed when their owner is: a driver that
  *   needs the clocks configured, or a peripheral object whose parameters
  *   come from flash. Without the heap, the answer is storage inside the
- *   owner and placement new later. Deferred<T> (a minimal std::optional)
+ *   owner and placement new later. Deferred<T> (a minimal optional)
  *   does that:
  *
  *     struct Board {
@@ -207,14 +207,14 @@ int main() {
  * 2. Placement new starts a lifetime. What ends it? Count the destructor
  *    calls for emplace, emplace, reset and the end of the scope.
  *
- * 3. std::construct_at and std::destroy_at (C++20, <memory>) are the named
- *    forms of placement new and an explicit destructor call. std::launder is
+ * 3. construct_at and destroy_at (C++20, <memory>) are the named
+ *    forms of placement new and an explicit destructor call. launder is
  *    needed to reach an object created in storage through a pointer to the
  *    storage.
  *
  * FOLLOW-UP QUESTIONS
  *
- * - What does std::optional<T> give you on top of this (copy, move,
+ * - What does optional<T> give you on top of this (copy, move,
  *   value_or, constexpr)?
  * - Why does a moved-from or destroyed object still need its storage
  *   aligned?

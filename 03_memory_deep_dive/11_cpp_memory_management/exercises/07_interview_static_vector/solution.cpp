@@ -48,7 +48,7 @@ public:
         --size_;
         destroy_at(slot(size_));
     }
-    // Destroy in reverse order of construction, as arrays and std::vector do.
+    // Destroy in reverse order of construction, as arrays and vector do.
     void clear() noexcept {
         while (size_ > 0) {
             pop_back();

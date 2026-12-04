@@ -3,10 +3,10 @@
  *
  * A favourite embedded C++ question: "we can't use the heap; write a vector with a fixed
  * capacity". It tests whether you know the difference between storage and objects.
- * std::array<T, N> won't do: it constructs all N elements up front, and needs T to be
+ * array<T, N> won't do: it constructs all N elements up front, and needs T to be
  * default-constructible.
  *
- *     template <typename T, std::size_t N>
+ *     template <typename T, size_t N>
  *     class StaticVector {
  *     public:
  *         ~StaticVector();                               // destroys the live elements
@@ -15,12 +15,12 @@
  *         bool push_back(const T& v);
  *         void pop_back() noexcept;                      // precondition: !empty()
  *         void clear() noexcept;                         // destroys in reverse order
- *         std::size_t size() const noexcept;
- *         T& operator[](std::size_t i) noexcept;
+ *         size_t size() const noexcept;
+ *         T& operator[](size_t i) noexcept;
  *         T* begin() noexcept;  T* end() noexcept;
  *     private:
  *         // raw storage for N objects of type T
- *         std::size_t size_ = 0;
+ *         size_t size_ = 0;
  *     };
  *
  * Complete StaticVector below. The checks use a type with no default constructor, 8-byte
@@ -28,8 +28,8 @@
  *
  * Follow-ups an interviewer may ask:
  *
- * 1. Why alignas(T) std::byte storage_[N * sizeof(T)] and not T storage_[N]?
- * 2. When do you need std::launder?
+ * 1. Why alignas(T) byte storage_[N * sizeof(T)] and not T storage_[N]?
+ * 2. When do you need launder?
  * 3. What should copy construction do, if you add it? And move?
  * 4. How would you make emplace_back exception-safe if T's constructor could throw?
  *
@@ -274,11 +274,11 @@ int main(void) {
 /*
  * HINTS (read one at a time)
  *
- * 1. std::construct_at(p, args...) starts a lifetime in raw storage; std::destroy_at(p) ends it.
+ * 1. construct_at(p, args...) starts a lifetime in raw storage; destroy_at(p) ends it.
  *    Increment size_ only after construction.
  *
  * 2. The address of slot i is storage_ + i * sizeof(T), reinterpreted as T*. To access the object
- *    living there through that pointer, pass it through std::launder.
+ *    living there through that pointer, pass it through launder.
  *
  * 3. 1. T storage_[N] would construct N objects up front (and require a default constructor). Raw
  *       bytes hold no objects until you create them; alignas(T) gives the bytes T's alignment.

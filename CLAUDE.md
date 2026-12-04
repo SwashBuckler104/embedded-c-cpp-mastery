@@ -19,8 +19,9 @@ no shared headers on the learner's path.
    `mtx_t`/`cnd_t` have no static initialiser: init them in `main()` or an init function.
    Only the FreeRTOS POSIX port (topics 06-07) uses `-pthread`.
    Every `.cpp` file has `using namespace std;` after its includes, and code writes names
-   without the `std::` prefix (`vector<int>`, `printf`, `memory_order_release`). Comments and
-   strings may still say `std::` where it helps the reader.
+   without the `std::` prefix (`vector<int>`, `printf`, `memory_order_release`). Exercise and
+   solution files drop it in comments too (task header, declarations, hints), so the text
+   matches the code. Example headers, lessons and READMEs may say `std::` where it helps.
 3. **Plain programs only.** No `TEST()` macros, no `CHECK_*`, no `emb_test.h`, no CMake for
    learners. Examples print what they demonstrate, with a short note on each line of output.
    Exercises check themselves with plain `printf` and `if`, printing `PASS`/`FAIL` lines (see

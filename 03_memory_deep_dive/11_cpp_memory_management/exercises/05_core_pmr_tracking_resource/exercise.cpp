@@ -1,28 +1,28 @@
 /*
  * Exercise 05 - core (35 min) - Prove it doesn't touch the heap: a tracking `memory_resource`
  *
- * std::pmr containers take their memory from a std::pmr::memory_resource chosen at run time.
+ * pmr containers take their memory from a pmr::memory_resource chosen at run time.
  * Two things make that useful in firmware: a static arena behind the container, and a way to
  * prove how much a code path allocates. You write both halves.
  *
  * Part 1. TrackingResource forwards to an upstream resource and records bytes in use, the
  * high-water mark and the number of allocations:
  *
- *     class TrackingResource final : public std::pmr::memory_resource {
+ *     class TrackingResource final : public pmr::memory_resource {
  *     public:
- *         explicit TrackingResource(std::pmr::memory_resource* upstream) noexcept;
- *         std::size_t in_use() const noexcept;
- *         std::size_t peak() const noexcept;
- *         std::size_t count() const noexcept;
+ *         explicit TrackingResource(pmr::memory_resource* upstream) noexcept;
+ *         size_t in_use() const noexcept;
+ *         size_t peak() const noexcept;
+ *         size_t count() const noexcept;
  *     private:
- *         void* do_allocate(std::size_t bytes, std::size_t align) override;
- *         void do_deallocate(void* p, std::size_t bytes, std::size_t align) override;
- *         bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override;
+ *         void* do_allocate(size_t bytes, size_t align) override;
+ *         void do_deallocate(void* p, size_t bytes, size_t align) override;
+ *         bool do_is_equal(const pmr::memory_resource& other) const noexcept override;
  *         ...
  *     };
  *
  * Part 2. A ground station uploads a mission as text, "n,e,d;n,e,d;..." in centimetres (NED
- * frame). Parse it into a std::pmr::vector<Waypoint>:
+ * frame). Parse it into a pmr::vector<Waypoint>:
  *
  * - exactly one allocation for a non-empty mission and none for empty text, from the resource
  *   out was built with; nothing from the default resource (the checks install a watcher there)
@@ -239,9 +239,9 @@ int main(void) {
  * 1. deallocate is always called with the same size and alignment as the matching allocate, so
  *    in_use_ -= bytes is exact.
  *
- * 2. Count the ; characters first and reserve(count + 1). A std::string, std::vector or
- *    std::istringstream created inside the parser would allocate from the default resource.
- *    std::string_view and std::from_chars (<charconv>) allocate nothing.
+ * 2. Count the ; characters first and reserve(count + 1). A string, vector or
+ *    istringstream created inside the parser would allocate from the default resource.
+ *    string_view and from_chars (<charconv>) allocate nothing.
  *
  * 3. from_chars returns a pointer to the first character it didn't use. A field is valid when the
  *    error code is empty and that pointer is the end of the field.

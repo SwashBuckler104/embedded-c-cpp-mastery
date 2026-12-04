@@ -1,5 +1,5 @@
 /*
- * Solution 07 - Parallel per-frame processing with `std::barrier`
+ * Solution 07 - Parallel per-frame processing with `barrier`
  *
  * BUILD AND RUN
  *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined solution.cpp -o solution && ./solution

@@ -5,20 +5,20 @@
  * capacity are template parameters, the storage is inline, and the capacity is checked at
  * compile time.
  *
- *     template <typename T, std::size_t N>   // N: power of two, checked with static_assert
+ *     template <typename T, size_t N>   // N: power of two, checked with static_assert
  *     class SpscQueue {
  *     public:
  *         bool try_push(const T& v);              // producer only
- *         std::optional<T> try_pop();             // consumer only
- *         std::size_t size_approx() const;        // either side; may be stale
- *         static constexpr std::size_t capacity() { return N; }
+ *         optional<T> try_pop();                  // consumer only
+ *         size_t size_approx() const;             // either side; may be stale
+ *         static constexpr size_t capacity() { return N; }
  *     };
  *
  * RULES
- *   - std::atomic<std::size_t> indices on separate cache lines (alignas(64)). Memory orders as in
+ *   - atomic<size_t> indices on separate cache lines (alignas(64)). Memory orders as in
  *     exercise 03.
  *   - No heap, no exceptions, no RTTI. T must be copyable (state that with a static_assert on
- *     std::is_copy_assignable_v<T>).
+ *     is_copy_assignable_v<T>).
  *   - A non-power-of-two N must fail to compile. The checks only uses valid sizes, so try N = 6
  *     yourself.
  *
@@ -145,7 +145,7 @@ int main(void) {
  *    caller looks, which is why it's "approx".
  *
  * 3. Construct T in place only if you need non-default-constructible types. For this exercise a
- *    std::array<T, N> member is fine.
+ *    array<T, N> member is fine.
  *
  * FOLLOW-UP QUESTIONS
  *   - How would you support move-only types and avoid default-constructing every slot? (Raw

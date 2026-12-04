@@ -15,10 +15,10 @@
  * x86 hides this bug: its hardware keeps stores in order, so the checks pass even with the
  * bug. ThreadSanitizer (-fsanitize=thread) sees it on any machine: it reports a data race on
  * the sample and on the flag. This exercise is in C++ because ThreadSanitizer does not work
- * with C11 <threads.h> on GCC 11 and Clang 14. std::atomic works like C11 _Atomic: load and
+ * with C11 <threads.h> on GCC 11 and Clang 14. C++ atomic<T> works like C11 _Atomic: load and
  * store take the same memory_order values.
  *
- * Fix exercise.cpp with std::atomic.
+ * Fix exercise.cpp with atomic<bool>.
  *
  * BUILD AND RUN
  *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=thread exercise.cpp -o exercise && setarch -R ./exercise

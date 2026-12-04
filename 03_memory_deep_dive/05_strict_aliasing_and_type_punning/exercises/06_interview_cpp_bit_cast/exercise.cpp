@@ -2,7 +2,7 @@
  * Exercise 06 - interview (20-30 min) - Implement `bit_cast` in C++ (pre-C++20)
  *
  * In C++, union punning is undefined, and reinterpret_cast<uint32_t&>(f) violates the aliasing
- * rules. C++20 added std::bit_cast. Toolchains stuck on C++17, which includes many embedded
+ * rules. C++20 added bit_cast. Toolchains stuck on C++17, which includes many embedded
  * ones, need their own. Implement it below:
  *
  *     template <class To, class From>
@@ -12,7 +12,7 @@
  *   - Compile-time errors (a static_assert or a constraint) when sizeof(To) != sizeof(From), or
  *     when either type isn't trivially copyable.
  *   - To must be default-constructible for the simple version (state that as a requirement).
- *   - Define it with std::memcpy, which compilers turn into a register move.
+ *   - Define it with memcpy, which compilers turn into a register move.
  *
  * BUILD AND RUN
  *   g++ -std=c++20 -Wall -Wextra -g -fsanitize=address,undefined exercise.cpp -o exercise && ./exercise
@@ -104,17 +104,17 @@ int main(void) {
 /*
  * HINTS (read one at a time)
  *
- * 1. static_assert(sizeof(To) == sizeof(From)); and static_assert(std::is_trivially_copyable_v<To>
- *    && std::is_trivially_copyable_v<From>);.
+ * 1. static_assert(sizeof(To) == sizeof(From)); and static_assert(is_trivially_copyable_v<To>
+ *    && is_trivially_copyable_v<From>);.
  *
- * 2. To dst; std::memcpy(&dst, &src, sizeof(To)); return dst;
+ * 2. To dst; memcpy(&dst, &src, sizeof(To)); return dst;
  *
  * 3. Why can't this version be constexpr? (memcpy isn't usable in constant expressions.
- *    std::bit_cast is constexpr because it's built on the compiler intrinsic __builtin_bit_cast.)
+ *    bit_cast is constexpr because it's built on the compiler intrinsic __builtin_bit_cast.)
  *
  * FOLLOW-UP QUESTIONS
  *   - Why is reinterpret_cast<const uint32_t&>(f) undefined, but reinterpret_cast<const unsigned
  *     char*>(&f) fine?
- *   - How would you lift the default-constructible requirement? (Use std::aligned_storage or a
+ *   - How would you lift the default-constructible requirement? (Use aligned_storage or a
  *     raw byte buffer plus placement or implicit-lifetime rules, or just use C++20.)
  */

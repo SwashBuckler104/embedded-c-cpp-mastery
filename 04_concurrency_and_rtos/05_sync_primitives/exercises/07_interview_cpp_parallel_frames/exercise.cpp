@@ -1,21 +1,20 @@
 /*
- * Exercise 07 - interview (30 min) - Parallel per-frame processing with `std::barrier`
+ * Exercise 07 - interview (30 min) - Parallel per-frame processing with `barrier`
  *
  * "Four threads process each camera frame in slices. After each frame, combine their results
  * and publish them, then start the next frame. Write it." This is the barrier-with-completion
  * pattern, and C++20 has it built in:
  *
- *     std::barrier sync(kWorkers, []() noexcept {
+ *     barrier sync(kWorkers, []() noexcept {
  *         // runs once per phase, before anyone continues
  *     });
  *     sync.arrive_and_wait();
  *
- *     constexpr std::size_t kWorkers = 4;
- *     struct FrameStats { std::int64_t sum; std::int32_t peak; };
+ *     constexpr size_t kWorkers = 4;
+ *     struct FrameStats { int64_t sum; int32_t peak; };
  *
- *     void on_frame_done(std::size_t frame, const FrameStats& stats);   // provided by the caller
- *     void process_frames(const std::int32_t* samples, std::size_t n_frames,
- *                         std::size_t n_per_frame);
+ *     void on_frame_done(size_t frame, const FrameStats& stats);  // provided by the caller
+ *     void process_frames(const int32_t* samples, size_t n_frames, size_t n_per_frame);
  *
  * Requirements:
  *
@@ -30,7 +29,7 @@
  *
  * 1. Why is it safe for the completion function to read every worker's partial result without a
  *    lock?
- * 2. How would you do the same with a std::latch? Why is that worse?
+ * 2. How would you do the same with a latch? Why is that worse?
  * 3. The completion function must be noexcept. Why?
  *
  * BUILD AND RUN
@@ -69,7 +68,7 @@ void on_frame_done(size_t frame, const FrameStats& stats);
 // of kWorkers. Start kWorkers threads; worker w handles slice w of every frame; per-frame results
 // are combined and reported through on_frame_done before any worker starts the next frame.
 void process_frames(const int32_t* samples, size_t n_frames, size_t n_per_frame) {
-    // TODO: kWorkers threads, a std::barrier with a completion function
+    // TODO: kWorkers threads, a barrier with a completion function
     (void)samples;
     (void)n_frames;
     (void)n_per_frame;
@@ -159,10 +158,10 @@ int main(void) {
 /*
  * HINTS (read one at a time)
  *
- * 1. Keep a std::array<FrameStats, kWorkers> partial and a frame counter. Each worker writes only
+ * 1. Keep an array<FrameStats, kWorkers> partial and a frame counter. Each worker writes only
  *    its own element, then calls arrive_and_wait(). The completion lambda combines and reports.
  *
- * 2. Initialise peak with std::numeric_limits<std::int32_t>::min(), not 0: frames can be all
+ * 2. Initialise peak with numeric_limits<int32_t>::min(), not 0: frames can be all
  *    negative.
  *
  * 3. 1. Every worker's arrival happens-before the completion step, and the completion step

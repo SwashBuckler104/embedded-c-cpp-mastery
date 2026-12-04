@@ -5,25 +5,25 @@
  * queue with blocking push/pop, a timed pop, and close. Implement it in the YOUR CODE
  * section below.
  *
- *     template <typename T, std::size_t Capacity>
+ *     template <typename T, size_t Capacity>
  *     class BlockingQueue {
  *     public:
  *         // blocks while full; false if closed
  *         bool push(T value);
  *         // blocks; nullopt when closed and drained
- *         std::optional<T> pop();
+ *         optional<T> pop();
  *         template <class Rep, class Period>
  *         // nullopt on timeout
- *         std::optional<T> pop_for(std::chrono::duration<Rep, Period> timeout);
+ *         optional<T> pop_for(chrono::duration<Rep, Period> timeout);
  *         void close();
- *         std::size_t size() const;
+ *         size_t size() const;
  *     };
  *
  * RULES
- *   - Fixed storage (std::array<std::optional<T>, Capacity> or similar): no heap in the queue.
- *   - std::mutex plus two std::condition_variables, using the predicate overloads of
+ *   - Fixed storage (array<optional<T>, Capacity> or similar): no heap in the queue.
+ *   - A mutex plus two condition_variables, using the predicate overloads of
  *     wait/wait_for.
- *   - Works for move-only T (the checks use std::unique_ptr<int>). Builds with -fno-exceptions
+ *   - Works for move-only T (the checks use unique_ptr<int>). Builds with -fno-exceptions
  *     -fno-rtti.
  *
  * BUILD AND RUN
@@ -166,15 +166,15 @@ int main(void) {
  * 1. not_full_.wait(lock, [&] { return count_ < Capacity || closed_; });
  *
  * 2. pop_for: if (!not_empty_.wait_for(lock, timeout, [&] { return count_ > 0 || closed_; }))
- *    return std::nullopt;. The predicate overload returns false on timeout.
+ *    return nullopt;. The predicate overload returns false on timeout.
  *
- * 3. Move values in and out: slots_[tail] = std::move(value); and T v = std::move(*slots_[head]);
+ * 3. Move values in and out: slots_[tail] = move(value); and T v = move(*slots_[head]);
  *    slots_[head].reset();.
  *
  * FOLLOW-UP QUESTIONS
  *   - Why use notify_one after push/pop but notify_all in close?
- *   - How would you make pop interruptible by a stop request? (std::condition_variable_any with a
- *     std::stop_token, C++20.)
- *   - What's the real-time cost of std::mutex on Linux (futex; priority inheritance only with
+ *   - How would you make pop interruptible by a stop request? (condition_variable_any with a
+ *     stop_token, C++20.)
+ *   - What's the real-time cost of a mutex on Linux (futex; priority inheritance only with
  *     PTHREAD_PRIO_INHERIT)?
  */

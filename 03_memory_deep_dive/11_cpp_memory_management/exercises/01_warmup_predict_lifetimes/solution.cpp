@@ -45,7 +45,7 @@ static void run() {
     // A temporary not bound to any name.
     Noisy('t');
     Noisy d = make('d');
-    // std::move only casts; the move constructor does the work.
+    // move only casts; the move constructor does the work.
     Noisy e = move(a);
 }
 

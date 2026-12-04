@@ -17,7 +17,7 @@
  *         DmaLease& operator=(const DmaLease&) = delete;
  *
  *         bool valid() const noexcept;
- *         std::uint8_t* data() const noexcept;     // nullptr when empty
+ *         uint8_t* data() const noexcept;  // nullptr when empty
  *         // give up ownership WITHOUT returning: the slot, or -1
  *         int release() noexcept;
  *     private:
@@ -29,7 +29,7 @@
  *     // provided by the pool (the checks)
  *     int pool_take();                             // a free slot, or -1
  *     void pool_give(int slot);
- *     std::uint8_t* pool_buffer(int slot);
+ *     uint8_t* pool_buffer(int slot);
  *
  * The class definition is above; implement the members in exercise.cpp. The checks' pool
  * counts double returns and leaks.
@@ -234,5 +234,5 @@ int main(void) {
  *    own slot (if any), then does the same, but only if this != &other.
  *
  * 2. release() is for handing ownership to code that isn't RAII-aware (a C driver that returns the
- *    buffer itself in its completion callback). std::unique_ptr::release has the same meaning.
+ *    buffer itself in its completion callback). unique_ptr::release has the same meaning.
  */

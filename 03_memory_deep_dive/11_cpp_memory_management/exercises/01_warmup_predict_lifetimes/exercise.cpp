@@ -63,6 +63,6 @@ int main() {
  *    from one is guaranteed copy elision: the object is constructed directly
  *    in d, with no move.
  *
- * 3. std::move(a) only casts. The move constructor runs, and a survives in
+ * 3. move(a) only casts. The move constructor runs, and a survives in
  *    its moved-from state until the end of run().
  */

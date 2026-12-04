@@ -18,7 +18,7 @@ exercises are whiteboard-style problems with follow-up questions.
 | 04 | core | write code | [Writers first: a read-write lock that doesn't starve writers](04_core_writer_preferring_rwlock/exercise.c) |
 | 05 | core | find the bug | [The completion event that gets lost](05_core_find_bug_lost_event/exercise.c) |
 | 06 | core | write code | [A fair spinlock: the ticket lock](06_core_ticket_lock/exercise.c) |
-| 07 | interview | write code | [Parallel per-frame processing with `std::barrier`](07_interview_cpp_parallel_frames/exercise.cpp) |
+| 07 | interview | write code | [Parallel per-frame processing with `barrier`](07_interview_cpp_parallel_frames/exercise.cpp) |
 
 ## Build and run
 
