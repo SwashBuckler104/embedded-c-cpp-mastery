@@ -52,13 +52,13 @@ int main() {
     printf("peak = %d  (the largest value any thread offered: 100002)\n", peak.load());
 
     printf("\n--- 2. Which atomics are lock-free on this target? ---\n");
-    printf("std::atomic<int>     : %s\n",
+    printf("atomic<int>     : %s\n",
            atomic<int>::is_always_lock_free ? "lock-free" : "uses a lock");
-    printf("std::atomic<int64_t> : %s  (on a 32-bit MCU this can differ)\n",
+    printf("atomic<int64_t> : %s  (on a 32-bit MCU this can differ)\n",
            atomic<int64_t>::is_always_lock_free ? "lock-free" : "uses a lock");
-    printf("std::atomic<void *>  : %s\n",
+    printf("atomic<void *>  : %s\n",
            atomic<void *>::is_always_lock_free ? "lock-free" : "uses a lock");
-    printf("std::atomic<Big>     : %s  (24 bytes: a hidden lock in libatomic,\n",
+    printf("atomic<Big>     : %s  (24 bytes: a hidden lock in libatomic,\n",
            atomic<Big>::is_always_lock_free ? "lock-free" : "uses a lock");
     printf("  never safe inside an ISR)\n");
     return 0;
@@ -70,9 +70,9 @@ int main() {
  *   peak = 100002  (the largest value any thread offered: 100002)
  *
  *   --- 2. Which atomics are lock-free on this target? ---
- *   std::atomic<int>     : lock-free
- *   std::atomic<int64_t> : lock-free  (on a 32-bit MCU this can differ)
- *   std::atomic<void *>  : lock-free
- *   std::atomic<Big>     : uses a lock  (24 bytes: a hidden lock in libatomic,
+ *   atomic<int>     : lock-free
+ *   atomic<int64_t> : lock-free  (on a 32-bit MCU this can differ)
+ *   atomic<void *>  : lock-free
+ *   atomic<Big>     : uses a lock  (24 bytes: a hidden lock in libatomic,
  *     never safe inside an ISR)
  */

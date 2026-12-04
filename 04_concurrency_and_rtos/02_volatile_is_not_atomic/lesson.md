@@ -59,7 +59,7 @@ ThreadSanitizer does not work with C11 `<threads.h>` on GCC 11 and Clang 14.)
 
 On Cortex-M0/M0+ (ARMv6-M) there are no `LDREX`/`STREX` instructions, so atomic
 read-modify-writes compile to library calls that mask interrupts. Check `ATOMIC_INT_LOCK_FREE`,
-`atomic_is_lock_free`, or `std::atomic<T>::is_always_lock_free`.
+`atomic_is_lock_free`, or `atomic<T>::is_always_lock_free`.
 
 ### 3.3 Where `volatile` is right
 From [examples/volatile_correct_uses.c](examples/volatile_correct_uses.c):

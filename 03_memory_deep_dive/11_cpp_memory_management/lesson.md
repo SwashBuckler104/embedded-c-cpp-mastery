@@ -1,4 +1,4 @@
-# The C++ angle: RAII, `unique_ptr` deleters, placement new, `std::pmr`
+# The C++ angle: RAII, `unique_ptr` deleters, placement new, `pmr`
 
 ## 1. Why it matters
 
@@ -17,10 +17,10 @@ the compiler enforces.
  bytes with a size and an alignment       a lifetime: begins when a constructor finishes,
  (static, stack, pool slot, arena)        ends when the destructor starts
 
-   alignas(T) std::byte buf[sizeof(T)];    no T here yet
-   T* p = std::construct_at((T*)buf, ...); lifetime begins   (placement new)
+   alignas(T) byte buf[sizeof(T)];    no T here yet
+   T* p = construct_at((T*)buf, ...); lifetime begins   (placement new)
    p->use();
-   std::destroy_at(p);                     lifetime ends     (explicit destructor call)
+   destroy_at(p);                     lifetime ends     (explicit destructor call)
                                            buf is raw bytes again, reusable
 
  RAII: an object owns a resource; its destructor releases it.
@@ -57,37 +57,37 @@ that already handle them (`unique_ptr`, a lease, a guard) and declare none of th
 of zero**.
 
 ### 3.3 `unique_ptr` is about ownership, not the heap
-`std::unique_ptr<T, D>` means "exactly one owner, and `D` runs when ownership ends". The deleter
+`unique_ptr<T, D>` means "exactly one owner, and `D` runs when ownership ends". The deleter
 can return a message to a pool ([examples/unique_ptr_deleters.cpp](examples/unique_ptr_deleters.cpp))
 or close a C driver handle (exercise 04). With a stateless deleter type, `sizeof` equals a raw
 pointer and the call inlines; a function-pointer deleter doubles the size. The deleter is never
 called for `nullptr`. `release()` hands ownership to code that isn't RAII-aware, such as a C
 driver that returns a buffer in its completion callback.
 
-`std::shared_ptr` costs more: a separately allocated control block (unless `make_shared` merges
+`shared_ptr` costs more: a separately allocated control block (unless `make_shared` merges
 it), and an atomic reference count updated on every copy. Firmware rarely needs shared ownership;
 when it does, an intrusive count in a pool object is cheaper and doesn't allocate.
 
 ### 3.4 Placement new, `construct_at`, `destroy_at`, `launder`
-To construct an object in storage you already have, use placement new, or `std::construct_at`
+To construct an object in storage you already have, use placement new, or `construct_at`
 (C++20, `<memory>`), which also works in `constexpr` code. End the lifetime with
-`std::destroy_at(p)` (or `p->~T()`). The storage must be suitably aligned: `std::byte buf[n]` has
+`destroy_at(p)` (or `p->~T()`). The storage must be suitably aligned: `byte buf[n]` has
 alignment 1 unless declared `alignas(T)` (exercise 06). The rules:
 
 - every construction is paired with exactly one destruction before the storage is reused or goes
   away; constructing over a live object without destroying it skips its destructor
 - a pointer computed from the storage (rather than the value placement new returned) needs
-  `std::launder` to reach the object
+  `launder` to reach the object
 - construct first, update bookkeeping (a size, an "engaged" flag) after, so a failed or
   throwing constructor leaves the container consistent
 
-This is how `std::optional`, `std::variant` and every fixed-capacity container are built, and
+This is how `optional`, `variant` and every fixed-capacity container are built, and
 how a driver object gets static storage with deferred construction (exercise 06) or a vector gets
 a fixed capacity with no heap (exercise 07).
 
-### 3.5 `std::pmr`: choose where a container's memory comes from
-`std::pmr::vector<T>`, `std::pmr::string` and the other `std::pmr` containers take a
-`std::pmr::memory_resource*` at construction ([examples/pmr_static_arena.cpp](examples/pmr_static_arena.cpp)):
+### 3.5 `pmr`: choose where a container's memory comes from
+`pmr::vector<T>`, `pmr::string` and the other `pmr` containers take a
+`pmr::memory_resource*` at construction ([examples/pmr_static_arena.cpp](examples/pmr_static_arena.cpp)):
 
 | Resource | Behaviour |
 |---|---|
@@ -99,13 +99,13 @@ a fixed capacity with no heap (exercise 07).
 
 Writing your own is three virtual functions: `do_allocate`, `do_deallocate`, `do_is_equal`.
 A forwarding resource that counts bytes and allocations (exercise 05) proves what a code path
-allocates; installed with `std::pmr::set_default_resource`, it catches any container that wasn't
+allocates; installed with `pmr::set_default_resource`, it catches any container that wasn't
 given a resource. The cost is a virtual call per allocation and a pointer per container.
 
 ### 3.6 Allocation failure without exceptions
 Under `-fno-exceptions`, a failing `new` or a `pmr` resource that runs out can't throw
-`std::bad_alloc` to anything that could catch it, so the program terminates. So size arenas for the worst case,
-reserve containers up front, and use `new (std::nothrow)` or your own pool when failure must be
+`bad_alloc` to anything that could catch it, so the program terminates. So size arenas for
+the worst case, reserve containers up front, and use `new (nothrow)` or your own pool when failure must be
 handled. To prove the heap is never used, a firmware image can define the global `operator new`
 and `operator delete` to trap, or wrap `malloc` with the linker (`-Wl,--wrap=malloc`) and fail the
 build's tests if it's ever reached.
@@ -117,19 +117,19 @@ build's tests if it's ever reached.
 | a resource-owning class with a destructor but default copy | two owners, double release (rule of five) |
 | moved-from handle not reset | its destructor releases what the new owner holds |
 | move assignment without releasing the old resource, or without a self-move check | leak, or release of the resource being kept |
-| `std::byte buf[sizeof(T)]` without `alignas(T)` | misaligned object: UB, a UsageFault or a DMA alignment error on target; UBSan reports "constructor call on misaligned address" |
+| `byte buf[sizeof(T)]` without `alignas(T)` | misaligned object: UB, a UsageFault or a DMA alignment error on target; UBSan reports "constructor call on misaligned address" |
 | placement new over a live object | its destructor never runs: leaked registrations, locks, slots |
 | clearing an "engaged" flag instead of calling the destructor | the same leak, hidden |
-| accessing the new object through a stale pointer to the storage, without `std::launder` | UB the optimiser may exploit (C++17 especially) |
+| accessing the new object through a stale pointer to the storage, without `launder` | UB the optimiser may exploit (C++17 especially) |
 | a guard that unconditionally re-enables interrupts | breaks nesting: interrupts on inside an outer critical section |
-| `std::string` or `std::vector` temporaries inside a "no heap" function | silent heap use; catch it with a counting default resource |
+| `string` or `vector` temporaries inside a "no heap" function | silent heap use; catch it with a counting default resource |
 | `monotonic_buffer_resource` with the default upstream | quietly falls back to the heap when the buffer runs out |
 | `unique_ptr<T, void(*)(T*)>` in a size-sensitive struct | twice the size of the stateless-deleter form |
 
 ## 5. MISRA / CERT lens
 
 - MISRA C++:2023 restricts dynamic memory, as MISRA C does: the standard heap is not to be used in
-  most profiles, which is why pools, arenas and `std::pmr` resources backed by static buffers
+  most profiles, which is why pools, arenas and `pmr` resources backed by static buffers
   matter. Its guidance on special member functions follows the rule of zero and rule of five
   intent: define all of them consistently, or none.
 - AUTOSAR C++14 guidelines similarly ask that resources be managed through RAII objects and that
@@ -157,7 +157,7 @@ build's tests if it's ever reached.
    assignment (five). The rule of zero: classes that don't directly manage a resource should
    declare none of them and let members that do (smart pointers, handles) define the behaviour.
    </details>
-3. **[CORE]** Is `std::unique_ptr` usable in firmware with no heap?
+3. **[CORE]** Is `unique_ptr` usable in firmware with no heap?
    <details><summary>Answer</summary>
 
    Yes: it expresses single ownership, and the deleter decides what "release" means. A stateless
@@ -169,10 +169,10 @@ build's tests if it's ever reached.
 
    It constructs an object in storage you supply, without allocating. The storage must be big
    enough and suitably aligned. You must end the object's lifetime yourself with an explicit
-   destructor call (`std::destroy_at`) before the storage is reused or released, and access the
+   destructor call (`destroy_at`) before the storage is reused or released, and access the
    object through the returned pointer or a laundered pointer to the storage.
    </details>
-5. What is `std::launder` for?
+5. What is `launder` for?
    <details><summary>Answer</summary>
 
    It returns a pointer through which the compiler must assume a new object may live at that
@@ -184,7 +184,7 @@ build's tests if it's ever reached.
    <details><summary>Answer</summary>
 
    On the host: install a counting `memory_resource` as the default with
-   `std::pmr::set_default_resource`, replace global `operator new` with a counting version, or run
+   `pmr::set_default_resource`, replace global `operator new` with a counting version, or run
    with a malloc hook, and assert the count is zero after the path runs. On target: make `operator
    new` and `malloc` trap (or `--wrap` them), and check the map file for heap symbols.
    </details>
@@ -227,7 +227,7 @@ How to build, run and check them: [exercises/README.md](exercises/README.md).
 - Nicolai M. Josuttis, *C++17 - The Complete Guide* (2019): the chapter on polymorphic memory
   resources, including writing your own resource.
 - Pablo Halpern, *N3916: Polymorphic Memory Resources - r2* (2014, free): the proposal behind
-  `std::pmr`, with the design rationale.
-- cppreference.com (free): *std::launder*, *std::construct_at*, *Lifetime* (object lifetime and
-  storage reuse rules), and *std::pmr::memory_resource*.
+  `pmr`, with the design rationale.
+- cppreference.com (free): *launder*, *construct_at*, *Lifetime* (object lifetime and
+  storage reuse rules), and *pmr::memory_resource*.
 - SEI CERT, *C++ Coding Standard* (free online): the MEM and OOP rules referenced above.

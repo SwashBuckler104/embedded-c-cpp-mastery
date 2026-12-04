@@ -154,7 +154,7 @@ ranges. `strncpy` doesn't guarantee a terminator. Use `snprintf` or `strlcpy`.
 An object may only be accessed through its own type (qualified, or the signed/unsigned variant),
 an aggregate containing it, or a character type. The optimiser assumes differently typed
 pointers don't alias, and can return stale values at `-O2`. Pun with `memcpy` (C and C++), a union
-(C only, UB in C++), or `std::bit_cast` (C++20). `char *` may read anything, but a `uint8_t[]`
+(C only, UB in C++), or `bit_cast` (C++20). `char *` may read anything, but a `uint8_t[]`
 buffer may not be read as `uint32_t`. `-fno-strict-aliasing` is a compiler-specific escape hatch.
 - Lesson: [03/05 Strict aliasing](../../03_memory_deep_dive/05_strict_aliasing_and_type_punning/lesson.md)
 - Exercises: [implement bit_cast (C++)](../../03_memory_deep_dive/05_strict_aliasing_and_type_punning/exercises/06_interview_cpp_bit_cast/exercise.cpp),
@@ -178,7 +178,7 @@ handler flags (`volatile sig_atomic_t`), and single aligned word reads of ISR-wr
 A data race (unsynchronised conflicting accesses) is UB. Mutexes create happens-before between an
 unlock and the next lock. Condition variables wait for a predicate under a mutex, always in a
 `while` loop (spurious and stolen wakeups). Deadlock needs mutual exclusion, hold-and-wait, no
-preemption and circular wait. Prevent it with a global lock order or `std::scoped_lock`, and never
+preemption and circular wait. Prevent it with a global lock order or `scoped_lock`, and never
 call callbacks while holding a lock. Lazy initialisation: C11 `call_once`, or a C++ function-local
 `static`.
 - Lesson: [04/01 Threads, mutexes, condvars](../../04_concurrency_and_rtos/01_threads_mutexes_condvars/lesson.md)

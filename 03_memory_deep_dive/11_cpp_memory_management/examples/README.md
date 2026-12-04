@@ -5,9 +5,9 @@ and run it from this folder.
 
 | File | What it shows |
 |---|---|
-| [pmr_static_arena.cpp](pmr_static_arena.cpp) | std::pmr containers that take their memory from a static buffer |
+| [pmr_static_arena.cpp](pmr_static_arena.cpp) | pmr containers that take their memory from a static buffer |
 | [raii_guards.cpp](raii_guards.cpp) | RAII guards: release a resource on every way out of a scope |
-| [unique_ptr_deleters.cpp](unique_ptr_deleters.cpp) | std::unique_ptr with a custom deleter that returns objects to a pool |
+| [unique_ptr_deleters.cpp](unique_ptr_deleters.cpp) | unique_ptr with a custom deleter that returns objects to a pool |
 
 ## Build and run
 

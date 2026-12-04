@@ -1,8 +1,8 @@
 # The C++ angle
 
 How C++ manages memory without a garbage collector or a heap: RAII guards, the rule of five,
-unique_ptr with custom deleters for pools and C handles, placement new and std::launder, and
-std::pmr arenas.
+unique_ptr with custom deleters for pools and C handles, placement new and launder, and
+pmr arenas.
 
 ## How to study this topic
 

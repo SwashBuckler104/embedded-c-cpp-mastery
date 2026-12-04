@@ -178,7 +178,7 @@ break this rule. The fix is always to split the statement.
 
    The compiler may assume pointers to incompatible types don't refer to the same object.
    Reading a `float`'s bits through `*(uint32_t *)&f` violates it. The fix is
-   `memcpy(&u, &f, sizeof u)` (it compiles to a single move), a union in C, or `std::bit_cast`
+   `memcpy(&u, &f, sizeof u)` (it compiles to a single move), a union in C, or `bit_cast`
    in C++20. Character types (`char`, `unsigned char`) may alias anything.
    </details>
 6. What does UBSan miss that ASan catches, and the other way round?

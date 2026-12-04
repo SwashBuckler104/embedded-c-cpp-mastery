@@ -126,5 +126,5 @@ int main(void) {
  * FOLLOW-UP QUESTIONS
  *   - Why lo + (hi - lo) / 2 rather than (lo + hi) / 2 in a binary search?
  *   - (a & b) + ((a ^ b) >> 1) is another floor average for unsigned values. Why does it work?
- *   - C++20 has std::midpoint. What does it return for midpoint(1, 4) vs midpoint(4, 1)?
+ *   - C++20 has midpoint. What does it return for midpoint(1, 4) vs midpoint(4, 1)?
  */

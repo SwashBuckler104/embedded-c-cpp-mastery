@@ -4,7 +4,7 @@
  * Storage for N objects is reserved statically. create() constructs an
  * object in a free slot with placement new; destroy() runs its destructor and
  * puts the slot back on a free list. An RAII handle returns the slot
- * automatically (like std::unique_ptr with a custom deleter).
+ * automatically (like unique_ptr with a custom deleter).
  * No heap, O(1) create and destroy, and running out is a predictable nullptr.
  *
  * Build and run:

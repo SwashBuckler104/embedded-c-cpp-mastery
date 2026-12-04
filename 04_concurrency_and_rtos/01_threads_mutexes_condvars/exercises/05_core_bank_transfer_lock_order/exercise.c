@@ -195,5 +195,5 @@ int main(void) {
  *   - The four Coffman conditions for deadlock. Which one does lock ordering break?
  *   - mtx_trylock with back-off: how does it avoid deadlock, and what new problem
  *     (livelock) can it cause?
- *   - In C++, std::scoped_lock(a, b) does this for you. How?
+ *   - In C++, scoped_lock(a, b) does this for you. How?
  */

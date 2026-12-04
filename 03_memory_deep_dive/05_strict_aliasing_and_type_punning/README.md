@@ -2,7 +2,7 @@
 
 Which pointer types may access an object (the effective-type rule), why breaking it lets the
 optimiser produce wrong code, and the right ways to reinterpret bytes: memcpy, unions in C,
-and std::bit_cast in C++.
+and bit_cast in C++.
 
 ## How to study this topic
 

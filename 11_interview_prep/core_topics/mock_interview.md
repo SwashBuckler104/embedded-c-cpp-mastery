@@ -55,7 +55,7 @@ review rule). Keep it to two minutes and quantify it ("one reset per ~3 hours").
 7. `x && !(x & (x - 1))`. `(p + 63) & ~(uintptr_t)63`.
 8. `memmove` allows overlap by choosing the direction. `memcpy` requires disjoint ranges.
 9. Objects may only be accessed via compatible types or `char`. Use
-   `memcpy(&u, &f, 4)` / `std::bit_cast`.
+   `memcpy(&u, &f, 4)` / `bit_cast`.
 </details>
 
 ## 0:12 Coding 1: memory (12 min)

@@ -1,10 +1,10 @@
 /*
  * std_thread_basics.cpp - the same tools in C++: threads, RAII locks, condition variables
  *
- * std::thread starts a thread from any callable (often a lambda). std::jthread (C++20) joins
- * by itself when it goes out of scope. A lock object (std::lock_guard, std::scoped_lock,
- * std::unique_lock) locks a mutex in its constructor and unlocks it in its destructor, so
- * the mutex is released on every path out of the block. In C++17 use std::thread and call
+ * A thread object starts a thread from any callable (often a lambda). jthread (C++20) joins
+ * by itself when it goes out of scope. A lock object (lock_guard, scoped_lock,
+ * unique_lock) locks a mutex in its constructor and unlocks it in its destructor, so
+ * the mutex is released on every path out of the block. In C++17 use thread and call
  * join() yourself.
  *
  * Build and run:

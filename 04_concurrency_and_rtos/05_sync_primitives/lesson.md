@@ -41,7 +41,7 @@ A semaphore is a counter with an atomic wait-and-decrement ([examples/semaphores
 Initialised to N, it limits concurrency to N (DMA channels, buffer slots). Initialised to 0, it's
 a **signal**: an ISR or another thread posts, a task waits, and a post with nobody waiting is
 remembered. Standard C has no semaphore type, so the example builds one from a mutex, a
-condition variable and a count, and so does exercise 01. C++20 has `std::counting_semaphore`.
+condition variable and a count, and so does exercise 01. C++20 has `counting_semaphore`.
 Because any thread may post, a semaphore has no owner, so don't use a binary semaphore as a
 mutex on an RTOS: you lose priority inheritance and recursive-lock detection
 ([07 FreeRTOS sync](../07_freertos_sync_and_ipc/lesson.md)).
@@ -55,7 +55,7 @@ sent before the wait is lost, and a spurious wakeup looks like an event (exercis
 A **latch** counts down once: "start when all N workers are initialised". A **barrier** is
 reusable: N threads meet at the end of every phase. A barrier built by hand needs a
 **generation** number, because by the time a sleeping thread wakes, the arrival count may already
-belong to the next phase (exercise 03). C++20 provides `std::latch` and `std::barrier`; the
+belong to the next phase (exercise 03). C++20 provides `latch` and `barrier`; the
 barrier's completion function runs once per phase, before anyone is released, which is the
 natural place to combine per-thread results ([examples/cpp20_sync.cpp](examples/cpp20_sync.cpp),
 exercise 07). Standard C has no barrier, so exercise 03 builds one from a mutex and a
@@ -67,7 +67,7 @@ pay off when reads are long and frequent and writes rare (a configuration table,
 sections the extra bookkeeping makes them slower than a mutex. The policy matters: reader
 preference can starve writers forever under steady read load, writer preference can starve
 readers (exercise 04). Standard C has no read-write lock, so the example builds one from a
-mutex and a condition variable. C++ has `std::shared_mutex`, which leaves the policy to the
+mutex and a condition variable. C++ has `shared_mutex`, which leaves the policy to the
 implementation.
 
 ### 3.5 Spinlocks
@@ -191,7 +191,7 @@ How to build, run and check them: [exercises/README.md](exercises/README.md).
   ed. 2020 with Victor Luchangco and Michael Spear): the chapters on spin locks and contention
   (test-and-set, back-off and queue locks) and on monitors and blocking synchronisation.
 - Anthony Williams, *C++ Concurrency in Action*, 2nd ed. (Manning, 2019): latches, barriers and
-  `std::shared_mutex` in C++.
+  `shared_mutex` in C++.
 - cppreference.com, C "Concurrency support library" (free online): `<threads.h>`, including
   `cnd_wait` and `cnd_timedwait` and their spurious wakeups.
 - SEI CERT, *C Coding Standard* (free online): the CON rules referenced above.

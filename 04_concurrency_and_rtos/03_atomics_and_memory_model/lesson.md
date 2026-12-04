@@ -75,7 +75,7 @@ while (!a.compare_exchange_weak(cur, f(cur))) { /* cur was refreshed; recompute 
 loops. Use `strong` when a spurious failure would be expensive to handle.
 
 ### 3.4 Lock-free is not always available
-`std::atomic<T>::is_always_lock_free` and `atomic_is_lock_free()` say whether the hardware does it
+`atomic<T>::is_always_lock_free` and `atomic_is_lock_free()` say whether the hardware does it
 directly. A 24-byte struct isn't lock-free (libatomic uses a hidden lock). On **Cortex-M0/M0+**
 nothing is lock-free beyond plain loads and stores, because ARMv6-M has no exclusive-access
 instructions. Atomic RMWs there become interrupt-masking library calls, which are fine in tasks
@@ -118,7 +118,7 @@ the RMW) where possible, as in exercise 05.
 - **MISRA C:2023** (concurrency additions) requires objects shared between threads to be atomic
   or protected, and restricts how C11 atomics and `<stdatomic.h>` facilities are used, for
   example avoiding the generic functions on non-atomic objects.
-- **MISRA C++:2023** has similar guidance for `std::atomic`, and discourages
+- **MISRA C++:2023** has similar guidance for `atomic`, and discourages
   `memory_order_relaxed` and other weak orderings unless justified and reviewed.
 - **CERT C, CON rules.** Ensure that atomic operations used as a group (check-then-act) are
   themselves atomic. Use `atomic_compare_exchange_weak` only in loops. Don't assume operations on

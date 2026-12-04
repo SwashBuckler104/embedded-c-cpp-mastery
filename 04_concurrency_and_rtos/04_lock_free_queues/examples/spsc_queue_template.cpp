@@ -2,8 +2,8 @@
  * spsc_queue_template.cpp - the single-producer single-consumer ring as a C++ template
  *
  * Same algorithm as spsc_ring.c, but the element type and the capacity are template
- * parameters, so one definition serves bytes, IMU samples or CAN frames. The storage is a
- * std::array inside the object: no heap. alignas(64) puts the producer's index and the
+ * parameters, so one definition serves bytes, IMU samples or CAN frames. The storage is an
+ * array inside the object: no heap. alignas(64) puts the producer's index and the
  * consumer's index on different cache lines (see false_sharing.cpp).
  *
  * Build and run:
@@ -35,7 +35,7 @@ public:
         return true;
     }
 
-    // Consumer side only. Returns std::nullopt when empty.
+    // Consumer side only. Returns nullopt when empty.
     optional<T> pop() {
         const size_t tail = tail_.load(memory_order_relaxed);
         if (tail == head_.load(memory_order_acquire)) {

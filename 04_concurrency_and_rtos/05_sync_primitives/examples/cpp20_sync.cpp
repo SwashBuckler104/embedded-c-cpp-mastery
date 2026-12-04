@@ -1,18 +1,18 @@
 /*
  * cpp20_sync.cpp - the C++20 synchronisation tools: latch, barrier, semaphore, shared_mutex
  *
- *   std::latch               a one-shot countdown: count_down() / wait(); cannot be reset
- *   std::barrier             reusable: every thread calls arrive_and_wait() once per phase;
- *                            an optional completion function runs once per phase, before
- *                            anyone is released into the next one
- *   std::counting_semaphore  acquire() / release() permits; binary_semaphore holds one
- *   std::shared_mutex        a read-write lock: shared_lock for readers, unique_lock to write
+ *   latch               a one-shot countdown: count_down() / wait(); cannot be reset
+ *   barrier             reusable: every thread calls arrive_and_wait() once per phase;
+ *                       an optional completion function runs once per phase, before
+ *                       anyone is released into the next one
+ *   counting_semaphore  acquire() / release() permits; binary_semaphore holds one
+ *   shared_mutex        a read-write lock: shared_lock for readers, unique_lock to write
  *
  *   phase k:  worker0 --+
  *             worker1 --+--> barrier --> completion() --> everyone starts phase k+1
  *             worker2 --+
  *
- * C++17 has only std::shared_mutex of these four; the others are new in C++20.
+ * C++17 has only shared_mutex of these four; the others are new in C++20.
  *
  * Build and run:
  *   g++ -std=c++20 -Wall -Wextra -g cpp20_sync.cpp -o cpp20_sync && ./cpp20_sync

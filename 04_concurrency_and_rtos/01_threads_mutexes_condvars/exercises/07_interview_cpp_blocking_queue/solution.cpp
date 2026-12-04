@@ -120,7 +120,7 @@ static void run(const char *name, void (*test)(void)) {
     printf("%s  %s\n", failures == before ? "PASS" : "FAIL", name);
 }
 
-using namespace std::chrono_literals;
+using namespace chrono_literals;
 
 static void test_producers_consumers_exact_sum(void) {
     BlockingQueue<uint32_t, 4> q;

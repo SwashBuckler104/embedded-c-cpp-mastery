@@ -51,5 +51,5 @@ int main(void) {
  * FOLLOW-UP QUESTIONS
  *   - Which lines change on a big-endian machine, and to what?
  *   - Why is the same union trick undefined behaviour in C++, and what replaces it?
- *     (memcpy or std::bit_cast.)
+ *     (memcpy or bit_cast.)
  */

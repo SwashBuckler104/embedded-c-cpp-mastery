@@ -122,5 +122,5 @@ int main(void) {
  * 2. Classify on (e, m) exactly as in the diagram.
  *
  * 3. This union trick is undefined in C++. The same code in a .cpp file must use memcpy or
- *    std::bit_cast (exercise 06).
+ *    bit_cast (exercise 06).
  */

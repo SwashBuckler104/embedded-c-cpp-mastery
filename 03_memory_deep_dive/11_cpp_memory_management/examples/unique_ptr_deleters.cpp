@@ -1,7 +1,7 @@
 /*
- * unique_ptr_deleters.cpp - std::unique_ptr with a custom deleter that returns objects to a pool
+ * unique_ptr_deleters.cpp - unique_ptr with a custom deleter that returns objects to a pool
  *
- * std::unique_ptr is not about the heap: it means "exactly one owner, and
+ * unique_ptr is not about the heap: it means "exactly one owner, and
  * the deleter runs when ownership ends". With a stateless deleter type it
  * costs nothing over a raw pointer.
  *

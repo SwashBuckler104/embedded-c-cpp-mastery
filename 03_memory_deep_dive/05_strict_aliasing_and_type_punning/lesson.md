@@ -46,8 +46,8 @@ still a violation. Receive buffers are exactly this case.
 
 | Need | C | C++ |
 |---|---|---|
-| float ↔ integer bits | `memcpy(&u, &f, 4)` | `std::bit_cast<uint32_t>(f)` (C++20), else `std::memcpy` |
-| look at bytes | `const unsigned char *p = (const unsigned char *)&obj;` | same, or `std::as_bytes(std::span{...})` |
+| float ↔ integer bits | `memcpy(&u, &f, 4)` | `bit_cast<uint32_t>(f)` (C++20), else `memcpy` |
+| look at bytes | `const unsigned char *p = (const unsigned char *)&obj;` | same, or `as_bytes(span{...})` |
 | decode a field from a byte buffer | shifts on bytes (`02/02 endianness`), or `memcpy` | same |
 | reinterpret within a union | **defined** (reads the bytes) | **undefined**: only the active member may be read |
 | word-wise access to char buffers (libc internals) | `__attribute__((may_alias))` typedef | same (GCC/Clang extension) |
@@ -62,14 +62,14 @@ still a violation. Receive buffers are exactly this case.
 uint32_t bits; memcpy(&bits, &f, sizeof bits);            /* C and C++17 */
 ```
 ```cpp
-static_assert(std::bit_cast<std::uint32_t>(1.0f) == 0x3F800000u);  // C++20, constexpr
+static_assert(bit_cast<uint32_t>(1.0f) == 0x3F800000u);  // C++20, constexpr
 ```
 
 ### 3.2 Unions: the C vs C++ split
 C99 TC3 added a footnote: reading a different member reinterprets the object representation.
 C11 and C17 keep it. C++ has no such rule: a union has one active member, and reading another
 is UB. GCC documents that it supports union punning in C++ as an extension. Portable C++ uses
-`memcpy` or `std::bit_cast`.
+`memcpy` or `bit_cast`.
 
 ### 3.3 `restrict`: the opposite direction
 Strict aliasing lets the compiler assume differently *typed* pointers don't alias. `restrict`
@@ -124,8 +124,8 @@ is implementation-defined, and MISRA asks for a documented deviation.
 2. **[CORE]** How do you get the bits of a `float` safely in C? In C++?
    <details><summary>Answer</summary>
 
-   C: `memcpy(&u, &f, sizeof u)` or a union. C++: `std::bit_cast<std::uint32_t>(f)` in C++20,
-   else `std::memcpy`. Union punning is UB in C++. Both compile to a register move.
+   C: `memcpy(&u, &f, sizeof u)` or a union. C++: `bit_cast<uint32_t>(f)` in C++20,
+   else `memcpy`. Union punning is UB in C++. Both compile to a register move.
    </details>
 3. **[CORE]** Why is `char *` special?
    <details><summary>Answer</summary>
@@ -138,7 +138,7 @@ is implementation-defined, and MISRA asks for a documented deviation.
    <details><summary>Answer</summary>
 
    In C (C99 TC3 onward): yes, it reinterprets the bytes. In C++: no, reading an inactive member
-   is UB (GCC permits it as an extension). Use `memcpy` or `std::bit_cast` in C++.
+   is UB (GCC permits it as an extension). Use `memcpy` or `bit_cast` in C++.
    </details>
 5. What does `-fno-strict-aliasing` do, and who uses it?
    <details><summary>Answer</summary>
@@ -177,6 +177,6 @@ is implementation-defined, and MISRA asks for a documented deviation.
   on union member access in 6.5.2.3. Use the free final working draft N2176.
 - Robert C. Seacord, *Effective C*, 2nd ed. (No Starch, 2024): the material on objects,
   effective types and type punning.
-- cppreference.com: "Object", section "Strict aliasing", and `std::bit_cast`.
+- cppreference.com: "Object", section "Strict aliasing", and `bit_cast`.
 - Shafik Yaghmour, "What is the Strict Aliasing Rule and Why do we care?" (2018, widely
   mirrored).

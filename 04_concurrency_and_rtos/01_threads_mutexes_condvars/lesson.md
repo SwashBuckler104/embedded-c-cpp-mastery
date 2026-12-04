@@ -56,7 +56,7 @@ thrd_join(t, &result);                    /* wait for it to finish; get its retu
 
 [examples/thread_basics.c](examples/thread_basics.c): give each thread its own struct and
 combine the results after `thrd_join`. That needs no lock, because join synchronises: all the
-thread's writes are visible after join returns. C++ has the same model in `std::thread`
+thread's writes are visible after join returns. C++ has the same model in its `thread` class
 ([examples/std_thread_basics.cpp](examples/std_thread_basics.cpp)).
 
 The C11 mutex and condition variable types, `mtx_t` and `cnd_t`, have no static initialiser.
@@ -66,7 +66,7 @@ and destroy them at the end.
 ### 3.2 Mutexes: critical sections
 Lock, touch shared state, unlock. Keep the section short, never block (I/O, sleep) inside it,
 and protect *invariants*, not variables: `count` and `total` that must agree are read in one
-critical section (exercise 02). In C++, use RAII locks (`std::lock_guard`, `std::unique_lock`)
+critical section (exercise 02). In C++, use RAII locks (`lock_guard`, `unique_lock`)
 so every return path unlocks ([examples/std_thread_basics.cpp](examples/std_thread_basics.cpp)).
 
 ### 3.3 Condition variables: waiting for a state
@@ -91,7 +91,7 @@ ThreadSanitizer (TSan) reports `lock-order-inversion (potential deadlock)` from 
 didn't deadlock, because it records the lock-order graph. The demo is C++ because TSan does
 not work with C11 `<threads.h>` on GCC 11 and Clang 14. Prevention:
 - one global lock order (by address, index or level), as in exercise 05
-- acquire all locks at once with a deadlock-avoiding primitive (`std::scoped_lock`)
+- acquire all locks at once with a deadlock-avoiding primitive (`scoped_lock`)
 - never call unknown code (callbacks) while holding a lock
 - `trylock` with back-off. This avoids deadlock but can **livelock**: everyone backs off forever.
 
@@ -101,7 +101,7 @@ or priority scheduling. **Priority inversion**, its real-time cousin, is in
 
 ### 3.5 Races beyond "missing lock"
 - **Check-then-act**: the check and the action must be one critical section (exercise 04).
-- **Lazy initialisation**: use C11 `call_once`, C++ `std::call_once` or a C++ function-local
+- **Lazy initialisation**: use C11 `call_once`, C++ `call_once` or a C++ function-local
   `static` (exercise 06).
 - **Publishing a pointer** to a half-initialised object to another thread: needs release and
   acquire ordering (`03_atomics_and_memory_model`).
@@ -147,7 +147,7 @@ or priority scheduling. **Priority inversion**, its real-time cousin, is in
    to the same location, at least one a write. That's UB in C/C++. Every data race is a race
    condition, but not every race condition is a data race.
    </details>
-2. **[CORE]** Why must `cnd_wait` (or `std::condition_variable::wait`) be called in a loop?
+2. **[CORE]** Why must `cnd_wait` (or `condition_variable::wait`) be called in a loop?
    <details><summary>Answer</summary>
 
    Spurious wakeups are permitted, and another thread may consume the state between the signal
@@ -157,7 +157,7 @@ or priority scheduling. **Priority inversion**, its real-time cousin, is in
    <details><summary>Answer</summary>
 
    Mutual exclusion, hold-and-wait, no preemption, circular wait. Prevent it with a global lock
-   order (breaks circular wait), acquiring all locks at once (`std::scoped_lock`), timeouts or
+   order (breaks circular wait), acquiring all locks at once (`scoped_lock`), timeouts or
    trylock with back-off, and not calling external code while holding locks.
    </details>
 4. **[CORE]** Mutex vs binary semaphore?

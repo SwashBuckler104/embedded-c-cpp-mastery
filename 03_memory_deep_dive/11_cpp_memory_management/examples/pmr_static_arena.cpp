@@ -1,15 +1,15 @@
 /*
- * pmr_static_arena.cpp - std::pmr containers that take their memory from a static buffer
+ * pmr_static_arena.cpp - pmr containers that take their memory from a static buffer
  *
- * std::pmr containers get their memory from a memory_resource chosen at run
+ * pmr containers get their memory from a memory_resource chosen at run
  * time, instead of the global heap.
  *
- *   static std::byte buf[4096]
+ *   static byte buf[4096]
  *        |
  *   monotonic_buffer_resource(buf, upstream = null_memory_resource())
  *        |   bump allocation, free is a no-op, release() resets everything
  *        v
- *   std::pmr::vector<Waypoint>, std::pmr::string, ...
+ *   pmr::vector<Waypoint>, pmr::string, ...
  *
  * With null_memory_resource as the upstream, running out of the buffer can't
  * silently fall back to the heap. (It reports bad_alloc; built with

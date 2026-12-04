@@ -6,7 +6,7 @@ and run it from this folder.
 | File | What it shows |
 |---|---|
 | [aliasing_rules.c](aliasing_rules.c) | Which pointer types may access an object (the "effective type" rule) |
-| [bit_cast.cpp](bit_cast.cpp) | std::bit_cast: a well-defined, constexpr view of an object's bits (C++20) |
+| [bit_cast.cpp](bit_cast.cpp) | bit_cast: a well-defined, constexpr view of an object's bits (C++20) |
 | [union_punning.c](union_punning.c) | Reading a different union member reinterprets the bytes (in C) |
 
 ## Build and run

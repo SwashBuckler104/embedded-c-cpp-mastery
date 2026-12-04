@@ -36,7 +36,7 @@ C++ files (in topics 01 to 05 and 09) use `g++ -std=c++20` instead. Exercises pr
 `PASS` or `FAIL` line for each check. You're done when every line says `PASS`.
 
 Data races are invisible to AddressSanitizer. ThreadSanitizer (`-fsanitize=thread`) reports
-them, but on GCC 11 and Clang 14 it only works with C++ `std::thread`, not with C11
+them, but on GCC 11 and Clang 14 it only works with C++ `thread`, not with C11
 `<threads.h>`. So the race demos, and the exercises whose bug only ThreadSanitizer can show,
 are C++ files; each topic's README gives the command.
 

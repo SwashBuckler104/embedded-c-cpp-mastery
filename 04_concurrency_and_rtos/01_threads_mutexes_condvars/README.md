@@ -2,7 +2,7 @@
 
 How two threads share data safely: data races and why they are undefined behaviour, mutexes
 and critical sections, condition variables with predicate loops, and deadlock with the lock-
-ordering rule that prevents it. In C (C11 `<threads.h>`) and C++ (`std::thread`).
+ordering rule that prevents it. In C (C11 `<threads.h>`) and C++ (`thread`).
 
 ## How to study this topic
 
@@ -36,7 +36,7 @@ AddressSanitizer does not see data races. ThreadSanitizer (TSan) does: it watche
 memory access and reports two threads touching the same variable with nothing ordering
 them. TSan cannot be combined with AddressSanitizer, so it is a separate build.
 
-TSan works with C++ `std::thread`. With C11 `<threads.h>` on GCC 11 and Clang 14 it crashes
+TSan works with C++ `thread` objects. With C11 `<threads.h>` on GCC 11 and Clang 14 it crashes
 as soon as a thread starts, so the C files in this topic are not built with it. Check a C++
 file like this:
 

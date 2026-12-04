@@ -9,7 +9,7 @@
  *   [sign]  [exponent, 8]  [mantissa (fraction), 23]
  *
  * In C++ the same code is undefined behaviour (only the active member may be
- * read): use memcpy or std::bit_cast there (see bit_cast.cpp).
+ * read): use memcpy or bit_cast there (see bit_cast.cpp).
  *
  * Build and run:
  *   gcc -std=c17 -Wall -Wextra -g union_punning.c -o union_punning && ./union_punning

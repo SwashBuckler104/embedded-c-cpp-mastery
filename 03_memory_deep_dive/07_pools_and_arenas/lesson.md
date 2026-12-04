@@ -66,7 +66,7 @@ in. That's kmalloc's model, and what RTOS "memory partition" APIs provide.
 [examples/object_pool.cpp](examples/object_pool.cpp): raw aligned storage per slot,
 **placement new** to begin each object's lifetime, an **explicit destructor call** to end it,
 and an RAII handle that returns the slot automatically. Exercise 06 builds it. Module 05 covers
-`std::pmr` memory resources, which plug the same idea into standard containers.
+`pmr` memory resources, which plug the same idea into standard containers.
 
 ### 3.7 ISR and task sharing
 A pool used from an ISR and a task needs its list update in a critical section that saves and

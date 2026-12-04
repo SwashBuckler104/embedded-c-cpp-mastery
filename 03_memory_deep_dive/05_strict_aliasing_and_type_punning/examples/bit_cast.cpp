@@ -1,11 +1,11 @@
 /*
- * bit_cast.cpp - std::bit_cast: a well-defined, constexpr view of an object's bits (C++20)
+ * bit_cast.cpp - bit_cast: a well-defined, constexpr view of an object's bits (C++20)
  *
- * std::bit_cast<To>(from) copies the bits of `from` into a new object of
+ * bit_cast<To>(from) copies the bits of `from` into a new object of
  * type To. Both types must have the same size and be trivially copyable; the
  * compiler checks this. Unlike reading another union member (undefined in
  * C++), it is well defined, and it works at compile time.
- * C++17 and earlier: use std::memcpy (the compiler removes the copy).
+ * C++17 and earlier: use memcpy (the compiler removes the copy).
  *
  * Build and run:
  *   g++ -std=c++20 -Wall -Wextra -g bit_cast.cpp -o bit_cast && ./bit_cast
@@ -29,7 +29,7 @@ int main() {
     printf("back to double    = %g  (the same value: no information lost)\n",
            bit_cast<double>(bits));
 
-    printf("\n--- 2. The C++17 way: std::memcpy ---\n");
+    printf("\n--- 2. The C++17 way: memcpy ---\n");
     const float f = 3.0f;
     uint32_t u = 0;
     memcpy(&u, &f, sizeof u);
@@ -44,6 +44,6 @@ int main() {
  *   sign bit (bit 63) = 1
  *   back to double    = -2.5  (the same value: no information lost)
  *
- *   --- 2. The C++17 way: std::memcpy ---
+ *   --- 2. The C++17 way: memcpy ---
  *   bits of 3.0f = 0x40400000
  */
