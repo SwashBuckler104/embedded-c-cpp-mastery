@@ -14,3 +14,12 @@ __pycache__/
 prompt.md
 # FreeRTOS kernel and library built by tools/fetch_freertos.sh
 04_concurrency_and_rtos/freertos/build/
+# programs learners build in place: `gcc ... -o exercise`, `-o solution`, and examples
+# named after their source file (the folders exercise/ and solution/ stay tracked)
+exercise
+solution
+!exercise/
+!solution/
+**/examples/*
+!**/examples/*.*
+!**/examples/*/
