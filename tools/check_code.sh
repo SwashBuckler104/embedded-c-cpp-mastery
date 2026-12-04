@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Maintainer check for the plain-program topics (learners never need this).
+# Maintainer check for every program in the course (learners never need this).
 #
-#   tools/check_code.sh                  # every converted topic
+#   tools/check_code.sh                  # every topic
 #   tools/check_code.sh 01_c_foundations/03_pointers_and_arrays   # one topic (or module)
 #
-# A topic counts as converted when it has a README.md. For every file:
+# A topic is a folder NN_module/NN_topic with a README.md. For every file:
 #   examples/*.c|cpp            strict build, GCC + Clang, plain + ASan/UBSan
 #                               (+ TSan in module 04), must run clean, exit 0,
 #                               and print no line starting with FAIL; if it
@@ -253,7 +253,7 @@ dispatch() {
 export -f check_one check_cmake check_arm dispatch
 export OUT
 
-# Collect (source, role) pairs from the converted topics.
+# Collect (source, role) pairs from the topics.
 roots=("$@")
 [[ ${#roots[@]} -eq 0 ]] && roots=([0-9][0-9]_*)
 list="$OUT/list.txt"
@@ -277,7 +277,7 @@ done < <(find "${roots[@]}" -path '*/[0-9][0-9]_*/README.md' -mindepth 1 2>/dev/
 
 total=$(wc -l <"$list")
 if [[ $total -eq 0 ]]; then
-  echo "check_code: no converted topics found under: ${roots[*]}"
+  echo "check_code: no topics found under: ${roots[*]}"
   exit 0
 fi
 
