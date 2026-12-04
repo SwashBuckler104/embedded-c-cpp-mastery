@@ -2,7 +2,7 @@
 
 A structured practice course in **C and C++ for embedded, systems and robotics engineers**.
 Every topic has a lesson that builds a mental model of what the machine actually does,
-runnable self-checking examples, and practice exercises with automated tests. The goal is
+runnable examples, and practice exercises that check themselves. The goal is
 blank-file fluency: writing correct low-level code without autocomplete. It's also good
 preparation for embedded, systems and robotics interviews. Anyone is welcome to use it for
 their own development.
@@ -13,55 +13,52 @@ their own development.
 - **Every claim is checked by code**: examples and reference solutions pass on GCC and Clang
   under AddressSanitizer, UndefinedBehaviorSanitizer and (for concurrency) ThreadSanitizer.
   Deliberate-UB demos are tested to produce exactly the sanitizer report the lesson quotes.
+- **One file, one command**: every example and exercise is a single program with its own
+  `main()`. No build system, no test framework: build it with `gcc` or `g++`, run it, read the
+  output.
 - **Runs on a laptop**: registers, interrupts and DMA are simulated on the host. FreeRTOS runs
-  on its POSIX port. A Cortex-M4 linker script and startup code build with the cross preset.
+  on its POSIX port. A Cortex-M4 linker script and startup code build with `arm-none-eabi-gcc`.
 
 ## Quick start
 
-```sh
-# Ubuntu 22.04/24.04: build-essential cmake (>= 3.21), optionally clang and gcc-arm-none-eabi
-cmake --preset asan-ubsan
-cmake --build --preset asan-ubsan -j
+You need GCC (on Ubuntu: `sudo apt install build-essential`). Pick a topic, go into one of
+its exercise folders, and build and run the exercise:
 
-ctest --preset asan-ubsan -L solution            # reference solutions: all green
-ctest --preset asan-ubsan -L exercise -R memcpy  # your attempts at one topic (red until solved)
+```sh
+cd 01_c_foundations/03_pointers_and_arrays/exercises/01_warmup_reverse_array
+gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined exercise.c -o exercise && ./exercise
 ```
 
-| Preset | Purpose |
-|---|---|
-| `debug`, `release` | plain builds |
-| `asan-ubsan` | the default for practice: memory errors and UB abort with a report |
-| `tsan` | ThreadSanitizer for the concurrency module (`ctest --preset tsan -L tsan`) |
-| `freertos`, `freertos-asan-ubsan` | also fetch FreeRTOS (POSIX port) and build the RTOS lessons |
-| `clang-debug`, `clang-asan-ubsan`, `clang-tsan` | the same with Clang |
-| `arm-cross` | bare-metal Cortex-M4 targets (needs `arm-none-eabi-gcc`) |
+It prints one `PASS` or `FAIL` line per check. Edit `exercise.c` until every line says
+`PASS`. `-fsanitize=address,undefined` makes out-of-bounds accesses and other undefined
+behaviour stop the program with a report that names the line, instead of silently giving
+wrong answers.
 
-`tools/check_all.sh` builds and tests everything the way CI does.
-
-> Sanitizer presets run tests under `setarch -R` (ASLR off for the test process). Linux 6.x
-> kernels randomise mmap so strongly that TSan aborts, and ASan from LLVM < 18 crashes
-> intermittently at start-up. Turning ASLR off for the test process avoids both and needs no
-> root access.
+Every folder you work in has a `README.md` with the exact commands for its files, and every
+file has its own command in the comment at the top. C++ files use
+`g++ -std=c++20` instead. The FreeRTOS topics need the kernel built once with
+`tools/fetch_freertos.sh` (see
+[04_concurrency_and_rtos/freertos](04_concurrency_and_rtos/freertos/README.md)).
 
 ## How to study
 
-1. Read a topic's `lesson.md`: why it matters, mental model, core concepts, pitfalls,
-   MISRA/CERT lens.
-2. Run its examples (`ctest --preset asan-ubsan -L example -R <topic>`) and read their source.
-3. Work the exercises **in order**: warm-up, then core, then interview. Edit `exercise.c` (or
-   `answer.txt` for predict-the-output and quiz exercises) with autocomplete off, and run:
-   ```sh
-   ctest --preset asan-ubsan -L exercise -R <exercise-name> --output-on-failure
-   ```
-   Use the hint ladder in each README only when stuck, one hint at a time.
-4. Compare with `solution.c` *after* your tests pass. Then try the interview follow-ups out
+1. Open a topic's `README.md`. It gives the study order and the commands.
+2. Read its `lesson.md`: why it matters, the mental model, core concepts, pitfalls,
+   MISRA/CERT lens, interview questions.
+3. Run its examples (in `examples/`). Read each program first, guess what it prints, then
+   run it. Most end with an "Expected output" comment to compare against.
+4. Work the exercises **in order**: warm-up, then core, then interview. Write your code where
+   `exercise.c` says `YOUR CODE`, with autocomplete off. The hints at the bottom of the file
+   are a ladder: read one at a time, only when stuck.
+5. Compare with `solution.c` *after* every check passes. Then try the follow-up questions out
    loud.
-5. Tick the topic in the module README when you can do its interview exercises from a blank
+6. Tick the topic in the module README when you can do its interview exercises from a blank
    file.
 
-Exercise types: **implement**, **find the bug** (a buggy function plus a test; fix it),
-**predict the output** (write the output, and the test runs the code to check), and **quiz**.
-Concurrency exercises should also be run with `--preset tsan`.
+Exercise types: **write code**, **find the bug** (a buggy function to fix), **predict the
+output** (write your guess next to each line before running it), **quiz** (answers checked
+without giving them away) and **gdb hunts** (investigate a program in the debugger).
+Concurrency topics also show how to rerun an exercise under ThreadSanitizer.
 
 ## Roadmap
 
@@ -89,16 +86,15 @@ in [11_interview_prep/core_topics](11_interview_prep/core_topics/README.md), alo
 ## Repository layout
 
 ```
-CMakeLists.txt, CMakePresets.json   build, presets
-cmake/                              course build helpers, FreeRTOS fetch, arm-none-eabi toolchain
-common/test/                        minimal C/C++ test harness (TEST, CHECK, CHECK_EQ, ...)
-common/include/emb/                 tiny shared helpers
-common/freertos/                    FreeRTOSConfig.h and hooks shared by RTOS lessons
+NN_module/README.md                     overview and topic list
 NN_module/NN_topic/
-    lesson.md
-    examples/                       self-checking demos (demo_ub_* = deliberate UB, sanitizer-verified)
-    exercises/NN_<level>_<name>/    README.md, test.c, exercise.c (yours), solution.c
-tools/                              check_all.sh, check_repo.sh, link checker, quiz hash helper
+    README.md                           start here: study order and commands
+    lesson.md                           the tutorial
+    examples/                           one program per file (demo_ub_* = deliberate UB)
+    exercises/NN_<level>_<name>/        exercise.c (yours) and solution.c
+04_concurrency_and_rtos/freertos/       FreeRTOSConfig.h and hooks for the RTOS topics
+tools/                                  maintainer checks (check_all.sh runs them all),
+                                        fetch_freertos.sh
 ```
 
 Contribution conventions are in [CLAUDE.md](CLAUDE.md).

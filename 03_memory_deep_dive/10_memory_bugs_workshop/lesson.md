@@ -66,7 +66,7 @@ pools: an in-use flag per slot turns a double release into a counted error (exer
   buffers.
 
 ### 3.5 The workshop method
-1. Reproduce with the smallest input, under the sanitizer build (`asan-ubsan` preset).
+1. Reproduce with the smallest input, built with `-fsanitize=address,undefined`.
 2. Read the report fully; find the object and its owner.
 3. Fix the cause, not the symptom: a bigger buffer doesn't fix an off-by-one.
 4. Turn the reproduction into a test, ideally one that also fails without sanitizers (guard bytes,

@@ -124,7 +124,7 @@ void *my_memmove(void *dst, const void *src, size_t n) {
 
 Check it with
 [`04_concurrency_and_rtos/04_lock_free_queues/exercises/03_core_spsc_queue_c11`](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/03_core_spsc_queue_c11/exercise.c)
-under `--preset tsan`.
+under ThreadSanitizer (`-fsanitize=thread`; the topic README has the command).
 
 <details><summary>Model answer and follow-ups</summary>
 

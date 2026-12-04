@@ -224,7 +224,7 @@ schedulability with rate-monotonic priorities and response-time analysis,
 
 ### 18. FreeRTOS synchronisation, priority inversion, ISRs
 Queues copy data and block with timeouts. Binary semaphores signal (and saturate). Mutexes have
-an owner and **priority inheritance**, which bounds priority inversion: here 51 ticks became 17.
+an owner and **priority inheritance**, which bounds priority inversion: here about 50 ticks became about 20.
 Never take a mutex in an ISR. ISRs use only `FromISR` APIs and `portYIELD_FROM_ISR`, defer work to
 a task (notifications are fastest), drop and count when queues are full, and must sit at or below
 `configMAX_SYSCALL_INTERRUPT_PRIORITY` (numerically at or above) if they call the kernel. Event
@@ -236,11 +236,12 @@ groups wait on any or all conditions.
 
 ## Running all interview-level exercises
 
+Each one is a single program in a folder named `NN_interview_*`. Go into the folder and run
+the command at the top of its `exercise.c` (or `.cpp`). To list them all, from the
+repository root:
+
 ```sh
-cmake --preset asan-ubsan && cmake --build --preset asan-ubsan
-ctest --preset asan-ubsan -L exercise -R interview          # C topics, memory, bits
-cmake --preset tsan && cmake --build --preset tsan
-ctest --preset tsan -L exercise -R interview                # concurrency
-cmake --preset freertos && cmake --build --preset freertos
-ctest --preset freertos -L exercise -R 'freertos.*interview'
+ls -d 0[1-4]_*/*/exercises/*_interview_*
 ```
+
+The FreeRTOS ones need the kernel built once with `tools/fetch_freertos.sh`.

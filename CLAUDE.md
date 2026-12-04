@@ -67,6 +67,7 @@ NN_module/NN_topic/exercises/README.md  table of exercises + how to build, run, 
 NN_module/NN_topic/exercises/NN_<level>_<name>/
     exercise.c|cpp   task, stub, checks, hints: the learner edits this
     solution.c|cpp   reference solution with the SAME checks
+04_concurrency_and_rtos/freertos/       FreeRTOSConfig.h, freertos_hooks.c, README (set-up)
 ```
 
 Every folder a learner works in has a README.md with the exact commands for its files.
@@ -186,23 +187,32 @@ though the declarations also appear in the code.
    `exercises/README.md`)
 8. Further reading (book + chapter or section, verified)
 
-## Migration in progress
+## FreeRTOS topics (module 04, topics 06 and 07)
 
-The repository is being converted from the old layout (TEST() harness in `common/test/`,
-CMake/CTest discovery in `cmake/EmbCourse.cmake`, `test.c` + `api.h` + exercise README per
-exercise) to the plain layout above, one topic at a time. **A topic with a `README.md` is
-converted**: CMake skips it and `tools/check_code.sh` checks it. Topics without one still use
-the old harness. When converting a topic, also fix links into it from other Markdown files
-and the module README's commands. When every topic is converted, delete CMake,
-`CMakePresets.json`, `cmake/`, `common/test/`, `tools/hash_answers.py`, and make
-`tools/check_code.sh` the only code check.
+- The kernel is not in the repository. `tools/fetch_freertos.sh` clones FreeRTOS-Kernel at a
+  pinned tag into `04_concurrency_and_rtos/freertos/build/` (gitignored) and builds
+  `libfreertos.a` from the kernel, the POSIX port and the course's `freertos_hooks.c`, with
+  the course's `FreeRTOSConfig.h`. Rerun it after editing either file.
+- Build commands add `-I../../freertos/build/include` and `../../freertos/build/libfreertos.a`
+  (one more `../` from an exercise folder). The checker detects `#include "FreeRTOS.h"`,
+  links the library, runs those files one at a time, and never under TSan.
+- A lesson stops the kernel with `host_end_scheduler()` (declared in `FreeRTOSConfig.h`),
+  never `vTaskEndScheduler()` directly: `vTaskStartScheduler()` then returns in `main()`,
+  which prints the results. A task must never return.
+- The tick is a host timer and task threads can start a tick or more late on a busy machine.
+  Make printed results independent of that: `xTaskDelayUntil` instead of `vTaskDelay` for
+  counts, timelines measured from a tick recorded inside a task, bursts spaced 10+ ticks
+  apart. If a value still varies, print it but leave out the Expected output block.
+- Stress-test timing-sensitive programs with `seq 100 | xargs -P 32 -I{} ./prog`, not with
+  shell `&` jobs plus `wait`: zsh sends SIGCONT to jobs it sees as stopped, which cancels
+  LeakSanitizer's stop-the-world at exit and hangs the program.
 
 ## Before every commit
 
 ```sh
-tools/check_code.sh       # plain topics: GCC + Clang, plain + ASan/UBSan (+ TSan in 04)
+tools/check_all.sh        # both checks below (builds FreeRTOS first if needed); CI runs the same
+tools/check_code.sh       # every program: GCC + Clang, plain + ASan/UBSan (+ TSan in 04)
 tools/check_repo.sh       # forbidden-word grep, em dash check, relative link check
-tools/check_all.sh        # during the migration: also the old CMake topics
 ```
 
 - Every example and solution builds warning-free and runs clean on both compilers and every
