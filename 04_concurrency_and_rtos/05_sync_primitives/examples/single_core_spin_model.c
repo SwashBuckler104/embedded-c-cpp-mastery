@@ -1,24 +1,26 @@
 /*
- * Why a spinlock is wrong on a single core: a step-by-step model of two tasks
- * sharing CPUs, one time unit per step.
+ * single_core_spin_model.c - why spinning on a lock is wrong on a single core
  *
- *   1 core, round-robin slices of 10:
- *   time ─► |H H|S S S S S S S S S S|H|S  done
- *            ^ holder takes the lock 2 units before its slice ends
- *                ^ spinner gets the CPU and spins its whole slice: the lock can't
- *                  be released while the holder isn't running
+ * A spinlock waits by looping "is it free yet?". That only makes sense if the lock holder
+ * is running at the same time, on another core, and will release it soon. On one core,
+ * while the spinner runs, the holder cannot run, so the lock cannot be released. This
+ * program simulates two tasks step by step (one time unit per step, time slices of 10):
  *
- *   2 cores: H H H        (holder keeps running on its own core)
- *            S S S S      (spinner waits only for the rest of the section)
+ *   1 core:   H H S S S S S S S S S S H S      H holds the lock and needs 3 steps; its slice
+ *                 ^ spinner burns a whole        ends after 2. S spins 10 useless steps
+ *                   slice, never succeeds        before H can run again and release it.
+ *   2 cores:  H H H                          H keeps running on its own core,
+ *             S S S S                        S waits only for the rest of the section.
  *
- * On one core, protect short sections by masking interrupts or the scheduler,
- * and block (mutex, semaphore) for long ones. Spinning pays off only when the
- * holder is running on another core at the same time.
+ * On one core, protect short sections by masking interrupts or the scheduler, and block
+ * (mutex, semaphore) for long ones.
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g single_core_spin_model.c -o single_core_spin_model && ./single_core_spin_model
  */
 #include <stdbool.h>
 #include <stdint.h>
-
-#include "emb_test.h"
+#include <stdio.h>
 
 typedef struct {
     uint32_t finish;     /* step at which both tasks are done */
@@ -73,20 +75,33 @@ static result_t simulate(uint32_t cores, uint32_t cs, uint32_t slice_left, uint3
     return r;
 }
 
-TEST(one_core_spinning_burns_a_whole_slice) {
-    const result_t r = simulate(1, 3, 2, 10, false);
-    CHECK_EQ(r.spin_steps, 10u); /* the entire slice, with zero chance of success */
-    CHECK_EQ(r.finish, 14u);     /* 2 + 10 + 1 + 1: a 3-step section cost 14 steps */
+int main(void) {
+    /* Holder needs 3 steps in the lock and has 2 steps left in its slice; slices are 10. */
+    printf("--- 1. One core, spinning: the spinner burns its whole slice ---\n");
+    const result_t spin1 = simulate(1, 3, 2, 10, false);
+    printf("spin steps = %u, finished at step %u  (a 3-step section cost %u steps)\n",
+           spin1.spin_steps, spin1.finish, spin1.finish);
+
+    printf("\n--- 2. One core, yield after a failed try: one wasted step ---\n");
+    const result_t spin2 = simulate(1, 3, 2, 10, true);
+    printf("spin steps = %u, finished at step %u  (close to blocking on a mutex)\n",
+           spin2.spin_steps, spin2.finish);
+
+    printf("\n--- 3. Two cores, spinning: waits only while the holder works ---\n");
+    const result_t spin3 = simulate(2, 3, 2, 10, false);
+    printf("spin steps = %u, finished at step %u  (the holder ran in parallel)\n",
+           spin3.spin_steps, spin3.finish);
+    return 0;
 }
 
-TEST(one_core_yielding_wastes_one_step_per_attempt) {
-    const result_t r = simulate(1, 3, 2, 10, true);
-    CHECK_EQ(r.spin_steps, 1u);
-    CHECK_EQ(r.finish, 5u); /* close to blocking on a mutex */
-}
-
-TEST(two_cores_spinning_overlaps_the_holders_work) {
-    const result_t r = simulate(2, 3, 2, 10, false);
-    CHECK_EQ(r.spin_steps, 3u); /* waits while the holder finishes on the other core */
-    CHECK_EQ(r.finish, 4u);
-}
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. One core, spinning: the spinner burns its whole slice ---
+ *   spin steps = 10, finished at step 14  (a 3-step section cost 14 steps)
+ *
+ *   --- 2. One core, yield after a failed try: one wasted step ---
+ *   spin steps = 1, finished at step 5  (close to blocking on a mutex)
+ *
+ *   --- 3. Two cores, spinning: waits only while the holder works ---
+ *   spin steps = 3, finished at step 4  (the holder ran in parallel)
+ */

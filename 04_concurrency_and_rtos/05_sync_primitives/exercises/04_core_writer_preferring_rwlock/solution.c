@@ -1,4 +1,31 @@
-#include "api.h"
+/*
+ * Solution 04 - Writers first: a read-write lock that doesn't starve writers
+ *
+ * BUILD AND RUN
+ *   gcc -std=c17 -Wall -Wextra -g -fsanitize=address,undefined -pthread solution.c -o solution && ./solution
+ */
+
+#define _POSIX_C_SOURCE 200809L
+
+#include <pthread.h>
+#include <sched.h>
+#include <stdatomic.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <time.h>
+
+typedef struct {
+    pthread_mutex_t m;
+    pthread_cond_t readers_ok, writer_ok;
+    uint32_t active_readers;
+    uint32_t waiting_writers;
+    bool writer_active;
+} rwlock_t;
+
+uint32_t rw_waiting_writers(rwlock_t *l); /* for the checks and diagnostics */
+
+/* ===================== SOLUTION ===================== */
 
 int rw_init(rwlock_t *l) {
     l->active_readers = 0;
@@ -91,4 +118,155 @@ void rw_wrunlock(rwlock_t *l) {
         pthread_cond_broadcast(&l->readers_ok); /* all readers may enter together */
     }
     pthread_mutex_unlock(&l->m);
+}
+
+/* ============ CHECKS (same as exercise.c) ============ */
+
+static int failures = 0;
+
+static int check(int ok, int line) {
+    if (!ok) {
+        printf("      line %d: check failed\n", line);
+        failures++;
+    }
+    return ok;
+}
+
+static int check_eq(uintmax_t got, uintmax_t want, int line) {
+    if (got != want) {
+        printf("      line %d: got %jd, expected %jd\n", line, (intmax_t)got, (intmax_t)want);
+        failures++;
+        return 0;
+    }
+    return 1;
+}
+
+static void run(const char *name, void (*test)(void)) {
+    const int before = failures;
+    test();
+    printf("%s  %s\n", failures == before ? "PASS" : "FAIL", name);
+}
+
+static rwlock_t s_l;
+
+/* Poll a condition for up to ~2 s, so a broken lock fails the check instead of hanging. */
+static bool eventually_waiting_writers(uint32_t n) {
+    const struct timespec nap = {0, 1000000}; /* 1 ms */
+    for (int i = 0; i < 2000; i++) {
+        if (rw_waiting_writers(&s_l) == n) {
+            return true;
+        }
+        nanosleep(&nap, NULL);
+    }
+    return false;
+}
+
+static void test_readers_share_writers_exclude(void) {
+    if (!check(rw_init(&s_l) == 0, __LINE__)) return;
+    rw_rdlock(&s_l);
+    check(rw_tryrdlock(&s_l), __LINE__); /* two readers at once */
+    check(!rw_trywrlock(&s_l), __LINE__);
+    rw_rdunlock(&s_l);
+    rw_rdunlock(&s_l);
+    check(rw_trywrlock(&s_l), __LINE__);
+    check(!rw_tryrdlock(&s_l), __LINE__);
+    check(!rw_trywrlock(&s_l), __LINE__);
+    rw_wrunlock(&s_l);
+    check(rw_tryrdlock(&s_l), __LINE__);
+    rw_rdunlock(&s_l);
+    rw_destroy(&s_l);
+}
+
+static atomic_int s_writer_done;
+static void *writer(void *arg) {
+    (void)arg;
+    rw_wrlock(&s_l); /* blocks: a reader holds the lock */
+    atomic_store(&s_writer_done, 1);
+    rw_wrunlock(&s_l);
+    return NULL;
+}
+
+static void test_a_waiting_writer_blocks_new_readers(void) {
+    if (!check(rw_init(&s_l) == 0, __LINE__)) return;
+    atomic_store(&s_writer_done, 0);
+    rw_rdlock(&s_l); /* reader 1 is in */
+    pthread_t w;
+    pthread_create(&w, NULL, writer, NULL);
+    const bool queued = eventually_waiting_writers(1);
+    check(queued, __LINE__);
+    if (queued) {
+        /* A new reader must not overtake the waiting writer, or a steady stream of readers
+         * would starve it. */
+        const bool got = rw_tryrdlock(&s_l);
+        check(!got, __LINE__);
+        if (got) {
+            rw_rdunlock(&s_l);
+        }
+    }
+    check_eq((uintmax_t)atomic_load(&s_writer_done), 0, __LINE__);
+    rw_rdunlock(&s_l); /* last reader out: the writer goes */
+    pthread_join(w, NULL);
+    check_eq((uintmax_t)atomic_load(&s_writer_done), 1, __LINE__);
+    check_eq((uintmax_t)rw_waiting_writers(&s_l), 0u, __LINE__);
+    check(rw_tryrdlock(&s_l), __LINE__); /* readers welcome again */
+    rw_rdunlock(&s_l);
+    rw_destroy(&s_l);
+}
+
+/* ---- stress: shared data stays consistent ---- */
+enum { READERS = 4, READS = 5000, WRITERS = 2, WRITES = 2000 };
+static int32_t s_a, s_b; /* invariant: a + b == 0 */
+static atomic_int s_inconsistent;
+
+static void *stress_reader(void *arg) {
+    (void)arg;
+    for (int i = 0; i < READS; i++) {
+        rw_rdlock(&s_l);
+        if (s_a + s_b != 0) {
+            atomic_fetch_add(&s_inconsistent, 1);
+        }
+        rw_rdunlock(&s_l);
+    }
+    return NULL;
+}
+static void *stress_writer(void *arg) {
+    (void)arg;
+    for (int i = 0; i < WRITES; i++) {
+        rw_wrlock(&s_l);
+        s_a++;
+        sched_yield(); /* widen the window in which the invariant is broken */
+        s_b--;
+        rw_wrunlock(&s_l);
+    }
+    return NULL;
+}
+
+static void test_stress_keeps_the_invariant(void) {
+    if (!check(rw_init(&s_l) == 0, __LINE__)) return;
+    pthread_t r[READERS];
+    pthread_t w[WRITERS];
+    for (int i = 0; i < READERS; i++) {
+        pthread_create(&r[i], NULL, stress_reader, NULL);
+    }
+    for (int i = 0; i < WRITERS; i++) {
+        pthread_create(&w[i], NULL, stress_writer, NULL);
+    }
+    for (int i = 0; i < READERS; i++) {
+        pthread_join(r[i], NULL);
+    }
+    for (int i = 0; i < WRITERS; i++) {
+        pthread_join(w[i], NULL);
+    }
+    check_eq((uintmax_t)atomic_load(&s_inconsistent), 0, __LINE__);
+    check_eq((uintmax_t)s_a, (uintmax_t)(WRITERS * WRITES), __LINE__);
+    rw_destroy(&s_l);
+}
+
+int main(void) {
+    run("readers share writers exclude", test_readers_share_writers_exclude);
+    run("a waiting writer blocks new readers", test_a_waiting_writer_blocks_new_readers);
+    run("stress keeps the invariant", test_stress_keeps_the_invariant);
+
+    printf("\n%s\n", failures ? "Not there yet - keep going." : "All checks passed!");
+    return failures ? 1 : 0;
 }

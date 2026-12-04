@@ -12,3 +12,5 @@ compile_commands.json
 __pycache__/
 # local notes, never committed
 prompt.md
+# FreeRTOS kernel and library built by tools/fetch_freertos.sh
+04_concurrency_and_rtos/freertos/build/

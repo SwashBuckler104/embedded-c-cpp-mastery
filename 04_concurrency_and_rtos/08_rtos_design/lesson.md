@@ -182,19 +182,16 @@ so keep margins and use sensitivity analysis to know how much a task can grow (e
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Hyperperiod, utilisation and the Liu & Layland test](exercises/01_warmup_hyperperiod_utilisation/README.md) |
-| 02 | warm-up | predict the output | [Predict the schedule](exercises/02_warmup_predict_schedule/README.md) |
-| 03 | core | implement | [RTA with ISRs, context switches, blocking and jitter](exercises/03_core_rta_isrs_blocking_jitter/README.md) |
-| 04 | core | implement | [Blocking terms: priority ceiling versus priority inheritance](exercises/04_core_blocking_terms/README.md) |
-| 05 | core | implement | [Simulate it: EDF versus fixed priority](exercises/05_core_edf_vs_fixed_priority/README.md) |
-| 06 | core | find the bug | [The receive path that drops bytes under load](exercises/06_core_find_bug_deferred_handoff/README.md) |
-| 07 | interview | quiz | [Real-time design](exercises/07_interview_rtos_design_quiz/README.md) |
-| 08 | interview | implement | [How much CPU can the new feature have?](exercises/08_interview_wcet_budget/README.md) |
+| 01 | warm-up | implement | [Hyperperiod, utilisation and the Liu & Layland test](exercises/01_warmup_hyperperiod_utilisation/exercise.c) |
+| 02 | warm-up | predict the output | [Predict the schedule](exercises/02_warmup_predict_schedule/exercise.c) |
+| 03 | core | implement | [RTA with ISRs, context switches, blocking and jitter](exercises/03_core_rta_isrs_blocking_jitter/exercise.c) |
+| 04 | core | implement | [Blocking terms: priority ceiling versus priority inheritance](exercises/04_core_blocking_terms/exercise.c) |
+| 05 | core | implement | [Simulate it: EDF versus fixed priority](exercises/05_core_edf_vs_fixed_priority/exercise.c) |
+| 06 | core | find the bug | [The receive path that drops bytes under load](exercises/06_core_find_bug_deferred_handoff/exercise.c) |
+| 07 | interview | quiz | [Real-time design](exercises/07_interview_rtos_design_quiz/exercise.c) |
+| 08 | interview | implement | [How much CPU can the new feature have?](exercises/08_interview_wcet_budget/exercise.c) |
 
-```sh
-cmake --preset debug && cmake --build --preset debug
-ctest --preset debug -L exercise -R _04_rtos_design --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

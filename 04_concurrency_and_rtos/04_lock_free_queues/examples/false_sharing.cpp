@@ -1,26 +1,36 @@
-// false_sharing.cpp - two threads each increment their OWN counter. When the
-// counters share a 64-byte cache line, every write by one core invalidates
-// the line in the other core's cache, and the "independent" loops slow down
-// many times. Padding each counter to its own line removes the effect.
-// Only the results are asserted; timings are printed (they vary by machine).
+/*
+ * false_sharing.cpp - two threads, two separate counters, and still they slow each other down
+ *
+ * Caches move memory in 64-byte lines, not single bytes. When two counters sit in the same
+ * line, every write by one core makes the other core's copy of that line invalid, so the
+ * line bounces between the cores on every increment ("false sharing": no data is shared,
+ * only the line). Putting each counter on its own line with alignas(64) removes the effect.
+ *
+ *   Packed:  | a b . . . . . . |            one 64-byte line, both cores fight over it
+ *   Padded:  | a . . . . . . . | b . . . . . . . |   one line each, no fighting
+ *
+ * The timings change from run to run and machine to machine, so this file has no expected
+ * output. The counts are always exact: false sharing costs speed, never correctness.
+ *
+ * Build and run:
+ *   g++ -std=c++20 -Wall -Wextra -g -pthread false_sharing.cpp -o false_sharing && ./false_sharing
+ */
 #include <atomic>
 #include <chrono>
-#include <cstdint>
 #include <cstdio>
 #include <thread>
 
-#include "emb_test.h"
-
 struct Packed {
-    std::atomic<std::uint64_t> a{0};
-    std::atomic<std::uint64_t> b{0}; // same cache line as a
+    std::atomic<unsigned long> a{0};
+    std::atomic<unsigned long> b{0}; // 8 bytes after a: same cache line
 };
 
 struct Padded {
-    alignas(64) std::atomic<std::uint64_t> a{0};
-    alignas(64) std::atomic<std::uint64_t> b{0}; // its own cache line
+    alignas(64) std::atomic<unsigned long> a{0};
+    alignas(64) std::atomic<unsigned long> b{0}; // starts a new cache line
 };
 
+// Thread 1 increments c.a, thread 2 increments c.b. Returns the wall time in milliseconds.
 template <typename Counters>
 static double run_ms(Counters& c, int iters) {
     const auto t0 = std::chrono::steady_clock::now();
@@ -36,20 +46,29 @@ static double run_ms(Counters& c, int iters) {
     });
     t1.join();
     t2.join();
-    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    const auto t1_end = std::chrono::steady_clock::now();
+    return std::chrono::duration<double, std::milli>(t1_end - t0).count();
 }
 
-TEST(padding_separates_cache_lines) {
-    static_assert(sizeof(Padded) >= 128, "each counter on its own line");
-    // static, not local: GCC's ASan "fake stack" (use-after-return detection)
-    // does not honour alignas(64) for locals, and UBSan then rightly reports a
-    // misaligned access. Static storage always gets the requested alignment.
-    static Packed packed;
-    static Padded padded;
+// static, not local: GCC's ASan moves locals to a "fake stack" that ignores alignas(64).
+static Packed s_packed;
+static Padded s_padded;
+
+int main() {
+    std::printf("--- 1. Layout ---\n");
+    std::printf("sizeof(Packed) = %zu  (both counters in one 64-byte line)\n", sizeof(Packed));
+    std::printf("sizeof(Padded) = %zu  (each counter starts its own line)\n", sizeof(Padded));
+
+    std::printf("\n--- 2. Same work, different speed ---\n");
     constexpr int kIters = 2000000;
-    const double shared_ms = run_ms(packed, kIters);
-    const double padded_ms = run_ms(padded, kIters);
-    std::printf("same cache line: %.1f ms, separate lines: %.1f ms\n", shared_ms, padded_ms);
-    CHECK_EQ(packed.a.load() + packed.b.load(), 2u * kIters);
-    CHECK_EQ(padded.a.load() + padded.b.load(), 2u * kIters);
+    const double shared_ms = run_ms(s_packed, kIters);
+    const double padded_ms = run_ms(s_padded, kIters);
+    std::printf("same cache line:      %7.1f ms\n", shared_ms);
+    std::printf("separate cache lines: %7.1f ms  (usually several times faster)\n", padded_ms);
+
+    std::printf("\n--- 3. The results are exact either way ---\n");
+    std::printf("packed a + b = %lu, padded a + b = %lu  (2 x %d each)\n",
+                s_packed.a.load() + s_packed.b.load(), s_padded.a.load() + s_padded.b.load(),
+                kIters);
+    return 0;
 }

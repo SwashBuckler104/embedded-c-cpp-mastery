@@ -123,7 +123,7 @@ void *my_memmove(void *dst, const void *src, size_t n) {
 > them. No locks, and the ISR must never block."
 
 Check it with
-[`04_concurrency_and_rtos/04_lock_free_queues/exercises/03_core_spsc_queue_c11`](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/03_core_spsc_queue_c11/README.md)
+[`04_concurrency_and_rtos/04_lock_free_queues/exercises/03_core_spsc_queue_c11`](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/03_core_spsc_queue_c11/exercise.c)
 under `--preset tsan`.
 
 <details><summary>Model answer and follow-ups</summary>
@@ -180,7 +180,7 @@ or give the bus to a single gatekeeper task fed by a queue. Verify by measuring 
 blocking time and response time (trace tools, a GPIO toggle on a scope, `xTaskDelayUntil` miss
 counts), and do response-time analysis including a blocking term. Also check: ISR priorities
 relative to `configMAX_SYSCALL_INTERRUPT_PRIORITY`, timeouts on every take, and stack margins.
-Measured in [exercise 04](../../04_concurrency_and_rtos/07_freertos_sync_and_ipc/exercises/04_core_find_bug_priority_inversion/README.md):
+Measured in [exercise 04](../../04_concurrency_and_rtos/07_freertos_sync_and_ipc/exercises/04_core_find_bug_priority_inversion/exercise.c):
 51 ticks of waiting with a semaphore, 17 with a mutex.
 </details>
 

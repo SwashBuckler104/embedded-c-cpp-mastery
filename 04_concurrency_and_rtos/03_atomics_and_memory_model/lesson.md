@@ -58,9 +58,9 @@ the compiler, and on multicore parts it also emits `DMB`.
 
 ### 3.2 seq_cst vs acquire/release: the store-buffering litmus test
 [examples/store_buffering_litmus.cpp](examples/store_buffering_litmus.cpp) runs
-`x=1; r1=y` against `y=1; r2=x` 50,000 times. With `seq_cst`, `(0, 0)` never occurs (the test
-asserts it). With release/acquire, it occurred 2,700 to 20,000 times per run on this course's
-x86 test machine. Algorithms that need "my store is visible before my load" (Dekker, Peterson,
+`x=1; r1=y` against `y=1; r2=x` 50,000 times. With `seq_cst`, `(0, 0)` never occurs (the program
+checks it). With release/acquire, it occurred thousands of times per run on a typical x86
+machine. Algorithms that need "my store is visible before my load" (Dekker, Peterson,
 some hazard-pointer schemes) need `seq_cst`.
 
 ### 3.3 Compare-and-swap loops
@@ -190,17 +190,15 @@ the RMW) where possible, as in exercise 05.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Min/max with compare-and-swap](exercises/01_warmup_cas_min_max/README.md) |
-| 02 | warm-up | implement | [A test-and-set spinlock](exercises/02_warmup_spinlock/README.md) |
-| 03 | core | implement | [Publish a configuration by pointer](exercises/03_core_publish_pointer/README.md) |
-| 04 | core | implement | [A sequence lock for a pose estimate](exercises/04_core_seqlock/README.md) |
-| 05 | core | implement | [Reference counting with the right orders](exercises/05_core_atomic_refcount/README.md) |
-| 06 | interview | quiz | [Memory orders](exercises/06_interview_memory_order_quiz/README.md) |
-| 07 | interview | implement | [A lock-free stack and the ABA problem](exercises/07_interview_lock_free_stack_aba/README.md) |
+| 01 | warm-up | implement | [Min/max with compare-and-swap](exercises/01_warmup_cas_min_max/exercise.c) |
+| 02 | warm-up | implement | [A test-and-set spinlock](exercises/02_warmup_spinlock/exercise.c) |
+| 03 | core | implement | [Publish a configuration by pointer](exercises/03_core_publish_pointer/exercise.c) |
+| 04 | core | implement | [A sequence lock for a pose estimate](exercises/04_core_seqlock/exercise.c) |
+| 05 | core | implement | [Reference counting with the right orders](exercises/05_core_atomic_refcount/exercise.c) |
+| 06 | interview | quiz | [Memory orders](exercises/06_interview_memory_order_quiz/exercise.c) |
+| 07 | interview | implement | [A lock-free stack and the ABA problem](exercises/07_interview_lock_free_stack_aba/exercise.c) |
 
-```sh
-ctest --preset tsan -L exercise -R atomics --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

@@ -33,13 +33,14 @@ Deferred interrupt processing, the pattern behind most RTOS drivers:
                                                }
 ```
 
-Priority inversion, measured in this lesson's exercise 04:
+Priority inversion, measured in [examples/priority_inversion.c](examples/priority_inversion.c)
+(ticks counted from the moment L takes the lock):
 
 ```
- prio 3 H:        asks for lock (t=2) ..... blocked ............................ gets it
- prio 2 M:              runs (t=3) ======== CPU hog, 50 ticks ========
- prio 1 L: has lock ===(preempted by M while H waits!)=====================  releases
- binary semaphore: H waited 51 ticks      mutex (inheritance: L runs at prio 3): H waited 17
+ prio 3 H:  asks for the lock (t=0) ..... blocked ......................... gets it
+ prio 2 M:  runs (t=0) ========= CPU hog until t=50 =========
+ prio 1 L:  has the lock, preempted by M while H waits ................... releases
+ binary semaphore: H waited 50 ticks     mutex (inheritance: L runs at prio 3): H waited 20
 ```
 
 ## 3. Core concepts
@@ -63,8 +64,8 @@ starve it. That bounds the inversion to one critical section per lock. Holding a
 blocking call is allowed (unlike a critical section). Never use a mutex from an ISR. Always take
 with a timeout in production code, so a stuck holder is detected rather than hanging the system.
 
-[examples/priority_inversion.c](examples/priority_inversion.c) and exercise 04 measure it: 51
-ticks with a binary semaphore, 17 with a mutex.
+[examples/priority_inversion.c](examples/priority_inversion.c) measures it: about 50 ticks with
+a binary semaphore, about 20 with a mutex. Exercise 04 asks you to find and fix the same bug.
 
 ### 3.4 Critical sections vs scheduler suspension vs mutexes
 
@@ -185,18 +186,15 @@ coordination ("IMU and barometer and GPS ready") and multi-condition waits (exer
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement (FreeRTOS) | [A two-stage queue pipeline](exercises/01_warmup_queue_pipeline/README.md) |
-| 02 | warm-up | implement (FreeRTOS) | [Signal a task with a binary semaphore](exercises/02_warmup_binary_semaphore_signal/README.md) |
-| 03 | core | implement (FreeRTOS) | [Protect a shared log with a mutex](exercises/03_core_mutex_shared_log/README.md) |
-| 04 | core | find the bug (FreeRTOS) | [The high-priority task that waits for everyone](exercises/04_core_find_bug_priority_inversion/README.md) |
-| 05 | core | implement (FreeRTOS) | [Count every event with task notifications](exercises/05_core_task_notification_counting/README.md) |
-| 06 | interview | implement (FreeRTOS) | [Wait for subsystems with an event group](exercises/06_interview_event_group_startup/README.md) |
-| 07 | interview | implement (FreeRTOS) | [ISR-to-task pipeline that never blocks the ISR](exercises/07_interview_isr_to_task_pipeline/README.md) |
+| 01 | warm-up | implement (FreeRTOS) | [A two-stage queue pipeline](exercises/01_warmup_queue_pipeline/exercise.c) |
+| 02 | warm-up | implement (FreeRTOS) | [Signal a task with a binary semaphore](exercises/02_warmup_binary_semaphore_signal/exercise.c) |
+| 03 | core | implement (FreeRTOS) | [Protect a shared log with a mutex](exercises/03_core_mutex_shared_log/exercise.c) |
+| 04 | core | find the bug (FreeRTOS) | [The high-priority task that waits for everyone](exercises/04_core_find_bug_priority_inversion/exercise.c) |
+| 05 | core | implement (FreeRTOS) | [Count every event with task notifications](exercises/05_core_task_notification_counting/exercise.c) |
+| 06 | interview | implement (FreeRTOS) | [Wait for subsystems with an event group](exercises/06_interview_event_group_startup/exercise.c) |
+| 07 | interview | implement (FreeRTOS) | [ISR-to-task pipeline that never blocks the ISR](exercises/07_interview_isr_to_task_pipeline/exercise.c) |
 
-```sh
-cmake --preset freertos && cmake --build --preset freertos
-ctest --preset freertos -L exercise -R freertos_sync --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

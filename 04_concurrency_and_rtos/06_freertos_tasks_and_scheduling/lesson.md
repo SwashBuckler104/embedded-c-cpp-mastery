@@ -49,11 +49,12 @@ Key consequences:
 static StaticTask_t s_tcb;
 static StackType_t s_stack[STACK_WORDS];
 xTaskCreateStatic(fn, "name", STACK_WORDS, arg, priority, s_stack, &s_tcb);
-vTaskStartScheduler();   /* never returns on an MCU (it does here after vTaskEndScheduler) */
+vTaskStartScheduler();   /* never returns on an MCU (here: after host_end_scheduler()) */
 ```
 
 With `configSUPPORT_STATIC_ALLOCATION`, nothing comes from the FreeRTOS heap. The application
-also provides the idle and timer task memory (`common/freertos/freertos_hooks.c`). A task
+also provides the idle and timer task memory
+([freertos_hooks.c](../freertos/freertos_hooks.c)). A task
 function must never return: loop forever, or end with `vTaskDelete(NULL)`.
 
 ### 3.2 Task states
@@ -170,17 +171,14 @@ Give shorter periods higher priorities (rate-monotonic). Check the Liu & Layland
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Timeouts that survive tick wrap-around](exercises/01_warmup_wrap_safe_ticks/README.md) |
-| 02 | warm-up | implement (FreeRTOS) | [Create tasks with static memory](exercises/02_warmup_create_static_tasks/README.md) |
-| 03 | core | implement (FreeRTOS) | [Drift-free periodic task with deadline-miss detection](exercises/03_core_periodic_task/README.md) |
-| 04 | core | implement | [A time-triggered cooperative scheduler](exercises/04_core_cooperative_scheduler/README.md) |
-| 05 | core | predict (FreeRTOS) | [Who runs when?](exercises/05_core_predict_preemption_order/README.md) |
-| 06 | interview | implement | [Rate-monotonic analysis](exercises/06_interview_rate_monotonic_analysis/README.md) |
+| 01 | warm-up | implement | [Timeouts that survive tick wrap-around](exercises/01_warmup_wrap_safe_ticks/exercise.c) |
+| 02 | warm-up | implement (FreeRTOS) | [Create tasks with static memory](exercises/02_warmup_create_static_tasks/exercise.c) |
+| 03 | core | implement (FreeRTOS) | [Drift-free periodic task with deadline-miss detection](exercises/03_core_periodic_task/exercise.c) |
+| 04 | core | implement | [A time-triggered cooperative scheduler](exercises/04_core_cooperative_scheduler/exercise.c) |
+| 05 | core | predict (FreeRTOS) | [Who runs when?](exercises/05_core_predict_preemption_order/exercise.c) |
+| 06 | interview | implement | [Rate-monotonic analysis](exercises/06_interview_rate_monotonic_analysis/exercise.c) |
 
-```sh
-cmake --preset freertos && cmake --build --preset freertos
-ctest --preset freertos -L exercise -R freertos_tasks --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

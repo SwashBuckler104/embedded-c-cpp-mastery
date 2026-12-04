@@ -1,5 +1,0 @@
-# H runs first and suspends; M runs, logs, blocks for 10 ticks; L runs:
-# logs L and l (setting H's priority to 3 changes nothing), resumes H,
-# which preempts immediately and logs h; back in L: x; L suspends; the idle
-# task runs until M wakes after 10 ticks and logs m.
-HMLlhxm

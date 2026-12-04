@@ -171,18 +171,15 @@ interrupts) while holding a spinlock, so the holder is never descheduled.
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [A counting semaphore from a mutex and a condition variable](exercises/01_warmup_counting_semaphore/README.md) |
-| 02 | warm-up | quiz | [Which primitive?](exercises/02_warmup_which_primitive_quiz/README.md) |
-| 03 | core | implement | [A reusable (cyclic) barrier](exercises/03_core_cyclic_barrier/README.md) |
-| 04 | core | implement | [Writers first: a read-write lock that doesn't starve writers](exercises/04_core_writer_preferring_rwlock/README.md) |
-| 05 | core | find the bug | [The completion event that gets lost](exercises/05_core_find_bug_lost_event/README.md) |
-| 06 | core | implement | [A fair spinlock: the ticket lock](exercises/06_core_ticket_lock/README.md) |
-| 07 | interview | implement | [Parallel per-frame processing with `std::barrier`](exercises/07_interview_cpp_parallel_frames/README.md) |
+| 01 | warm-up | implement | [A counting semaphore from a mutex and a condition variable](exercises/01_warmup_counting_semaphore/exercise.c) |
+| 02 | warm-up | quiz | [Which primitive?](exercises/02_warmup_which_primitive_quiz/exercise.c) |
+| 03 | core | implement | [A reusable (cyclic) barrier](exercises/03_core_cyclic_barrier/exercise.c) |
+| 04 | core | implement | [Writers first: a read-write lock that doesn't starve writers](exercises/04_core_writer_preferring_rwlock/exercise.c) |
+| 05 | core | find the bug | [The completion event that gets lost](exercises/05_core_find_bug_lost_event/exercise.c) |
+| 06 | core | implement | [A fair spinlock: the ticket lock](exercises/06_core_ticket_lock/exercise.c) |
+| 07 | interview | implement | [Parallel per-frame processing with `std::barrier`](exercises/07_interview_cpp_parallel_frames/exercise.cpp) |
 
-```sh
-cmake --preset tsan && cmake --build --preset tsan
-ctest --preset tsan -L exercise -R _04_sync_primitives --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

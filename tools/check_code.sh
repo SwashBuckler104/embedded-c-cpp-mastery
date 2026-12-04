@@ -31,6 +31,13 @@
 #                               (GCC rejects unknown -Wno-error= options)
 #   EMB-EXTRA-FLAGS: <flags>    extra compiler/linker flags for this file
 #
+# Files that #include "FreeRTOS.h" link the kernel that tools/fetch_freertos.sh
+# builds into 04_concurrency_and_rtos/freertos/build/. They run one at a time
+# after everything else (the POSIX port's timing is wall-clock, so a loaded
+# machine distorts it) and never under TSan (the port switches tasks with
+# signals, which TSan does not model). Without the library they are skipped,
+# with a note.
+#
 # Sanitized programs run under `setarch -R`: on Linux 6.x the default mmap
 # randomisation makes TSan abort and LLVM < 18 ASan crash at start-up.
 set -uo pipefail
@@ -39,6 +46,8 @@ cd "$(dirname "$0")/.."
 OUT=build/check_code
 rm -rf "$OUT"
 mkdir -p "$OUT"
+RTOS=04_concurrency_and_rtos/freertos/build
+export RTOS
 
 export ASAN_OPTIONS=detect_stack_use_after_return=1:strict_string_checks=1:detect_leaks=1
 export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
@@ -85,6 +94,13 @@ check_one() {
   local flags
   flags="$(sed -n 's/.*EMB-EXTRA-FLAGS:[ ]*\(.*\)$/\1/p' "$all" | sed 's/[ ]*\*\/.*$//')"
   [[ -n "$flags" ]] && read -r -a extra <<<"$flags"
+  local rtos=0
+  local -a libs=()
+  if grep -q '#include "FreeRTOS.h"' "$all"; then
+    rtos=1
+    extra+=(-isystem "$RTOS/include")
+    libs=("$RTOS/libfreertos.a")
+  fi
 
   # Optional "Expected output" comment block at the end of an example: its
   # lines (after " *   ") must equal what the program prints on stdout.
@@ -94,7 +110,7 @@ check_one() {
 
   local mod="${src:0:2}"
   local -a modes=(plain asan)
-  [[ "$mod" == 04 ]] && modes+=(tsan)
+  [[ "$mod" == 04 && $rtos -eq 0 ]] && modes+=(tsan)
 
   for comp in gcc clang; do
     if [[ $lang == cxx ]]; then cc=${comp/gcc/g++}; cc=${cc/clang/clang++}; else cc=$comp; fi
@@ -113,7 +129,7 @@ check_one() {
       fi
       local exe="$base.$comp.$mode" log="$base.$comp.$mode.log"
       if ! $cc "${std[@]}" "${STRICT[@]}" "${nowarn_cc[@]}" "${san[@]}" "${extra[@]}" \
-              "${srcs[@]}" -o "$exe" -pthread -lm >"$log" 2>&1; then
+              "${srcs[@]}" "${libs[@]}" -o "$exe" -pthread -lm >"$log" 2>&1; then
         echo "FAIL build [$comp $mode]: $src"; sed 's/^/    /' "$log" | head -20; fail=1; continue
       fi
       # Learner commands use gcc; Clang names some warnings differently.
@@ -265,8 +281,29 @@ if [[ $total -eq 0 ]]; then
   exit 0
 fi
 
+# FreeRTOS programs run after the rest, one at a time.
+rtos_list="$OUT/rtos.txt" par_list="$OUT/parallel.txt"
+: >"$rtos_list"; : >"$par_list"
+while read -r f role; do
+  srcs_of=("$f")
+  [[ -d "$f" ]] && srcs_of=("$f"/*.c)
+  if [[ $role != arm ]] && grep -qs '#include "FreeRTOS.h"' "${srcs_of[@]}"; then
+    echo "$f $role" >>"$rtos_list"
+  else
+    echo "$f $role" >>"$par_list"
+  fi
+done <"$list"
+note=""
+if [[ -s "$rtos_list" && ! -f "$RTOS/libfreertos.a" ]]; then
+  note="NOTE: skipped $(wc -l <"$rtos_list") FreeRTOS files: run tools/fetch_freertos.sh first"
+  total=$((total - $(wc -l <"$rtos_list")))
+  : >"$rtos_list"
+fi
+
 report="$OUT/report.txt"
-xargs -P "$(nproc)" -L 1 bash -c 'dispatch "$0" "$1"' <"$list" >"$report" 2>&1
+xargs -r -P "$(nproc)" -L 1 bash -c 'dispatch "$0" "$1"' <"$par_list" >"$report" 2>&1
+xargs -r -P 1 -L 1 bash -c 'dispatch "$0" "$1"' <"$rtos_list" >>"$report" 2>&1
+[[ -n "$note" ]] && echo "$note"
 
 if [[ -s "$report" ]]; then
   cat "$report"

@@ -176,17 +176,15 @@ or priority scheduling. **Priority inversion**, its real-time cousin, is in
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Parallel maximum with pthreads](exercises/01_warmup_parallel_max/README.md) |
-| 02 | warm-up | implement | [A mutex-protected statistics counter](exercises/02_warmup_locked_counter/README.md) |
-| 03 | core | implement | [Bounded blocking queue with condvars](exercises/03_core_bounded_blocking_queue/README.md) |
-| 04 | core | find the bug | [Check-then-act](exercises/04_core_find_bug_check_then_act/README.md) |
-| 05 | core | implement | [Transfers without deadlock](exercises/05_core_bank_transfer_lock_order/README.md) |
-| 06 | interview | implement (C++) | [Thread-safe singleton](exercises/06_interview_cpp_thread_safe_singleton/README.md) |
-| 07 | interview | implement (C++) | [Generic blocking queue](exercises/07_interview_cpp_blocking_queue/README.md) |
+| 01 | warm-up | implement | [Parallel maximum with pthreads](exercises/01_warmup_parallel_max/exercise.c) |
+| 02 | warm-up | implement | [A mutex-protected statistics counter](exercises/02_warmup_locked_counter/exercise.c) |
+| 03 | core | implement | [Bounded blocking queue with condvars](exercises/03_core_bounded_blocking_queue/exercise.c) |
+| 04 | core | find the bug | [Check-then-act](exercises/04_core_find_bug_check_then_act/exercise.c) |
+| 05 | core | implement | [Transfers without deadlock](exercises/05_core_bank_transfer_lock_order/exercise.c) |
+| 06 | interview | implement (C++) | [Thread-safe singleton](exercises/06_interview_cpp_thread_safe_singleton/exercise.cpp) |
+| 07 | interview | implement (C++) | [Generic blocking queue](exercises/07_interview_cpp_blocking_queue/exercise.cpp) |
 
-```sh
-ctest --preset tsan -L exercise -R threads_mutexes --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

@@ -154,16 +154,14 @@ topic) express the ordering, compile to plain loads and stores on single-core Co
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Atomic event counter with read-and-clear](exercises/01_warmup_atomic_hit_counter/README.md) |
-| 02 | warm-up | quiz | [What does volatile guarantee?](exercises/02_warmup_volatile_quiz/README.md) |
-| 03 | core | find the bug | [Publishing data with a volatile flag](exercises/03_core_find_bug_ready_flag/README.md) |
-| 04 | core | implement | [Read a 64-bit timer via two 32-bit registers](exercises/04_core_read_64bit_timer/README.md) |
-| 05 | core | implement | [Share a counter with an ISR: the critical section](exercises/05_core_isr_event_counter_critical_section/README.md) |
-| 06 | interview | find the bug | [An LED that switches the motor off](exercises/06_interview_find_bug_gpio_rmw_race/README.md) |
+| 01 | warm-up | implement | [Atomic event counter with read-and-clear](exercises/01_warmup_atomic_hit_counter/exercise.c) |
+| 02 | warm-up | quiz | [What does volatile guarantee?](exercises/02_warmup_volatile_quiz/exercise.c) |
+| 03 | core | find the bug | [Publishing data with a volatile flag](exercises/03_core_find_bug_ready_flag/exercise.c) |
+| 04 | core | implement | [Read a 64-bit timer via two 32-bit registers](exercises/04_core_read_64bit_timer/exercise.c) |
+| 05 | core | implement | [Share a counter with an ISR: the critical section](exercises/05_core_isr_event_counter_critical_section/exercise.c) |
+| 06 | interview | find the bug | [An LED that switches the motor off](exercises/06_interview_find_bug_gpio_rmw_race/exercise.c) |
 
-```sh
-ctest --preset tsan -L exercise -R volatile_is --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

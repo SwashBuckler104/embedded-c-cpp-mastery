@@ -170,9 +170,9 @@ PRIMASK, mask, restore), hardware set/clear registers for shared peripheral regi
 the hi-lo-hi re-read for 64-bit counters on 32-bit cores. `volatile` is right for MMIO, signal
 handler flags (`volatile sig_atomic_t`), and single aligned word reads of ISR-written values.
 - Lesson: [04/02 volatile is not atomic](../../04_concurrency_and_rtos/02_volatile_is_not_atomic/lesson.md)
-- Exercises: [GPIO read-modify-write race](../../04_concurrency_and_rtos/02_volatile_is_not_atomic/exercises/06_interview_find_bug_gpio_rmw_race/README.md),
-  [64-bit timer read](../../04_concurrency_and_rtos/02_volatile_is_not_atomic/exercises/04_core_read_64bit_timer/README.md),
-  [volatile quiz](../../04_concurrency_and_rtos/02_volatile_is_not_atomic/exercises/02_warmup_volatile_quiz/README.md)
+- Exercises: [GPIO read-modify-write race](../../04_concurrency_and_rtos/02_volatile_is_not_atomic/exercises/06_interview_find_bug_gpio_rmw_race/exercise.c),
+  [64-bit timer read](../../04_concurrency_and_rtos/02_volatile_is_not_atomic/exercises/04_core_read_64bit_timer/exercise.c),
+  [volatile quiz](../../04_concurrency_and_rtos/02_volatile_is_not_atomic/exercises/02_warmup_volatile_quiz/exercise.c)
 
 ### 14. Threads, mutexes, condition variables, deadlock
 A data race (unsynchronised conflicting accesses) is UB. Mutexes create happens-before between an
@@ -182,9 +182,9 @@ preemption and circular wait. Prevent it with a global lock order or `std::scope
 call callbacks while holding a lock. Lazy initialisation: `pthread_once`, or a C++ function-local
 `static`.
 - Lesson: [04/01 Threads, mutexes, condvars](../../04_concurrency_and_rtos/01_threads_mutexes_condvars/lesson.md)
-- Exercises: [C++ blocking queue](../../04_concurrency_and_rtos/01_threads_mutexes_condvars/exercises/07_interview_cpp_blocking_queue/README.md),
-  [thread-safe singleton](../../04_concurrency_and_rtos/01_threads_mutexes_condvars/exercises/06_interview_cpp_thread_safe_singleton/README.md),
-  [lock ordering](../../04_concurrency_and_rtos/01_threads_mutexes_condvars/exercises/05_core_bank_transfer_lock_order/README.md)
+- Exercises: [C++ blocking queue](../../04_concurrency_and_rtos/01_threads_mutexes_condvars/exercises/07_interview_cpp_blocking_queue/exercise.cpp),
+  [thread-safe singleton](../../04_concurrency_and_rtos/01_threads_mutexes_condvars/exercises/06_interview_cpp_thread_safe_singleton/exercise.cpp),
+  [lock ordering](../../04_concurrency_and_rtos/01_threads_mutexes_condvars/exercises/05_core_bank_transfer_lock_order/exercise.c)
 
 ### 15. Atomics and the memory model
 Relaxed operations are atomic but unordered. A release store paired with an acquire load that
@@ -194,9 +194,9 @@ publishing data. `seq_cst` adds one total order, which forbids the store-bufferi
 tag or LL/SC is used. Atomics aren't lock-free on Cortex-M0. Lock-free means someone always
 progresses, and wait-free means everyone does.
 - Lesson: [04/03 Atomics and the memory model](../../04_concurrency_and_rtos/03_atomics_and_memory_model/lesson.md)
-- Exercises: [lock-free stack and ABA](../../04_concurrency_and_rtos/03_atomics_and_memory_model/exercises/07_interview_lock_free_stack_aba/README.md),
-  [memory-order quiz](../../04_concurrency_and_rtos/03_atomics_and_memory_model/exercises/06_interview_memory_order_quiz/README.md),
-  [seqlock](../../04_concurrency_and_rtos/03_atomics_and_memory_model/exercises/04_core_seqlock/README.md)
+- Exercises: [lock-free stack and ABA](../../04_concurrency_and_rtos/03_atomics_and_memory_model/exercises/07_interview_lock_free_stack_aba/exercise.c),
+  [memory-order quiz](../../04_concurrency_and_rtos/03_atomics_and_memory_model/exercises/06_interview_memory_order_quiz/exercise.c),
+  [seqlock](../../04_concurrency_and_rtos/03_atomics_and_memory_model/exercises/04_core_seqlock/exercise.c)
 
 ### 16. Lock-free SPSC queues (ISR to task)
 Each index has one writer: the producer owns `head` and the consumer owns `tail`. With
@@ -206,9 +206,9 @@ distinct from empty. The producer reads `tail` with acquire, writes the slot, th
 indices go on separate cache lines on multicore. For latest-value semantics use a triple buffer.
 For DMA, expose contiguous regions.
 - Lesson: [04/04 Lock-free queues](../../04_concurrency_and_rtos/04_lock_free_queues/lesson.md)
-- Exercises: [SPSC ordering find-the-bug](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/06_interview_find_bug_spsc_ordering/README.md),
-  [triple buffer](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/07_interview_triple_buffer/README.md),
-  [SPSC queue in C11](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/03_core_spsc_queue_c11/README.md)
+- Exercises: [SPSC ordering find-the-bug](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/06_interview_find_bug_spsc_ordering/exercise.c),
+  [triple buffer](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/07_interview_triple_buffer/exercise.c),
+  [SPSC queue in C11](../../04_concurrency_and_rtos/04_lock_free_queues/exercises/03_core_spsc_queue_c11/exercise.c)
 
 ### 17. FreeRTOS scheduling
 The highest-priority Ready task always runs. Equal priorities time-slice each tick. A task that
@@ -218,9 +218,9 @@ tasks statically, give stack depth in words, and size it by measurement (high-wa
 schedulability with rate-monotonic priorities and response-time analysis,
 `R = C + Σ ⌈R/Tⱼ⌉Cⱼ`.
 - Lesson: [04/06 FreeRTOS tasks and scheduling](../../04_concurrency_and_rtos/06_freertos_tasks_and_scheduling/lesson.md)
-- Exercises: [rate-monotonic analysis](../../04_concurrency_and_rtos/06_freertos_tasks_and_scheduling/exercises/06_interview_rate_monotonic_analysis/README.md),
-  [predict a preemption trace](../../04_concurrency_and_rtos/06_freertos_tasks_and_scheduling/exercises/05_core_predict_preemption_order/README.md),
-  [periodic task with miss detection](../../04_concurrency_and_rtos/06_freertos_tasks_and_scheduling/exercises/03_core_periodic_task/README.md)
+- Exercises: [rate-monotonic analysis](../../04_concurrency_and_rtos/06_freertos_tasks_and_scheduling/exercises/06_interview_rate_monotonic_analysis/exercise.c),
+  [predict a preemption trace](../../04_concurrency_and_rtos/06_freertos_tasks_and_scheduling/exercises/05_core_predict_preemption_order/exercise.c),
+  [periodic task with miss detection](../../04_concurrency_and_rtos/06_freertos_tasks_and_scheduling/exercises/03_core_periodic_task/exercise.c)
 
 ### 18. FreeRTOS synchronisation, priority inversion, ISRs
 Queues copy data and block with timeouts. Binary semaphores signal (and saturate). Mutexes have
@@ -230,9 +230,9 @@ a task (notifications are fastest), drop and count when queues are full, and mus
 `configMAX_SYSCALL_INTERRUPT_PRIORITY` (numerically at or above) if they call the kernel. Event
 groups wait on any or all conditions.
 - Lesson: [04/07 FreeRTOS sync and IPC](../../04_concurrency_and_rtos/07_freertos_sync_and_ipc/lesson.md)
-- Exercises: [ISR-to-task pipeline](../../04_concurrency_and_rtos/07_freertos_sync_and_ipc/exercises/07_interview_isr_to_task_pipeline/README.md),
-  [event-group start-up](../../04_concurrency_and_rtos/07_freertos_sync_and_ipc/exercises/06_interview_event_group_startup/README.md),
-  [priority inversion find-the-bug](../../04_concurrency_and_rtos/07_freertos_sync_and_ipc/exercises/04_core_find_bug_priority_inversion/README.md)
+- Exercises: [ISR-to-task pipeline](../../04_concurrency_and_rtos/07_freertos_sync_and_ipc/exercises/07_interview_isr_to_task_pipeline/exercise.c),
+  [event-group start-up](../../04_concurrency_and_rtos/07_freertos_sync_and_ipc/exercises/06_interview_event_group_startup/exercise.c),
+  [priority inversion find-the-bug](../../04_concurrency_and_rtos/07_freertos_sync_and_ipc/exercises/04_core_find_bug_priority_inversion/exercise.c)
 
 ## Running all interview-level exercises
 

@@ -63,8 +63,8 @@ multicore will.
 
 ### 3.4 False sharing
 [examples/false_sharing.cpp](examples/false_sharing.cpp): two threads increment *different*
-counters. On one cache line it took 53 ms here, and on separate lines 9 ms, a 5.7× slowdown
-caused purely by layout. Put independently written hot variables on separate cache lines.
+counters. On one cache line it typically runs several times slower than on separate lines,
+purely because of layout. Put independently written hot variables on separate cache lines.
 On a single-core MCU this doesn't matter.
 
 ### 3.5 Zero-copy regions for DMA
@@ -163,17 +163,15 @@ a queue is wrong. Three slots and one atomic exchange give a wait-free "publish 
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [Ring buffer with free-running indices](exercises/01_warmup_ring_buffer/README.md) |
-| 02 | warm-up | implement | [Overwriting history buffer](exercises/02_warmup_ring_overwrite/README.md) |
-| 03 | core | implement | [Lock-free SPSC queue: ISR to task](exercises/03_core_spsc_queue_c11/README.md) |
-| 04 | core | implement (C++) | [Generic SPSC queue](exercises/04_core_spsc_queue_cpp/README.md) |
-| 05 | core | implement | [Zero-copy bulk access for DMA](exercises/05_core_spsc_bulk_dma/README.md) |
-| 06 | interview | find the bug | [The SPSC queue that works on x86](exercises/06_interview_find_bug_spsc_ordering/README.md) |
-| 07 | interview | implement | [Wait-free triple buffer](exercises/07_interview_triple_buffer/README.md) |
+| 01 | warm-up | implement | [Ring buffer with free-running indices](exercises/01_warmup_ring_buffer/exercise.c) |
+| 02 | warm-up | implement | [Overwriting history buffer](exercises/02_warmup_ring_overwrite/exercise.c) |
+| 03 | core | implement | [Lock-free SPSC queue: ISR to task](exercises/03_core_spsc_queue_c11/exercise.c) |
+| 04 | core | implement (C++) | [Generic SPSC queue](exercises/04_core_spsc_queue_cpp/exercise.cpp) |
+| 05 | core | implement | [Zero-copy bulk access for DMA](exercises/05_core_spsc_bulk_dma/exercise.c) |
+| 06 | interview | find the bug | [The SPSC queue that works on x86](exercises/06_interview_find_bug_spsc_ordering/exercise.c) |
+| 07 | interview | implement | [Wait-free triple buffer](exercises/07_interview_triple_buffer/exercise.c) |
 
-```sh
-ctest --preset tsan -L exercise -R lock_free --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

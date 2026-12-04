@@ -162,18 +162,15 @@ replaces the spin. On a multicore SoC, `WFE`/`SEV` let one core wait cheaply for
 
 | # | Level | Type | Exercise |
 |---|---|---|---|
-| 01 | warm-up | implement | [A one-job mailbox between the CPU and an accelerator](exercises/01_warmup_job_mailbox/README.md) |
-| 02 | warm-up | quiz | [What goes where?](exercises/02_warmup_what_goes_where_quiz/README.md) |
-| 03 | core | implement | [The CPU side of a descriptor ring](exercises/03_core_descriptor_ring/README.md) |
-| 04 | core | implement | [Ping-pong buffers with a DMA that never waits](exercises/04_core_ping_pong_overrun/README.md) |
-| 05 | core | find the bug | [The accelerator that processes the wrong frame](exercises/05_core_find_bug_buffer_reuse/README.md) |
-| 06 | core | implement | [A timeline fence that survives wraparound](exercises/06_core_timeline_fence/README.md) |
-| 07 | interview | implement | [Zero-copy buffer ownership for a camera pipeline](exercises/07_interview_zero_copy_ownership/README.md) |
+| 01 | warm-up | implement | [A one-job mailbox between the CPU and an accelerator](exercises/01_warmup_job_mailbox/exercise.c) |
+| 02 | warm-up | quiz | [What goes where?](exercises/02_warmup_what_goes_where_quiz/exercise.c) |
+| 03 | core | implement | [The CPU side of a descriptor ring](exercises/03_core_descriptor_ring/exercise.c) |
+| 04 | core | implement | [Ping-pong buffers with a DMA that never waits](exercises/04_core_ping_pong_overrun/exercise.c) |
+| 05 | core | find the bug | [The accelerator that processes the wrong frame](exercises/05_core_find_bug_buffer_reuse/exercise.c) |
+| 06 | core | implement | [A timeline fence that survives wraparound](exercises/06_core_timeline_fence/exercise.c) |
+| 07 | interview | implement | [Zero-copy buffer ownership for a camera pipeline](exercises/07_interview_zero_copy_ownership/exercise.c) |
 
-```sh
-cmake --preset tsan && cmake --build --preset tsan
-ctest --preset tsan -L exercise -R _04_cpu_accelerator --output-on-failure
-```
+How to build, run and check them: [exercises/README.md](exercises/README.md).
 
 ## 8. Further reading
 

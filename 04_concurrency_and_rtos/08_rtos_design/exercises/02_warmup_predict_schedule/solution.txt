@@ -1,2 +1,0 @@
-# One line: 15 characters, one per tick (F, N, L or . for idle)
-FNNFLNFNLFNNF..

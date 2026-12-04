@@ -1,27 +1,29 @@
 /*
- * Ping-pong (double) buffering: a DMA engine fills one half of a buffer while
- * the CPU processes the other. The engine reports "half complete" and "full
- * complete" (circular DMA mode on most MCUs); here it publishes a running
- * block count instead.
+ * ping_pong_buffers.c - DMA fills one half of a buffer while the CPU works on the other
  *
- *   buffer: [ half A | half B ]     DMA writes A, B, A, B, ...
+ * Ping-pong (double) buffering. A DMA engine writes samples into half A, then half B, then
+ * A again, and so on. While it fills one half, the CPU processes the other. MCUs report
+ * "half complete" and "full complete" interrupts in circular DMA mode; here the engine
+ * publishes a running count of finished blocks instead.
  *
- *   block n:  DMA fills half (n % 2), then publishes filled = n + 1 (release)
- *   CPU:      waits until filled > n (acquire), processes half (n % 2), then
- *             publishes consumed = n + 1 (release)
+ *   buffer: [ half A | half B ]
+ *   block n:  DMA fills half n % 2, then filled = n + 1          (release)
+ *   CPU:      waits for filled > n (acquire), processes half n % 2,
+ *             then consumed = n + 1                               (release)
  *
- * Here the DMA engine is a thread that waits until the CPU has released a half
- * before refilling it, so nothing is lost. A real engine never waits: the CPU
- * must finish block n before the engine finishes block n + 1, and the code has
- * to detect when it doesn't (exercise 04).
+ * This simulated engine waits until the CPU has released a half before refilling it, so
+ * nothing is lost. A real engine never waits: the CPU must finish block n before the engine
+ * finishes block n + 1, and the code must detect when it does not (exercise 04).
+ *
+ * Build and run:
+ *   gcc -std=c17 -Wall -Wextra -g -pthread ping_pong_buffers.c -o ping_pong_buffers && ./ping_pong_buffers
  */
 #define _POSIX_C_SOURCE 200809L
 #include <pthread.h>
 #include <sched.h>
 #include <stdatomic.h>
 #include <stdint.h>
-
-#include "emb_test.h"
+#include <stdio.h>
 
 enum { HALF = 64, BLOCKS = 1000 };
 static int16_t s_buf[2][HALF];
@@ -44,13 +46,17 @@ static void *dma_engine(void *arg) {
     return NULL;
 }
 
-TEST(cpu_processes_every_block_while_dma_fills_the_other_half) {
+int main(void) {
+    printf("--- 1. The CPU processes every block while DMA fills the other half ---\n");
     pthread_t dma;
-    pthread_create(&dma, NULL, dma_engine, NULL);
+    if (pthread_create(&dma, NULL, dma_engine, NULL) != 0) {
+        printf("pthread_create failed\n");
+        return 1;
+    }
     unsigned wrong = 0;
     for (unsigned n = 0; n < BLOCKS; n++) {
         while (atomic_load_explicit(&s_filled, memory_order_acquire) <= n) {
-            sched_yield();
+            sched_yield(); /* on an MCU: sleep until the half/full interrupt */
         }
         const int16_t *half = s_buf[n % 2u];
         int32_t sum = 0;
@@ -63,5 +69,13 @@ TEST(cpu_processes_every_block_while_dma_fills_the_other_half) {
         atomic_store_explicit(&s_consumed, n + 1u, memory_order_release);
     }
     pthread_join(dma, NULL);
-    CHECK_EQ(wrong, 0u);
+    printf("%d blocks, %u with wrong samples  (no half was overwritten while in use)\n",
+           BLOCKS, wrong);
+    return 0;
 }
+
+/*
+ * Expected output (64-bit Linux):
+ *   --- 1. The CPU processes every block while DMA fills the other half ---
+ *   1000 blocks, 0 with wrong samples  (no half was overwritten while in use)
+ */
